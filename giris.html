@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Giriş / Üye Ol | Nilüfer Belediyesi Atölyeler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+
+<main class="page">
+  <div class="auth-box">
+    <div class="panel">
+      <div class="tabs" id="tabs">
+        <button class="on" data-t="login">Giriş Yap</button>
+        <button data-t="signup">Üye Ol</button>
+      </div>
+
+      <!-- GİRİŞ -->
+      <form id="loginForm" novalidate>
+        <h1 class="page-title" style="font-size:24px">Hoş geldiniz</h1>
+        <p class="page-sub">Atölye kayıtları için hesabınıza giriş yapın.</p>
+        <label for="lEmail">E-posta</label><input id="lEmail" type="email" autocomplete="email" required>
+        <label for="lPass">Şifre</label><input id="lPass" type="password" autocomplete="current-password" required>
+        <p class="err" id="lErr"></p>
+        <div class="form-actions" style="justify-content:space-between">
+          <button type="button" class="linkbtn" id="forgotBtn">Şifremi unuttum</button>
+          <button class="btn lg" type="submit">Giriş Yap</button>
+        </div>
+      </form>
+
+      <!-- ÜYE OL -->
+      <form id="signupForm" novalidate style="display:none">
+        <h1 class="page-title" style="font-size:24px">Ücretsiz üye olun</h1>
+        <p class="page-sub">Bir kez üye olun, tüm atölyelere tek tıkla kayıt olun.</p>
+        <div class="row">
+          <div><label for="sAd">Ad</label><input id="sAd" autocomplete="given-name" required></div>
+          <div><label for="sSoyad">Soyad</label><input id="sSoyad" autocomplete="family-name" required></div>
+        </div>
+        <div class="row">
+          <div><label for="sTel">Cep Telefonu</label><input id="sTel" type="tel" autocomplete="tel" placeholder="05xx xxx xx xx" required></div>
+          <div><label for="sDogum">Doğum Yılı</label><input id="sDogum" type="number" min="1920" max="2025"></div>
+        </div>
+        <label for="sMahalle">Mahalle</label><select id="sMahalle"></select>
+        <label for="sEmail">E-posta</label><input id="sEmail" type="email" autocomplete="email" required>
+        <div class="row">
+          <div><label for="sPass">Şifre</label><input id="sPass" type="password" autocomplete="new-password" minlength="8" required></div>
+          <div><label for="sPass2">Şifre (tekrar)</label><input id="sPass2" type="password" autocomplete="new-password" required></div>
+        </div>
+        <label class="check"><input type="checkbox" id="sKvkk"> <span><a href="kvkk.html" target="_blank">KVKK Aydınlatma Metni</a>'ni okudum; kişisel verilerimin atölye kayıt işlemleri için işlenmesini kabul ediyorum.</span></label>
+        <p class="err" id="sErr"></p>
+        <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit">Üye Ol</button></div>
+      </form>
+
+      <!-- ŞİFRE SIFIRLAMA İSTEĞİ -->
+      <form id="forgotForm" novalidate style="display:none">
+        <h1 class="page-title" style="font-size:24px">Şifre sıfırlama</h1>
+        <p class="page-sub">E-posta adresinize şifre yenileme bağlantısı göndereceğiz.</p>
+        <label for="fEmail">E-posta</label><input id="fEmail" type="email" required>
+        <p class="err" id="fErr"></p>
+        <div class="form-actions" style="justify-content:space-between">
+          <button type="button" class="linkbtn" data-back>← Girişe dön</button>
+          <button class="btn lg" type="submit">Bağlantı Gönder</button>
+        </div>
+      </form>
+
+      <!-- YENİ ŞİFRE -->
+      <form id="newPassForm" novalidate style="display:none">
+        <h1 class="page-title" style="font-size:24px">Yeni şifre belirleyin</h1>
+        <label for="nPass">Yeni şifre</label><input id="nPass" type="password" minlength="8" autocomplete="new-password" required>
+        <p class="err" id="nErr"></p>
+        <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit">Şifreyi Kaydet</button></div>
+      </form>
+
+      <div class="info" id="doneMsg" style="display:none"></div>
+    </div>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+<script type="module" src="assets/auth.js"></script>
+</body>
+</html>

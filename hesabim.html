@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kayıtlarım | Nilüfer Belediyesi Atölyeler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+
+<main class="page">
+  <h1 class="page-title">Hesabım</h1>
+  <p class="page-sub">Atölye kayıtlarınızı ve profil bilgilerinizi buradan yönetin.</p>
+
+  <div class="two-col" style="margin-top:24px">
+    <section class="panel">
+      <h2 style="font-size:18px;color:var(--primary)">Profil Bilgileri</h2>
+      <form id="profileForm" novalidate>
+        <div class="row">
+          <div><label for="pAd">Ad</label><input id="pAd" required></div>
+          <div><label for="pSoyad">Soyad</label><input id="pSoyad" required></div>
+        </div>
+        <label for="pTel">Cep Telefonu</label><input id="pTel" type="tel" placeholder="05xx xxx xx xx" required>
+        <div class="row">
+          <div><label for="pDogum">Doğum Yılı</label><input id="pDogum" type="number" min="1920" max="2025"></div>
+          <div><label for="pMahalle">Mahalle</label><select id="pMahalle"></select></div>
+        </div>
+        <label>E-posta</label><input id="pEmail" disabled>
+        <p class="err" id="pErr"></p>
+        <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit">Kaydet</button></div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2 style="font-size:18px;color:var(--primary);margin-bottom:14px">Kayıtlarım</h2>
+      <div id="regList"><div class="empty">Yükleniyor…</div></div>
+    </section>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+<script type="module" src="assets/account.js"></script>
+</body>
+</html>
