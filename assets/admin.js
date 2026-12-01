@@ -1,9 +1,9 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=5';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=6';
 
 mountChrome();
 
 let workshops = [], regs = [], categories = [], departments = [], offices = [], banners = [], settings = {};
-let venues = [], venueImages = [], rooms = [];
+let venues = [], venueImages = [], rooms = [], attendanceCount = new Map();
 let editing = null, editingCat = null, editingBan = null;
 
 const deptName = (id) => departments.find((d) => d.id === id)?.name || '';
@@ -44,7 +44,7 @@ const wImg = imgField($('#wImgField')), cImg = imgField($('#cImgField')), bImg =
 async function loadAll() {
   const res = await Promise.all([
     sb.from('workshops').select('*').order('start_date', { ascending: true, nullsFirst: false }),
-    sb.from('registrations').select('id,status,note,created_at,workshop_id,dependent_id,profiles(first_name,last_name,phone,email,neighborhood,birth_date,gender,education),dependents(first_name,last_name,birth_date,gender,education)').order('created_at'),
+    sb.from('registrations').select('id,status,note,created_at,workshop_id,dependent_id,ticket_code,profiles(first_name,last_name,phone,email,neighborhood,birth_date,gender,education),dependents(first_name,last_name,birth_date,gender,education)').order('created_at'),
     sb.from('categories').select('*').order('sort').order('name'),
     sb.from('departments').select('*').order('sort').order('name'),
     sb.from('offices').select('*').order('sort').order('name'),
@@ -53,12 +53,15 @@ async function loadAll() {
     sb.from('venues').select('*').order('sort').order('name'),
     sb.from('venue_images').select('*').order('sort').order('id'),
     sb.from('rooms').select('*').order('sort').order('name'),
+    sb.from('attendance').select('registration_id'),
   ]);
   const bad = res.find((r) => r.error);
   if (bad) return toast(errMsg(bad.error), 'err');
   [workshops, regs, categories, departments, offices, banners] = res.slice(0, 6).map((r) => r.data);
   settings = Object.fromEntries(res[6].data.map((r) => [r.key, r.value]));
   [venues, venueImages, rooms] = res.slice(7, 10).map((r) => r.data);
+  attendanceCount = new Map();
+  res[10].data.forEach((a) => attendanceCount.set(a.registration_id, (attendanceCount.get(a.registration_id) || 0) + 1));
   renderVenues();
   renderStats(); renderWs(); renderRegs(); renderCats(); renderDepts(); renderBanners(); renderSite(); fillSelects();
 }
@@ -236,11 +239,12 @@ function renderRegs() {
       <td>${esc(p.email)}</td>
       <td>${esc(wTitle(r.workshop_id))}</td>
       <td><span class="status ${r.status}">${STATUS[r.status]}</span></td>
+      <td>${attendanceCount.get(r.id) ? `<b>${attendanceCount.get(r.id)}</b> gün` : '<span class="muted">—</span>'}</td>
       <td>${fmtDateTime(r.created_at)}</td>
       <td style="white-space:normal;max-width:200px">${esc(r.note || '')}</td>
       <td>${r.status === 'yedek' ? `<button class="btn sm ghost" data-promote="${r.id}">Asıl listeye al</button>` : ''}
           ${r.status !== 'iptal' ? `<button class="btn sm danger" data-cancel="${r.id}">İptal</button>` : ''}</td></tr>`;
-  }).join('') : '<tr><td colspan="11" class="muted" style="text-align:center;padding:24px">Kayıt bulunamadı.</td></tr>';
+  }).join('') : '<tr><td colspan="12" class="muted" style="text-align:center;padding:24px">Kayıt bulunamadı.</td></tr>';
 }
 ['#fWs', '#fDept', '#fStatus'].forEach((s) => $(s).addEventListener('change', renderRegs));
 $('#fSearch').addEventListener('input', renderRegs);
@@ -267,11 +271,11 @@ $('#csvBtn').addEventListener('click', () => {
   const rows = filteredRegs();
   if (!rows.length) return toast('Aktarılacak kayıt yok.', 'err');
   const cell = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-  const head = ['Katılımcı Ad', 'Katılımcı Soyad', 'Çocuk mu?', 'Doğum Tarihi', 'Yaş', 'Cinsiyet', 'Eğitim Durumu', 'Veli/Üye Ad Soyad', 'Telefon', 'E-posta', 'Mahalle', 'Etkinlik', 'Müdürlük', 'Büro', 'Durum', 'Kayıt Tarihi', 'Not'];
+  const head = ['Katılımcı Ad', 'Katılımcı Soyad', 'Çocuk mu?', 'Doğum Tarihi', 'Yaş', 'Cinsiyet', 'Eğitim Durumu', 'Veli/Üye Ad Soyad', 'Telefon', 'E-posta', 'Mahalle', 'Etkinlik', 'Müdürlük', 'Büro', 'Durum', 'Katılım (gün)', 'Bilet Kodu', 'Kayıt Tarihi', 'Not'];
   const lines = rows.map((r) => {
     const p = r.profiles || {}, x = participant(r), w = workshops.find((y) => y.id === r.workshop_id) || {};
     return [x.first_name, x.last_name, x.child ? 'Evet' : 'Hayır', x.birth_date ? new Date(x.birth_date + 'T00:00:00').toLocaleDateString('tr-TR') : '', x.birth_date ? ageOn(x.birth_date) : '', GENDERS[x.gender] || '', EDUCATION[x.education] || '',
-      `${p.first_name} ${p.last_name}`, p.phone, p.email, p.neighborhood, w.title, deptName(w.department_id), officeName(w.office_id), STATUS[r.status], fmtDateTime(r.created_at), r.note].map(cell).join(';');
+      `${p.first_name} ${p.last_name}`, p.phone, p.email, p.neighborhood, w.title, deptName(w.department_id), officeName(w.office_id), STATUS[r.status], attendanceCount.get(r.id) || 0, r.ticket_code || '', fmtDateTime(r.created_at), r.note].map(cell).join(';');
   });
   const blob = new Blob(['﻿' + [head.map(cell).join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); const wid = $('#fWs').value;
@@ -624,21 +628,52 @@ $('#venueForm').addEventListener('submit', async (e) => {
   finally { btn.disabled = false; btn.textContent = 'Kaydet'; }
 });
 
+/* ---------- PERSONEL VE YETKİLER ---------- */
+const ROLE = { admin: 'Yönetici', checker: 'Bilet Kontrol' };
+async function loadStaff() {
+  const { data, error } = await sb.rpc('admin_list_staff');
+  if (error) { $('#staffBody').innerHTML = `<tr><td colspan="5">${esc(errMsg(error))}</td></tr>`; return; }
+  $('#staffBody').innerHTML = data.map((u) => `<tr>
+    <td><b>${esc(u.full_name)}</b>${u.user_id === myId ? ' <span class="muted">(siz)</span>' : ''}</td>
+    <td>${esc(u.email)}</td>
+    <td><span class="status ${u.role === 'admin' ? 'kayitli' : 'yedek'}">${ROLE[u.role]}</span></td>
+    <td>${fmtDate(u.created_at)}</td>
+    <td>${u.role === 'admin' && u.user_id === myId ? '' : `<button class="btn sm danger" data-revoke="${u.user_id}" data-role="${u.role}">Yetkiyi Kaldır</button>`}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">Personel yok.</td></tr>';
+}
+$('#staffForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('#staffEmail').value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Geçerli bir e-posta girin.', 'err');
+  const { error } = await sb.rpc('admin_grant_role', { p_email: email, p_role: $('#staffRole').value });
+  if (error) return toast(errMsg(error), 'err');
+  $('#staffEmail').value = ''; toast(`${ROLE[$('#staffRole').value]} yetkisi verildi.`); loadStaff();
+});
+$('#staffBody').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-revoke]'); if (!b) return;
+  if (!confirmTwice(b, 'Yetkiyi Kaldır')) return;
+  const { error } = await sb.rpc('admin_revoke_role', { p_user_id: b.dataset.revoke, p_role: b.dataset.role });
+  if (error) return toast(errMsg(error), 'err');
+  toast('Yetki kaldırıldı.'); loadStaff();
+});
+
 /* ---------- MODALLAR VE SEKMELER ---------- */
 [wsModal, catModal, banModal, venueModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
 document.addEventListener('keydown', (e) => e.key === 'Escape' && [wsModal, catModal, banModal, venueModal].forEach((m) => m.classList.remove('open')));
 
-const TABS = ['ws', 'regs', 'cats', 'depts', 'venues', 'banners', 'site'];
+const TABS = ['ws', 'regs', 'cats', 'depts', 'venues', 'staff', 'banners', 'site'];
 function switchTab(t) {
   document.querySelectorAll('#adminTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   $('#adminH').textContent = $(`#adminTabs [data-t="${t}"]`).textContent.trim();
   TABS.forEach((x) => ($('#tab-' + x).style.display = x === t ? '' : 'none'));
   history.replaceState(null, '', '#' + t);
+  if (t === 'staff') loadStaff();
 }
 $('#adminTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) switchTab(b.dataset.t); });
 
 /* ---------- BAŞLAT ---------- */
 const { session, isAdmin } = await initAccount();
+const myId = session?.user.id;
 if (!session) location.replace('giris.html?next=admin.html');
 else if (!isAdmin) $('#denied').style.display = '';
 else {

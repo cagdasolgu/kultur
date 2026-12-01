@@ -14,6 +14,7 @@ Görsel yapı [spor.nilufer.bel.tr](https://spor.nilufer.bel.tr) ile aynıdır.
 | `giris.html` | Giriş, üye olma, şifre sıfırlama |
 | `hesabim.html` | Vatandaşın profil bilgileri ve kayıtları (iptal) |
 | `admin.html` | Personel paneli (sol menü): etkinlikler, kayıtlar (CSV), kategoriler, müdürlük ve bürolar, mekanlar ve odalar, bannerlar, site görselleri (logo) |
+| `yoklama.html` | Bilet kontrol / yoklama paneli (kamera ile QR okutma, kod girişi, katılımcı listesi) |
 | `tesis.html` | Tesis detayı: resim galerisi, adres/harita, salonlar, o tesisteki etkinlikler |
 | `kvkk.html` | KVKK aydınlatma metni (**yer tutucu – resmi metinle değiştirilmeli**) |
 
@@ -32,6 +33,13 @@ Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de
 2. `supabase/002_mudurluk_kategori_medya.sql` – müdürlük/büro, kategoriler, bannerlar, site ayarları, `media` görsel deposu
 3. `supabase/003_yas_cocuk_sartlar.sql` – yalnızca yetişkin üyelik, çocuklar (bağımlılar), etkinlik katılım şartları
 4. `supabase/004_mekanlar_odalar.sql` – mekanlar (tesisler), mekan resimleri, odalar; etkinlik → mekan/oda
+5. `supabase/005_bilet_yoklama.sql` – QR bilet kodları, yoklama, bilet kontrol personeli, personel yetki yönetimi
+
+**Bilet ve yoklama:**
+- Asıl listedeki her kayda 8 karakterlik benzersiz bir bilet kodu verilir (ör. `K7P2-9XQM`). Vatandaş Hesabım → Kayıtlarım → **Bileti Göster** ile QR kodunu açar.
+- `yoklama.html`: Bilet kontrol personeli (veya yönetici) etkinliği ve tarihi seçer, kamerayla QR okutur ya da kodu elle girer, listeden elle “Geldi” işaretleyebilir. Yoklama her gün için ayrı tutulur.
+- Sonuçlar: geçerli · bugün zaten okutuldu · başka etkinliğin bileti · yedek/iptal · geçersiz.
+- Personel yetkileri Yönetim Paneli → **Personel ve Yetkiler**'den verilir (Yönetici / Bilet Kontrol). Personelin önce siteden üye olması gerekir.
 
 **Üyelik ve katılım kuralları:**
 - Yalnızca **18 yaş ve üzeri** üye olabilir (veritabanı tetikleyicisi engeller). Üyelikte doğum tarihi, cinsiyet ve eğitim durumu istenir.
@@ -41,8 +49,8 @@ Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de
 
 **Yapı:** Her etkinlik bir **kategoriye** ve bir **müdürlüğe** bağlıdır; isteğe bağlı olarak o müdürlüğün bir **bürosuna** da bağlanabilir (başka müdürlüğün bürosu seçilemez — veritabanı engeller). Görseller Supabase Storage'daki herkese açık `media` deposuna yüklenir (en fazla 5 MB; JPG, PNG, WEBP, GIF), yalnızca yöneticiler yükleyebilir.
 
-### 2. Personel (yönetici) ekleme
-Personel önce siteden normal şekilde üye olur, sonra Supabase SQL Editor'de:
+### 2. Personel (yönetici / bilet kontrol) ekleme
+Personel önce siteden normal şekilde üye olur. Sonra bir yönetici, Yönetim Paneli → **Personel ve Yetkiler**'den e-postasıyla yetki verir. İlk yönetici için Supabase SQL Editor'de:
 
 ```sql
 insert into public.admins (user_id)
@@ -60,7 +68,7 @@ Yetkiyi kaldırmak için: `delete from public.admins where user_id = (select id 
 Depo → Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
 
 ## Güncelleme yayınlarken
-Tarayıcı önbelleği yüzünden eski dosyaların yüklenmemesi için HTML ve JS dosyalarındaki `?v=5` sürüm numarasını her yayında bir artırın (tüm dosyalarda aynı olmalı).
+Tarayıcı önbelleği yüzünden eski dosyaların yüklenmemesi için HTML ve JS dosyalarındaki `?v=6` sürüm numarasını her yayında bir artırın (tüm dosyalarda aynı olmalı).
 
 ## Yapılandırma
 `assets/config.js` içinde Supabase adresi ve **publishable** anahtar bulunur. Bu anahtarın tarayıcıda görünmesi normaldir.

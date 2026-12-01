@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=5';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=6';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -77,6 +77,15 @@ export function requirementParts(w) {
 }
 export const isChildEvent = (w) => w.max_age != null && w.max_age < 18;
 export const profileComplete = (p) => !!(p && p.first_name && p.last_name && /^05\d{9}$/.test(p.phone || '') && p.birth_date && p.gender && p.education);
+
+/** Bilet kodunu okunaklı yazar: K7P29XQM → K7P2-9XQM */
+export const fmtTicket = (c) => (c || '').replace(/^(.{4})(.{4})$/, '$1-$2');
+/** QR kodu (data URL) üretir — kütüphane yalnızca gerektiğinde yüklenir */
+export async function qrDataUrl(text, size = 260) {
+  const { default: QRCode } = await import('https://esm.sh/qrcode@1.5.4');
+  return QRCode.toDataURL(text, { width: size, margin: 1, errorCorrectionLevel: 'M' });
+}
+export const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
 export const STATUS = { kayitli: 'Kayıtlı', yedek: 'Yedek liste', iptal: 'İptal edildi' };
 export const NEIGHBORHOODS = ['Ataevler','Balat','Beşevler','Çamlıca','Dumlupınar','Ertuğrul','Fethiye','Görükle','Hasanağa','İhsaniye','Kayapa','Konak','Minareliçavuş','Odunluk','Özlüce','Üçevler','Yolçatı','Diğer'];
@@ -185,10 +194,11 @@ export function mountChrome(active = '') {
 /** Oturum durumuna göre sağ üstteki hesap menüsünü günceller. Profil ve admin bilgisini döndürür. */
 export async function initAccount() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) return { session: null, profile: null, isAdmin: false };
-  const [{ data: profile }, { data: isAdmin }] = await Promise.all([
+  if (!session) return { session: null, profile: null, isAdmin: false, isChecker: false };
+  const [{ data: profile }, { data: isAdmin }, { data: isChecker }] = await Promise.all([
     sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle(),
     sb.rpc('is_admin'),
+    sb.rpc('is_checker'),
   ]);
   const name = profile?.first_name ? `${profile.first_name} ${profile.last_name}` : session.user.email;
   const wrap = $('#accWrap');
@@ -197,6 +207,7 @@ export async function initAccount() {
       <button class="acc" id="accBtn" aria-haspopup="true">${I.user}<span>${esc(name)}</span> ⌄</button>
       <div class="acc-menu" id="accMenu">
         <a href="hesabim.html">Kayıtlarım ve Profilim</a>
+        ${isChecker ? '<a href="yoklama.html">Bilet Kontrol / Yoklama</a>' : ''}
         ${isAdmin ? '<a href="admin.html">Yönetim Paneli</a>' : ''}
         <button id="logoutBtn">Çıkış Yap</button>
       </div>`;
@@ -204,7 +215,7 @@ export async function initAccount() {
     document.addEventListener('click', () => $('#accMenu')?.classList.remove('open'));
     $('#logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); location.href = 'index.html'; });
   }
-  return { session, profile, isAdmin: !!isAdmin };
+  return { session, profile, isAdmin: !!isAdmin, isChecker: !!isChecker };
 }
 
 export const fmtDate = (d) => d ? new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' }) : '';

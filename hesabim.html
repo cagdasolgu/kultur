@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=5">
+<link rel="stylesheet" href="assets/style.css?v=6">
 </head>
 <body>
 <div id="site-header"></div>
@@ -75,6 +75,24 @@
 </main>
 
 <div id="site-footer"></div>
-<script type="module" src="assets/account.js?v=5"></script>
+
+<!-- QR bilet -->
+<div class="overlay" id="ticketModal">
+  <div class="modal ticket" role="dialog" aria-modal="true" aria-labelledby="tEvent">
+    <div class="modal-head no-print"><span class="muted">Etkinlik Bileti</span><button class="x" data-close aria-label="Kapat">×</button></div>
+    <div class="ticket-body">
+      <img class="ticket-logo" src="https://apispor.nilufer.bel.tr/files/activity-files/00000000-0000-4000-a000-000000000002/CONTACT_LOGO/2026/10/01/a78322859118d28616ac3641aefc7538.png" alt="Nilüfer Belediyesi">
+      <h3 id="tEvent"></h3>
+      <p class="muted" id="tPlace"></p>
+      <p class="muted" id="tWhen"></p>
+      <img id="tQr" class="ticket-qr" alt="">
+      <div class="ticket-code" id="tCode"></div>
+      <div class="ticket-who"><span class="muted">Katılımcı</span><b id="tWho"></b></div>
+      <p class="muted" style="font-size:12px;margin-top:10px">Girişte bu QR kodu görevliye gösterin. Ekran görüntüsü de geçerlidir.</p>
+    </div>
+    <div class="actions no-print"><button class="btn ghost lg" id="tPrint" type="button">Yazdır</button><button class="btn lg" data-close type="button">Kapat</button></div>
+  </div>
+</div>
+<script type="module" src="assets/account.js?v=6"></script>
 </body>
 </html>
