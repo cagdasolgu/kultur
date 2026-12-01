@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn } from './lib.js?v=10';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn } from './lib.js?v=11';
 
 mountChrome('etkinlik');
 
@@ -120,6 +120,7 @@ function card(w) {
       <span class="badge ${full ? 'full' : ''}">${full ? 'Kontenjan doldu' : 'Ücretsiz'}</span>${isChildEvent(w) ? '<span class="badge kid">Çocuk etkinliği</span>' : ''}</div>
     <div class="dept">${esc(w.department_name)}${w.office_name ? ' · ' + esc(w.office_name) : ''}</div>
     <h3>${esc(w.title)}</h3>
+    ${w.term_label ? `<span class="term-chip">${esc(w.term_label)}</span>` : ''}
     <div class="meta">${PIN}${esc(w.place)}</div>
     <div class="meta">${CAL}${esc(w.schedule)}</div>
     <div class="meta" style="color:var(--text)"><span>${sessLine}</span></div>
@@ -137,7 +138,7 @@ function render() {
   const cat = +$('#fCat').value, dep = +$('#fDept').value, off = +$('#fOffice').value, ven = +$('#fVenue').value;
   const list = events.filter((e) =>
     (!cat || e.category_id === cat) && (!dep || e.department_id === dep) && (!off || e.office_id === off) && (!ven || e.venue_id === ven) &&
-    (!q || `${e.title} ${e.place} ${e.description || ''} ${e.department_name} ${e.office_name || ''}`.toLocaleLowerCase('tr').includes(q)));
+    (!q || `${e.title} ${e.term_label || ''} ${e.place} ${e.description || ''} ${e.department_name} ${e.office_name || ''}`.toLocaleLowerCase('tr').includes(q)));
   const html = categories.map((c) => {
     const items = list.filter((e) => e.category_id === c.id);
     if (!items.length) return '';
@@ -215,7 +216,7 @@ function openModal(w) {
     const why = reg ? null : eligibility(w, x) || (ban ? `Uyarı puanları nedeniyle ${new Date(ban).toLocaleDateString('tr-TR')} tarihine kadar yeni kayıt yapamaz.` : null);
     return { ...x, why, reg };
   });
-  $('#mSub').textContent = `${w.title} · ${w.place} · ${w.schedule}`;
+  $('#mSub').textContent = `${w.title}${w.term_label ? ' — ' + w.term_label : ''} · ${w.place} · ${w.schedule}`;
   const ok = people.filter((x) => !x.why && !x.reg);
   $('#mPeople').innerHTML = people.map((x) => `
     <label class="person ${x.why ? 'off' : ''} ${x.reg ? 'off done' : ''}">
@@ -290,8 +291,8 @@ $('#confirmBtn').addEventListener('click', async () => {
   if (error) { const m = $('#mErr'); m.textContent = errMsg(error); m.classList.add('show'); return; }
   $('#okTitle').textContent = st === 'yedek' ? 'Yedek listeye alındınız' : 'Kaydınız alındı!';
   $('#okText').textContent = st === 'yedek'
-    ? `${who}, “${current.title}” için yedek listeye alındı. Yer açılırsa otomatik olarak asıl listeye geçecek.`
-    : `${who}, “${current.title}” etkinliğine kaydedildi. İlk gün kimlik belgesiyle gelmeyi unutmayın.`;
+    ? `${who}, “${current.title}${current.term_label ? ' — ' + current.term_label : ''}” için yedek listeye alındı. Yer açılırsa otomatik olarak asıl listeye geçecek.`
+    : `${who}, “${current.title}${current.term_label ? ' — ' + current.term_label : ''}” etkinliğine kaydedildi. İlk gün kimlik belgesiyle gelmeyi unutmayın.`;
   $('#formView').style.display = 'none';
   $('#successView').style.display = '';
   refresh();

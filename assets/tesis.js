@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, mountChrome, initAccount, cssUrl, fmtDate, requirementParts } from './lib.js?v=10';
+import { sb, $, esc, errMsg, mountChrome, initAccount, cssUrl, fmtDate, requirementParts } from './lib.js?v=11';
 
 mountChrome('tesis');
 initAccount();
@@ -40,7 +40,7 @@ if (v.error || !v.data) {
         ${events.length ? `<a class="btn" href="index.html?tesis=${id}#etkinlikler">Kayıt için etkinliklere git</a>` : ''}</div>
       ${events.length ? events.map((e) => `
         <div class="reg-item">
-          <div><h4>${esc(e.title)}</h4>
+          <div><h4>${esc(e.title)}${e.term_label ? ` <span class="term-chip">${esc(e.term_label)}</span>` : ''}</h4>
             <div class="meta">${esc(e.room_name ? e.room_name + ' · ' : '')}${esc(e.schedule)}${e.start_date ? ' · Başlangıç: ' + fmtDate(e.start_date) : ''}</div>
             ${requirementParts(e).length ? `<div class="reqs">${requirementParts(e).map((r) => `<span class="req">${esc(r)}</span>`).join('')}</div>` : ''}</div>
           <span class="status ${e.taken >= e.capacity ? 'yedek' : 'kayitli'}">${e.taken >= e.capacity ? 'Kontenjan dolu' : `${e.capacity - e.taken} yer var`}</span>
