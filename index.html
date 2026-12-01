@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=4">
+<link rel="stylesheet" href="assets/style.css?v=5">
 </head>
 <body>
 <div id="site-header"></div>
@@ -28,6 +28,17 @@
     <div class="quick" id="catCards"></div>
   </section>
 
+  <section class="block" id="tesisler" style="display:none">
+    <div class="shead">
+      <div><h2>Tesisler</h2><p>Etkinliklerimizin yapıldığı merkezlerimiz</p></div>
+      <div class="ctrl">
+        <button class="nav-btn" id="fPrev" aria-label="Önceki"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button class="nav-btn" id="fNext" aria-label="Sonraki"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+    </div>
+    <div class="facility-track" id="facilityTrack"></div>
+  </section>
+
   <section class="block" id="etkinlikler">
     <div class="shead">
       <div><h2>Etkinlikler</h2><p>Müdürlüklerimizin düzenlediği ücretsiz atölye ve eğitimler</p></div>
@@ -37,6 +48,7 @@
       <select id="fCat" aria-label="Kategori"><option value="">Tüm kategoriler</option></select>
       <select id="fDept" aria-label="Müdürlük"><option value="">Tüm müdürlükler</option></select>
       <select id="fOffice" aria-label="Büro" disabled><option value="">Tüm bürolar</option></select>
+      <select id="fVenue" aria-label="Tesis"><option value="">Tüm tesisler</option></select>
       <button class="linkbtn" id="fClear" type="button">Filtreleri temizle</button>
     </div>
     <div id="catSections"><div class="empty">Etkinlikler yükleniyor…</div></div>
@@ -97,6 +109,6 @@
   </div>
 </div>
 
-<script type="module" src="assets/app.js?v=4"></script>
+<script type="module" src="assets/app.js?v=5"></script>
 </body>
 </html>

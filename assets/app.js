@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn } from './lib.js?v=4';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn } from './lib.js?v=5';
 
 mountChrome('etkinlik');
 
@@ -7,7 +7,7 @@ const CAL = '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" hei
 const ARROW = '<span class="arrow"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>';
 const STAR = '<svg class="i" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>';
 
-let events = [], categories = [], departments = [], offices = [];
+let events = [], categories = [], departments = [], offices = [], venues = [], venueImages = [];
 let mine = new Map();      // workshop_id -> [{dependent_id, status}]
 let children = [];
 let account = { session: null, profile: null };
@@ -55,11 +55,33 @@ function renderCatCards() {
   }).join('');
 }
 
+/* ---------- Tesisler ---------- */
+function renderFacilities() {
+  if (!venues.length) return;
+  $('#tesisler').style.display = '';
+  $('#facilityTrack').innerHTML = venues.map((v) => {
+    const img = venueImages.find((i) => i.venue_id === v.id);
+    const n = events.filter((e) => e.venue_id === v.id).length;
+    return `<a class="fcard" href="tesis.html?id=${v.id}">
+      <div class="fimg" style="background-image:${cssUrl(img?.image_url)}">${img ? '' : STAR}</div>
+      <div class="ffoot"><div><h3>${esc(v.name)}</h3>
+        <div class="meta">${PIN}${esc(v.address || 'Nilüfer')}</div>
+        <div class="meta" style="color:var(--primary);font-weight:600">${n ? n + ' etkinlik' : 'Şu an açık etkinlik yok'}</div></div>${ARROW}</div></a>`;
+  }).join('');
+  const track = $('#facilityTrack');
+  const step = () => track.querySelector('.fcard')?.getBoundingClientRect().width + 14 || 300;
+  $('#fPrev').onclick = () => track.scrollBy({ left: -step(), behavior: 'smooth' });
+  $('#fNext').onclick = () => track.scrollBy({ left: step(), behavior: 'smooth' });
+}
+
 /* ---------- Filtreler ---------- */
 function fillFilters() {
   $('#fCat').innerHTML = '<option value="">Tüm kategoriler</option>' + categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   const usedDepts = departments.filter((d) => events.some((e) => e.department_id === d.id));
   $('#fDept').innerHTML = '<option value="">Tüm müdürlükler</option>' + usedDepts.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+  const usedVenues = venues.filter((v) => events.some((e) => e.venue_id === v.id));
+  $('#fVenue').innerHTML = '<option value="">Tüm tesisler</option>' + usedVenues.map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('');
+  $('#fVenue').style.display = usedVenues.length ? '' : 'none';
 }
 function fillOffices() {
   const dep = +$('#fDept').value;
@@ -68,9 +90,9 @@ function fillOffices() {
   $('#fOffice').disabled = !dep || !list.length;
 }
 $('#fDept').addEventListener('change', () => { fillOffices(); render(); });
-['#fCat', '#fOffice'].forEach((s) => $(s).addEventListener('change', render));
+['#fCat', '#fOffice', '#fVenue'].forEach((s) => $(s).addEventListener('change', render));
 $('#fQ').addEventListener('input', render);
-$('#fClear').addEventListener('click', () => { $('#fQ').value = ''; $('#fCat').value = ''; $('#fDept').value = ''; fillOffices(); render(); });
+$('#fClear').addEventListener('click', () => { $('#fQ').value = ''; $('#fCat').value = ''; $('#fDept').value = ''; $('#fVenue').value = ''; fillOffices(); render(); });
 $('#catCards').addEventListener('click', (e) => {
   const c = e.target.closest('[data-cat]'); if (!c) return;
   $('#fCat').value = c.dataset.cat; render();
@@ -103,9 +125,9 @@ function card(w) {
 
 function render() {
   const q = $('#fQ').value.toLocaleLowerCase('tr').trim();
-  const cat = +$('#fCat').value, dep = +$('#fDept').value, off = +$('#fOffice').value;
+  const cat = +$('#fCat').value, dep = +$('#fDept').value, off = +$('#fOffice').value, ven = +$('#fVenue').value;
   const list = events.filter((e) =>
-    (!cat || e.category_id === cat) && (!dep || e.department_id === dep) && (!off || e.office_id === off) &&
+    (!cat || e.category_id === cat) && (!dep || e.department_id === dep) && (!off || e.office_id === off) && (!ven || e.venue_id === ven) &&
     (!q || `${e.title} ${e.place} ${e.description || ''} ${e.department_name} ${e.office_name || ''}`.toLocaleLowerCase('tr').includes(q)));
   const html = categories.map((c) => {
     const items = list.filter((e) => e.category_id === c.id);
@@ -119,14 +141,17 @@ function render() {
 }
 
 async function load() {
-  const [ev, cats, deps, offs, bans, acc] = await Promise.all([
+  const [ev, cats, deps, offs, bans, acc, vens, vimgs] = await Promise.all([
     sb.rpc('get_workshops'),
     sb.from('categories').select('*').eq('is_active', true).order('sort').order('name'),
     sb.from('departments').select('*').order('sort').order('name'),
     sb.from('offices').select('*').order('sort').order('name'),
     sb.from('banners').select('*').eq('is_active', true).order('sort').order('id'),
     initAccount(),
+    sb.from('venues').select('id,name,address,sort').eq('is_active', true).order('sort').order('name'),
+    sb.from('venue_images').select('venue_id,image_url,sort').order('sort').order('id'),
   ]);
+  venues = vens.data || []; venueImages = vimgs.data || [];
   account = acc;
   const err = ev.error || cats.error;
   if (err) { $('#catSections').innerHTML = `<div class="empty">Etkinlikler yüklenemedi: ${esc(errMsg(err))}</div>`; return false; }
@@ -232,7 +257,11 @@ $('#confirmBtn').addEventListener('click', async () => {
 /* ---------- Başlat ---------- */
 const banners = await load();
 if (banners !== false) {
-  renderHero(banners); renderCatCards(); fillFilters(); fillOffices(); render();
+  renderHero(banners); renderCatCards(); renderFacilities(); fillFilters(); fillOffices();
+  const qv = new URLSearchParams(location.search).get('tesis');
+  if (qv && venues.some((v) => v.id === +qv)) $('#fVenue').value = qv;
+  render();
+  if (qv) $('#etkinlikler').scrollIntoView();
   const pending = sessionStorage.getItem('pendingWorkshop');
   if (pending && account.session) {
     sessionStorage.removeItem('pendingWorkshop');

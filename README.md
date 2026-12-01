@@ -13,7 +13,8 @@ Görsel yapı [spor.nilufer.bel.tr](https://spor.nilufer.bel.tr) ile aynıdır.
 | `index.html` | Atölye ve eğitim listesi, kategori filtresi, kayıt |
 | `giris.html` | Giriş, üye olma, şifre sıfırlama |
 | `hesabim.html` | Vatandaşın profil bilgileri ve kayıtları (iptal) |
-| `admin.html` | Personel paneli: etkinlikler, kayıtlar (CSV), kategoriler, müdürlük ve bürolar, bannerlar, site görselleri (logo) |
+| `admin.html` | Personel paneli (sol menü): etkinlikler, kayıtlar (CSV), kategoriler, müdürlük ve bürolar, mekanlar ve odalar, bannerlar, site görselleri (logo) |
+| `tesis.html` | Tesis detayı: resim galerisi, adres/harita, salonlar, o tesisteki etkinlikler |
 | `kvkk.html` | KVKK aydınlatma metni (**yer tutucu – resmi metinle değiştirilmeli**) |
 
 ## Nasıl çalışır?
@@ -30,6 +31,7 @@ Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de
 1. `supabase/schema.sql` – tablolar, RLS, kayıt fonksiyonları
 2. `supabase/002_mudurluk_kategori_medya.sql` – müdürlük/büro, kategoriler, bannerlar, site ayarları, `media` görsel deposu
 3. `supabase/003_yas_cocuk_sartlar.sql` – yalnızca yetişkin üyelik, çocuklar (bağımlılar), etkinlik katılım şartları
+4. `supabase/004_mekanlar_odalar.sql` – mekanlar (tesisler), mekan resimleri, odalar; etkinlik → mekan/oda
 
 **Üyelik ve katılım kuralları:**
 - Yalnızca **18 yaş ve üzeri** üye olabilir (veritabanı tetikleyicisi engeller). Üyelikte doğum tarihi, cinsiyet ve eğitim durumu istenir.
@@ -58,7 +60,7 @@ Yetkiyi kaldırmak için: `delete from public.admins where user_id = (select id 
 Depo → Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
 
 ## Güncelleme yayınlarken
-Tarayıcı önbelleği yüzünden eski dosyaların yüklenmemesi için HTML ve JS dosyalarındaki `?v=4` sürüm numarasını her yayında bir artırın (tüm dosyalarda aynı olmalı).
+Tarayıcı önbelleği yüzünden eski dosyaların yüklenmemesi için HTML ve JS dosyalarındaki `?v=5` sürüm numarasını her yayında bir artırın (tüm dosyalarda aynı olmalı).
 
 ## Yapılandırma
 `assets/config.js` içinde Supabase adresi ve **publishable** anahtar bulunur. Bu anahtarın tarayıcıda görünmesi normaldir.
