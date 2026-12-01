@@ -29,6 +29,13 @@ Görsel yapı [spor.nilufer.bel.tr](https://spor.nilufer.bel.tr) ile aynıdır.
 Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de sırayla çalıştırın:
 1. `supabase/schema.sql` – tablolar, RLS, kayıt fonksiyonları
 2. `supabase/002_mudurluk_kategori_medya.sql` – müdürlük/büro, kategoriler, bannerlar, site ayarları, `media` görsel deposu
+3. `supabase/003_yas_cocuk_sartlar.sql` – yalnızca yetişkin üyelik, çocuklar (bağımlılar), etkinlik katılım şartları
+
+**Üyelik ve katılım kuralları:**
+- Yalnızca **18 yaş ve üzeri** üye olabilir (veritabanı tetikleyicisi engeller). Üyelikte doğum tarihi, cinsiyet ve eğitim durumu istenir.
+- Üyeler 18 yaş altındaki **çocuklarını** hesaplarına ekler (Hesabım → Çocuklarım) ve onları etkinliklere kaydeder.
+- Etkinliklerin isteğe bağlı **yaş aralığı, cinsiyet ve eğitim durumu** şartları vardır. Yaş, etkinliğin başlangıç tarihine göre hesaplanır.
+- Şartları karşılamayan katılımcı kayıt ekranında seçilemez; `register()` fonksiyonu aynı kontrolü (`eligibility_error()`) veritabanında da yapar.
 
 **Yapı:** Her etkinlik bir **kategoriye** ve bir **müdürlüğe** bağlıdır; isteğe bağlı olarak o müdürlüğün bir **bürosuna** da bağlanabilir (başka müdürlüğün bürosu seçilemez — veritabanı engeller). Görseller Supabase Storage'daki herkese açık `media` deposuna yüklenir (en fazla 5 MB; JPG, PNG, WEBP, GIF), yalnızca yöneticiler yükleyebilir.
 
@@ -49,6 +56,9 @@ Yetkiyi kaldırmak için: `delete from public.admins where user_id = (select id 
 
 ### 4. Yayın (GitHub Pages)
 Depo → Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
+
+## Güncelleme yayınlarken
+Tarayıcı önbelleği yüzünden eski dosyaların yüklenmemesi için HTML ve JS dosyalarındaki `?v=4` sürüm numarasını her yayında bir artırın (tüm dosyalarda aynı olmalı).
 
 ## Yapılandırma
 `assets/config.js` içinde Supabase adresi ve **publishable** anahtar bulunur. Bu anahtarın tarayıcıda görünmesi normaldir.

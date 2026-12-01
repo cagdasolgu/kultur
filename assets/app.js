@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref } from './lib.js';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn } from './lib.js?v=4';
 
 mountChrome('etkinlik');
 
@@ -8,7 +8,8 @@ const ARROW = '<span class="arrow"><svg class="i" viewBox="0 0 24 24"><path d="M
 const STAR = '<svg class="i" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>';
 
 let events = [], categories = [], departments = [], offices = [];
-let mine = new Map();
+let mine = new Map();      // workshop_id -> [{dependent_id, status}]
+let children = [];
 let account = { session: null, profile: null };
 let current = null;
 
@@ -80,21 +81,22 @@ function card(w) {
   const left = w.capacity - w.taken, full = left <= 0;
   const pct = Math.min(100, Math.round((w.taken / w.capacity) * 100));
   const c = catOf(w.category_id) || { color: '#0092a8' };
-  const my = mine.get(w.id);
+  const my = mine.get(w.id) || [];
+  const reqs = requirementParts(w);
   const bg = w.image_url ? `background-image:${cssUrl(w.image_url)}` : c.image_url ? `background-image:${cssUrl(c.image_url)}` : `background:${shade(c.color)}`;
-  const btn = my
-    ? `<button class="btn mine" disabled>✓ ${esc(STATUS[my])}</button>`
-    : `<button class="btn" data-reg="${w.id}">${full ? 'Yedek Listeye Yazıl' : 'Kayıt Ol'}</button>`;
+  const btn = `<button class="btn" data-reg="${w.id}">${full ? 'Yedek Listeye Yazıl' : 'Kayıt Ol'}</button>`;
   return `<article class="wcard">
     <div class="wimg" style="${bg};background-size:cover;background-position:center">${!w.image_url && !c.image_url ? STAR : ''}
-      <span class="badge ${full ? 'full' : ''}">${full ? 'Kontenjan doldu' : 'Ücretsiz'}</span></div>
+      <span class="badge ${full ? 'full' : ''}">${full ? 'Kontenjan doldu' : 'Ücretsiz'}</span>${isChildEvent(w) ? '<span class="badge kid">Çocuk etkinliği</span>' : ''}</div>
     <div class="dept">${esc(w.department_name)}${w.office_name ? ' · ' + esc(w.office_name) : ''}</div>
     <h3>${esc(w.title)}</h3>
     <div class="meta">${PIN}${esc(w.place)}</div>
     <div class="meta">${CAL}${esc(w.schedule)}</div>
     ${w.description ? `<p class="muted" style="margin-top:6px;font-size:12px">${esc(w.description)}</p>` : ''}
+    ${reqs.length ? `<div class="reqs">${reqs.map((r) => `<span class="req">${esc(r)}</span>`).join('')}</div>` : ''}
     <div class="seats"><b style="width:${pct}%"></b></div>
     <div class="seat-txt">${full ? 'Yedek listeye kaydolabilirsiniz' : left + ' kişilik yer kaldı'}</div>
+    ${my.length ? `<div class="my-regs">✓ Hesabınızdan ${my.length} kayıt (${my.map((r) => STATUS[r.status].toLocaleLowerCase('tr')).join(', ')})</div>` : ''}
     ${btn}
   </article>`;
 }
@@ -130,8 +132,11 @@ async function load() {
   if (err) { $('#catSections').innerHTML = `<div class="empty">Etkinlikler yüklenemedi: ${esc(errMsg(err))}</div>`; return false; }
   events = ev.data || []; categories = cats.data || []; departments = deps.data || []; offices = offs.data || [];
   if (account.session) {
-    const { data: regs } = await sb.from('registrations').select('workshop_id,status').neq('status', 'iptal');
-    mine = new Map((regs || []).map((r) => [r.workshop_id, r.status]));
+    const [{ data: regs }, { data: kids }] = await Promise.all([
+      sb.from('registrations').select('workshop_id,dependent_id,status').neq('status', 'iptal'),
+      sb.from('dependents').select('*').order('birth_date', { ascending: false }),
+    ]);
+    mine = groupRegs(regs); children = kids || [];
   }
   return bans.data || [];
 }
@@ -139,10 +144,16 @@ async function load() {
 async function refresh() {         // kayıt sonrası sadece listeyi tazele
   const [{ data }, { data: regs }] = await Promise.all([
     sb.rpc('get_workshops'),
-    sb.from('registrations').select('workshop_id,status').neq('status', 'iptal'),
+    sb.from('registrations').select('workshop_id,dependent_id,status').neq('status', 'iptal'),
   ]);
-  events = data || events; mine = new Map((regs || []).map((r) => [r.workshop_id, r.status]));
+  events = data || events; mine = groupRegs(regs);
   render();
+}
+
+function groupRegs(regs) {
+  const m = new Map();
+  (regs || []).forEach((r) => { if (!m.has(r.workshop_id)) m.set(r.workshop_id, []); m.get(r.workshop_id).push(r); });
+  return m;
 }
 
 /* ---------- Kayıt akışı ---------- */
@@ -150,9 +161,26 @@ const ov = $('#overlay');
 function openModal(w) {
   current = w;
   const p = account.profile;
+  const taken = mine.get(w.id) || [];
+  const people = [
+    { id: '', name: `${p.first_name} ${p.last_name}`, tag: 'Kendim', ...p },
+    ...children.map((c) => ({ ...c, id: String(c.id), name: `${c.first_name} ${c.last_name}`, tag: `Çocuğum · ${ageOn(c.birth_date)} yaş` })),
+  ].map((x) => {
+    const reg = taken.find((r) => String(r.dependent_id ?? '') === x.id);
+    return { ...x, why: reg ? null : eligibility(w, x), reg };
+  });
   $('#mSub').textContent = `${w.title} · ${w.place} · ${w.schedule}`;
-  $('#mWho').innerHTML = `Kayıt <b>${esc(p.first_name)} ${esc(p.last_name)}</b> adına, <b>${esc(p.phone)}</b> numarasıyla yapılacak. <a href="hesabim.html" style="color:var(--primary);font-weight:600">Bilgileri düzenle</a>`;
+  const ok = people.filter((x) => !x.why && !x.reg);
+  $('#mPeople').innerHTML = people.map((x) => `
+    <label class="person ${x.why ? 'off' : ''} ${x.reg ? 'off done' : ''}">
+      <input type="radio" name="who" value="${esc(x.id)}" ${x.why || x.reg ? 'disabled' : ''} ${ok.length === 1 && ok[0] === x ? 'checked' : ''}>
+      <span><b>${esc(x.name)}</b> <span class="muted">(${esc(x.tag)})</span>
+      <small>${x.reg ? (x.reg.status === 'yedek' ? '✓ Zaten yedek listede' : '✓ Zaten kayıtlı') : x.why ? '✕ ' + esc(x.why) : 'Şartları karşılıyor'}</small></span>
+    </label>`).join('') +
+    (isChildEvent(w) && !children.length ? '<div class="info">Bu bir çocuk etkinliği. Çocuğunuzu kaydetmek için önce <a href="hesabim.html#cocuklarim" style="font-weight:600;color:var(--primary)">Hesabım → Çocuklarım</a> bölümünden ekleyin.</div>' : '');
+  $('#mContact').innerHTML = `İletişim: <b>${esc(p.phone)}</b> · ${esc(account.session.user.email)}`;
   $('#mWait').style.display = w.taken >= w.capacity ? '' : 'none';
+  $('#confirmBtn').disabled = !ok.length;
   $('#note').value = '';
   $('#mErr').classList.remove('show');
   $('#formView').style.display = '';
@@ -174,8 +202,8 @@ document.addEventListener('click', (e) => {
     return;
   }
   const p = account.profile;
-  if (!p || !p.first_name || !/^05\d{9}$/.test(p.phone || '')) {
-    toast('Kayıt olmadan önce profil bilgilerinizi tamamlayın.', 'err');
+  if (!profileComplete(p)) {
+    toast('Kayıt olmadan önce profil bilgilerinizi (doğum tarihi, cinsiyet, eğitim durumu) tamamlayın.', 'err');
     setTimeout(() => (location.href = 'hesabim.html'), 1200);
     return;
   }
@@ -184,14 +212,18 @@ document.addEventListener('click', (e) => {
 
 $('#confirmBtn').addEventListener('click', async () => {
   const btn = $('#confirmBtn');
+  const sel = document.querySelector('input[name=who]:checked');
+  if (!sel) { const m = $('#mErr'); m.textContent = 'Lütfen kaydedilecek kişiyi seçin.'; m.classList.add('show'); return; }
+  const depId = sel.value ? +sel.value : null;
+  const who = sel.closest('.person').querySelector('b').textContent;
   btn.disabled = true; btn.textContent = 'Kaydediliyor…';
-  const { data: st, error } = await sb.rpc('register', { p_workshop_id: current.id, p_note: $('#note').value.trim() || null });
+  const { data: st, error } = await sb.rpc('register', { p_workshop_id: current.id, p_note: $('#note').value.trim() || null, p_dependent_id: depId });
   btn.disabled = false; btn.textContent = 'Kaydı Tamamla';
   if (error) { const m = $('#mErr'); m.textContent = errMsg(error); m.classList.add('show'); return; }
   $('#okTitle').textContent = st === 'yedek' ? 'Yedek listeye alındınız' : 'Kaydınız alındı!';
   $('#okText').textContent = st === 'yedek'
-    ? `“${current.title}” için yedek listedesiniz. Yer açılırsa otomatik olarak asıl listeye alınacaksınız.`
-    : `“${current.title}” kaydınız tamamlandı. İlk etkinliğe kimliğinizle birlikte gelmeyi unutmayın.`;
+    ? `${who}, “${current.title}” için yedek listeye alındı. Yer açılırsa otomatik olarak asıl listeye geçecek.`
+    : `${who}, “${current.title}” etkinliğine kaydedildi. İlk gün kimlik belgesiyle gelmeyi unutmayın.`;
   $('#formView').style.display = 'none';
   $('#successView').style.display = '';
   refresh();
@@ -204,6 +236,6 @@ if (banners !== false) {
   const pending = sessionStorage.getItem('pendingWorkshop');
   if (pending && account.session) {
     sessionStorage.removeItem('pendingWorkshop');
-    if (!mine.has(+pending)) document.querySelector(`[data-reg="${+pending}"]`)?.click();
+    document.querySelector(`[data-reg="${+pending}"]`)?.click();
   }
 }

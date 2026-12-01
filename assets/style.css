@@ -268,3 +268,21 @@ td .btn{margin-right:4px}
 .inline-form input{width:auto;flex:1;min-width:180px}
 .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media (max-width:960px){ .settings-grid{grid-template-columns:1fr} }
+
+/* =================== EK 3: şartlar, katılımcı seçimi =================== */
+.reqs{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.req{font-size:11px;font-weight:600;background:#eef8fa;color:#0b5563;border-radius:6px;padding:2px 7px}
+.badge.kid{left:auto;right:8px;color:#7c3aed}
+.my-regs{font-size:11px;color:#166534;font-weight:600;margin-top:6px}
+.people{display:flex;flex-direction:column;gap:8px}
+.person{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;font-weight:400;margin:0}
+.person input{width:auto;margin-top:3px}
+.person b{font-size:14px}
+.person small{display:block;font-size:12px;color:var(--muted)}
+.person.off{background:var(--soft);cursor:not-allowed;opacity:.85}
+.person.off small{color:#b42318}
+.person.done small{color:#166534}
+.person:has(input:checked){border-color:var(--primary);background:rgba(0,146,168,.05)}
+.edu-checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px}
+.edu-checks label{display:flex;gap:6px;align-items:center;font-weight:400;font-size:13px;margin:0}
+.edu-checks input{width:auto}

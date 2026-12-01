@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings } from './lib.js';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=4';
 
 mountChrome();
 
@@ -36,13 +36,14 @@ function imgField(el) {
     async value(folder) { if (file) { url = await uploadImage(file, folder); file = null; } return url; },
   };
 }
+$('#wEdu').innerHTML = Object.entries(EDUCATION).map(([k, v]) => `<label><input type="checkbox" value="${k}"> ${v}</label>`).join('');
 const wImg = imgField($('#wImgField')), cImg = imgField($('#cImgField')), bImg = imgField($('#bImgField'));
 
 /* ---------- VERİ ---------- */
 async function loadAll() {
   const res = await Promise.all([
     sb.from('workshops').select('*').order('start_date', { ascending: true, nullsFirst: false }),
-    sb.from('registrations').select('id,status,note,created_at,workshop_id,profiles(first_name,last_name,phone,email,neighborhood,birth_year)').order('created_at'),
+    sb.from('registrations').select('id,status,note,created_at,workshop_id,dependent_id,profiles(first_name,last_name,phone,email,neighborhood,birth_date,gender,education),dependents(first_name,last_name,birth_date,gender,education)').order('created_at'),
     sb.from('categories').select('*').order('sort').order('name'),
     sb.from('departments').select('*').order('sort').order('name'),
     sb.from('offices').select('*').order('sort').order('name'),
@@ -60,8 +61,8 @@ function renderStats() {
   const active = workshops.filter((w) => w.is_published).length;
   const kay = regs.filter((r) => r.status === 'kayitli').length;
   const yed = regs.filter((r) => r.status === 'yedek').length;
-  const people = new Set(regs.filter((r) => r.status !== 'iptal').map((r) => r.profiles?.email)).size;
-  $('#stats').innerHTML = [[active, 'Yayındaki etkinlik'], [kay, 'Aktif kayıt'], [yed, 'Yedek listede'], [people, 'Kayıtlı vatandaş']]
+  const people = new Set(regs.filter((r) => r.status !== 'iptal').map((r) => `${r.profiles?.email}|${r.dependent_id ?? ''}`)).size;
+  $('#stats').innerHTML = [[active, 'Yayındaki etkinlik'], [kay, 'Aktif kayıt'], [yed, 'Yedek listede'], [people, 'Farklı katılımcı']]
     .map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
 }
 
@@ -84,7 +85,7 @@ function renderWs() {
       <td><b>${esc(w.title)}</b></td>
       <td>${esc(catName(w.category_id))}</td>
       <td>${esc(deptName(w.department_id))}${w.office_id ? `<br><span class="muted">${esc(officeName(w.office_id))}</span>` : ''}</td>
-      <td>${esc(w.place)}</td>
+      <td style="white-space:normal;max-width:200px">${requirementParts(w).map(esc).join(' · ') || '<span class="muted">Herkes</span>'}</td>
       <td>${fmtDate(w.start_date)}</td>
       <td>${k}/${w.capacity}${y ? ` <span class="status yedek">+${y} yedek</span>` : ''}</td>
       <td><label class="switch"><input type="checkbox" data-pub="${w.id}" ${w.is_published ? 'checked' : ''}> ${w.is_published ? 'Evet' : 'Hayır'}</label></td>
@@ -142,6 +143,8 @@ function openWs(w = null) {
   $('#wStart').value = w?.start_date || '';
   $('#wCap').value = w?.capacity || '';
   $('#wDesc').value = w?.description || '';
+  $('#wMinAge').value = w?.min_age ?? ''; $('#wMaxAge').value = w?.max_age ?? ''; $('#wGender').value = w?.gender || '';
+  document.querySelectorAll('#wEdu input').forEach((c) => (c.checked = !!w?.education_levels?.includes(c.value)));
   wImg.set(w?.image_url);
   $('#wPub').checked = w ? w.is_published : true;
   $('#wErr').classList.remove('show');
@@ -158,9 +161,16 @@ $('#wsForm').addEventListener('submit', async (e) => {
     place: $('#wPlace').value.trim(), schedule: $('#wSchedule').value.trim(),
     start_date: $('#wStart').value || null, capacity: +$('#wCap').value,
     description: $('#wDesc').value.trim() || null, is_published: $('#wPub').checked,
+    min_age: $('#wMinAge').value === '' ? null : +$('#wMinAge').value,
+    max_age: $('#wMaxAge').value === '' ? null : +$('#wMaxAge').value,
+    gender: $('#wGender').value || null,
+    education_levels: [...document.querySelectorAll('#wEdu input:checked')].map((c) => c.value),
   };
+  if (!row.education_levels.length) row.education_levels = null;
   if (row.title.length < 2 || !row.place || !row.schedule) return fail('Başlık, yer ve program zorunludur.');
   if (!(row.capacity > 0)) return fail('Kontenjan 1 veya daha büyük olmalıdır.');
+  if ([row.min_age, row.max_age].some((a) => a != null && (a < 0 || a > 120))) return fail('Yaş 0 ile 120 arasında olmalıdır.');
+  if (row.min_age != null && row.max_age != null && row.min_age > row.max_age) return fail('En az yaş, en fazla yaştan büyük olamaz.');
   if (editing && row.capacity < count(editing.id, 'kayitli')) return fail(`Bu etkinlikte ${count(editing.id, 'kayitli')} aktif kayıt var; kontenjan bundan az olamaz.`);
   const btn = e.target.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Kaydediliyor…';
   try {
@@ -174,13 +184,15 @@ $('#wsForm').addEventListener('submit', async (e) => {
 });
 
 /* ---------- KAYITLAR ---------- */
+/** Kaydın katılımcısı: çocuk ise çocuk, değilse üyenin kendisi */
+const participant = (r) => r.dependents ? { ...r.dependents, child: true } : { ...(r.profiles || {}), child: false };
 function filteredRegs() {
   const wid = +$('#fWs').value, dep = +$('#fDept').value, st = $('#fStatus').value, q = $('#fSearch').value.toLocaleLowerCase('tr').trim();
   return regs.filter((r) => {
     if (wid && r.workshop_id !== wid) return false;
     if (dep && workshops.find((w) => w.id === r.workshop_id)?.department_id !== dep) return false;
     if (st && r.status !== st) return false;
-    if (q) { const p = r.profiles || {}; if (!`${p.first_name} ${p.last_name} ${p.phone} ${p.email}`.toLocaleLowerCase('tr').includes(q)) return false; }
+    if (q) { const p = r.profiles || {}, d = r.dependents || {}; if (!`${p.first_name} ${p.last_name} ${d.first_name || ''} ${d.last_name || ''} ${p.phone} ${p.email}`.toLocaleLowerCase('tr').includes(q)) return false; }
     return true;
   });
 }
@@ -188,18 +200,21 @@ function renderRegs() {
   const rows = filteredRegs();
   $('#regCount').textContent = `${rows.length} kayıt listeleniyor`;
   $('#regBody').innerHTML = rows.length ? rows.map((r) => {
-    const p = r.profiles || {};
+    const p = r.profiles || {}, x = participant(r);
     return `<tr>
-      <td><b>${esc(p.first_name)} ${esc(p.last_name)}</b></td>
+      <td><b>${esc(x.first_name)} ${esc(x.last_name)}</b>${x.child ? ' <span class="status yedek" style="background:#ede9fe;color:#6d28d9">Çocuk</span>' : ''}</td>
+      <td>${x.birth_date ? ageOn(x.birth_date) + ' yaş' : '—'} · ${esc(GENDERS[x.gender] || '—')}</td>
+      <td>${esc(EDUCATION[x.education] || '—')}</td>
+      <td>${x.child ? `${esc(p.first_name)} ${esc(p.last_name)}` : '<span class="muted">Kendisi</span>'}</td>
       <td><a href="tel:${esc(p.phone)}">${esc(p.phone)}</a></td>
-      <td>${esc(p.email)}</td><td>${esc(p.neighborhood || '')}</td><td>${esc(p.birth_year || '')}</td>
+      <td>${esc(p.email)}</td>
       <td>${esc(wTitle(r.workshop_id))}</td>
       <td><span class="status ${r.status}">${STATUS[r.status]}</span></td>
       <td>${fmtDateTime(r.created_at)}</td>
       <td style="white-space:normal;max-width:200px">${esc(r.note || '')}</td>
       <td>${r.status === 'yedek' ? `<button class="btn sm ghost" data-promote="${r.id}">Asıl listeye al</button>` : ''}
           ${r.status !== 'iptal' ? `<button class="btn sm danger" data-cancel="${r.id}">İptal</button>` : ''}</td></tr>`;
-  }).join('') : '<tr><td colspan="10" class="muted" style="text-align:center;padding:24px">Kayıt bulunamadı.</td></tr>';
+  }).join('') : '<tr><td colspan="11" class="muted" style="text-align:center;padding:24px">Kayıt bulunamadı.</td></tr>';
 }
 ['#fWs', '#fDept', '#fStatus'].forEach((s) => $(s).addEventListener('change', renderRegs));
 $('#fSearch').addEventListener('input', renderRegs);
@@ -226,10 +241,11 @@ $('#csvBtn').addEventListener('click', () => {
   const rows = filteredRegs();
   if (!rows.length) return toast('Aktarılacak kayıt yok.', 'err');
   const cell = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-  const head = ['Ad', 'Soyad', 'Telefon', 'E-posta', 'Mahalle', 'Doğum Yılı', 'Etkinlik', 'Müdürlük', 'Büro', 'Durum', 'Kayıt Tarihi', 'Not'];
+  const head = ['Katılımcı Ad', 'Katılımcı Soyad', 'Çocuk mu?', 'Doğum Tarihi', 'Yaş', 'Cinsiyet', 'Eğitim Durumu', 'Veli/Üye Ad Soyad', 'Telefon', 'E-posta', 'Mahalle', 'Etkinlik', 'Müdürlük', 'Büro', 'Durum', 'Kayıt Tarihi', 'Not'];
   const lines = rows.map((r) => {
-    const p = r.profiles || {}, w = workshops.find((x) => x.id === r.workshop_id) || {};
-    return [p.first_name, p.last_name, p.phone, p.email, p.neighborhood, p.birth_year, w.title, deptName(w.department_id), officeName(w.office_id), STATUS[r.status], fmtDateTime(r.created_at), r.note].map(cell).join(';');
+    const p = r.profiles || {}, x = participant(r), w = workshops.find((y) => y.id === r.workshop_id) || {};
+    return [x.first_name, x.last_name, x.child ? 'Evet' : 'Hayır', x.birth_date ? new Date(x.birth_date + 'T00:00:00').toLocaleDateString('tr-TR') : '', x.birth_date ? ageOn(x.birth_date) : '', GENDERS[x.gender] || '', EDUCATION[x.education] || '',
+      `${p.first_name} ${p.last_name}`, p.phone, p.email, p.neighborhood, w.title, deptName(w.department_id), officeName(w.office_id), STATUS[r.status], fmtDateTime(r.created_at), r.note].map(cell).join(';');
   });
   const blob = new Blob(['﻿' + [head.map(cell).join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); const wid = $('#fWs').value;

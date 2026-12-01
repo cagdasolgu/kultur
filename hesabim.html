@@ -3,37 +3,69 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kayıtlarım | Nilüfer Belediyesi Atölyeler</title>
+<title>Hesabım | Nilüfer Belediyesi Etkinlikler</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=4">
 </head>
 <body>
 <div id="site-header"></div>
 
 <main class="page">
   <h1 class="page-title">Hesabım</h1>
-  <p class="page-sub">Atölye kayıtlarınızı ve profil bilgilerinizi buradan yönetin.</p>
+  <p class="page-sub">Profil bilgilerinizi, çocuklarınızı ve etkinlik kayıtlarınızı buradan yönetin.</p>
+  <div class="info warn" id="incomplete" style="display:none"></div>
 
   <div class="two-col" style="margin-top:24px">
-    <section class="panel">
-      <h2 style="font-size:18px;color:var(--primary)">Profil Bilgileri</h2>
-      <form id="profileForm" novalidate>
-        <div class="row">
-          <div><label for="pAd">Ad</label><input id="pAd" required></div>
-          <div><label for="pSoyad">Soyad</label><input id="pSoyad" required></div>
+    <div>
+      <section class="panel">
+        <h2 style="font-size:18px;color:var(--primary)">Profil Bilgileri</h2>
+        <form id="profileForm" novalidate>
+          <div class="row">
+            <div><label for="pAd">Ad</label><input id="pAd" required></div>
+            <div><label for="pSoyad">Soyad</label><input id="pSoyad" required></div>
+          </div>
+          <label for="pTel">Cep Telefonu</label><input id="pTel" type="tel" placeholder="05xx xxx xx xx" required>
+          <div class="row">
+            <div><label for="pDogum">Doğum Tarihi</label><input id="pDogum" type="date" required></div>
+            <div><label for="pCinsiyet">Cinsiyet</label><select id="pCinsiyet" required></select></div>
+          </div>
+          <div class="row">
+            <div><label for="pEgitim">Eğitim Durumu</label><select id="pEgitim" required></select></div>
+            <div><label for="pMahalle">Mahalle</label><select id="pMahalle"></select></div>
+          </div>
+          <label>E-posta</label><input id="pEmail" disabled>
+          <p class="err" id="pErr"></p>
+          <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit">Kaydet</button></div>
+        </form>
+      </section>
+
+      <section class="panel" style="margin-top:20px" id="cocuklarim">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <h2 style="font-size:18px;color:var(--primary)">Çocuklarım</h2>
+          <button class="btn sm" id="addChild" type="button">+ Çocuk Ekle</button>
         </div>
-        <label for="pTel">Cep Telefonu</label><input id="pTel" type="tel" placeholder="05xx xxx xx xx" required>
-        <div class="row">
-          <div><label for="pDogum">Doğum Yılı</label><input id="pDogum" type="number" min="1920" max="2025"></div>
-          <div><label for="pMahalle">Mahalle</label><select id="pMahalle"></select></div>
-        </div>
-        <label>E-posta</label><input id="pEmail" disabled>
-        <p class="err" id="pErr"></p>
-        <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit">Kaydet</button></div>
-      </form>
-    </section>
+        <p class="muted" style="margin-top:4px">18 yaşından küçük çocuklarınızı ekleyin; çocuk etkinliklerine onları kendi hesabınızdan kaydedebilirsiniz.</p>
+        <div id="childList" style="margin-top:14px"></div>
+        <form id="childForm" novalidate style="display:none;margin-top:14px;border-top:1px solid var(--line);padding-top:6px">
+          <div class="row">
+            <div><label for="cAd">Ad</label><input id="cAd" maxlength="60" required></div>
+            <div><label for="cSoyad">Soyad</label><input id="cSoyad" maxlength="60" required></div>
+          </div>
+          <div class="row">
+            <div><label for="cDogum">Doğum Tarihi</label><input id="cDogum" type="date" required></div>
+            <div><label for="cCinsiyet">Cinsiyet</label><select id="cCinsiyet" required></select></div>
+          </div>
+          <label for="cEgitim">Eğitim Durumu</label><select id="cEgitim" required></select>
+          <p class="err" id="cErr"></p>
+          <div class="form-actions" style="justify-content:flex-end">
+            <button class="btn ghost" type="button" id="cCancel">Vazgeç</button>
+            <button class="btn" type="submit">Kaydet</button>
+          </div>
+        </form>
+      </section>
+    </div>
 
     <section class="panel">
       <h2 style="font-size:18px;color:var(--primary);margin-bottom:14px">Kayıtlarım</h2>
@@ -43,6 +75,6 @@
 </main>
 
 <div id="site-footer"></div>
-<script type="module" src="assets/account.js"></script>
+<script type="module" src="assets/account.js?v=4"></script>
 </body>
 </html>

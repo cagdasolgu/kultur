@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, NEIGHBORHOODS, normPhone, validPhone } from './lib.js';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, NEIGHBORHOODS, normPhone, validPhone, GENDERS, EDUCATION, options, ageOn } from './lib.js?v=4';
 
 mountChrome();
 initAccount();
@@ -7,6 +7,9 @@ const params = new URLSearchParams(location.search);
 const next = params.get('next') || 'index.html';
 const safeNext = /^[a-z0-9_-]+\.html(#[\w-]*)?$/i.test(next) ? next : 'index.html';
 
+$('#sCinsiyet').innerHTML = options(GENDERS);
+$('#sEgitim').innerHTML = options(EDUCATION);
+$('#sDogum').max = new Date().toISOString().slice(0, 10);
 $('#sMahalle').innerHTML = '<option value="">Seçiniz</option>' + NEIGHBORHOODS.map((n) => `<option>${esc(n)}</option>`).join('');
 
 const forms = ['loginForm', 'signupForm', 'forgotForm', 'newPassForm'];
@@ -48,8 +51,13 @@ $('#signupForm').addEventListener('submit', async (e) => {
   const v = (id) => $('#' + id).value.trim();
   if (v('sAd').length < 2 || v('sSoyad').length < 2) return fail('sErr', 'Ad ve soyadınızı girin.');
   if (!validPhone(v('sTel'))) return fail('sErr', 'Geçerli bir cep telefonu girin (05xx xxx xx xx).');
-  const by = v('sDogum');
-  if (by && (+by < 1920 || +by > 2025)) return fail('sErr', 'Doğum yılı geçersiz.');
+  const bd = v('sDogum');
+  if (!bd) return fail('sErr', 'Doğum tarihinizi girin.');
+  const age = ageOn(bd);
+  if (age < 0 || age > 110) return fail('sErr', 'Doğum tarihi geçersiz.');
+  if (age < 18) return fail('sErr', 'Üyelik yalnızca 18 yaş ve üzeri içindir. Çocukların, ebeveynlerinin hesabından kaydedilmesi gerekir.');
+  if (!v('sCinsiyet')) return fail('sErr', 'Cinsiyet seçin.');
+  if (!v('sEgitim')) return fail('sErr', 'Eğitim durumunuzu seçin.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('sEmail'))) return fail('sErr', 'Geçerli bir e-posta girin.');
   if ($('#sPass').value.length < 8) return fail('sErr', 'Şifre en az 8 karakter olmalıdır.');
   if ($('#sPass').value !== $('#sPass2').value) return fail('sErr', 'Şifreler eşleşmiyor.');
@@ -62,7 +70,7 @@ $('#signupForm').addEventListener('submit', async (e) => {
     password: $('#sPass').value,
     options: {
       emailRedirectTo: redirect,
-      data: { first_name: v('sAd'), last_name: v('sSoyad'), phone: normPhone(v('sTel')), birth_year: by || null, neighborhood: v('sMahalle'), kvkk: 'true' },
+      data: { first_name: v('sAd'), last_name: v('sSoyad'), phone: normPhone(v('sTel')), birth_date: bd, gender: v('sCinsiyet'), education: v('sEgitim'), neighborhood: v('sMahalle'), kvkk: 'true' },
     },
   });
   busy(e.target, false, 'Üye Ol');

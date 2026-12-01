@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=4">
 </head>
 <body>
 <div id="site-header"></div>
@@ -42,7 +42,7 @@
         <button class="btn lg" id="newWs" style="margin-left:auto">+ Yeni Etkinlik</button>
       </div>
       <div class="table-wrap"><table>
-        <thead><tr><th></th><th>Başlık</th><th>Kategori</th><th>Müdürlük / Büro</th><th>Yer</th><th>Başlangıç</th><th>Doluluk</th><th>Yayında</th><th></th></tr></thead>
+        <thead><tr><th></th><th>Başlık</th><th>Kategori</th><th>Müdürlük / Büro</th><th>Şartlar</th><th>Başlangıç</th><th>Doluluk</th><th>Yayında</th><th></th></tr></thead>
         <tbody id="wsBody"></tbody>
       </table></div>
     </section>
@@ -60,7 +60,7 @@
       </div>
       <p class="muted" id="regCount" style="margin-bottom:8px"></p>
       <div class="table-wrap"><table>
-        <thead><tr><th>Ad Soyad</th><th>Telefon</th><th>E-posta</th><th>Mahalle</th><th>Doğum Yılı</th><th>Etkinlik</th><th>Durum</th><th>Kayıt Tarihi</th><th>Not</th><th></th></tr></thead>
+        <thead><tr><th>Katılımcı</th><th>Yaş / Cinsiyet</th><th>Eğitim</th><th>Kaydeden (Veli/Üye)</th><th>Telefon</th><th>E-posta</th><th>Etkinlik</th><th>Durum</th><th>Kayıt Tarihi</th><th>Not</th><th></th></tr></thead>
         <tbody id="regBody"></tbody>
       </table></div>
     </section>
@@ -145,6 +145,18 @@
         <div><label for="wStart">Başlangıç Tarihi</label><input id="wStart" type="date"></div>
         <div><label for="wCap">Kontenjan</label><input id="wCap" type="number" min="1" required></div>
       </div>
+      <fieldset style="border:1px solid var(--line);border-radius:10px;padding:4px 14px 14px;margin-top:16px">
+        <legend style="font-size:13px;font-weight:700;color:var(--primary);padding:0 6px">Katılım Şartları (boş bırakılan şart uygulanmaz)</legend>
+        <div class="row">
+          <div><label for="wMinAge">En az yaş</label><input id="wMinAge" type="number" min="0" max="120" placeholder="ör. 7"></div>
+          <div><label for="wMaxAge">En fazla yaş</label><input id="wMaxAge" type="number" min="0" max="120" placeholder="ör. 12"></div>
+        </div>
+        <p class="muted" style="margin-top:4px">Yaş, etkinliğin başlangıç tarihine göre hesaplanır. En fazla yaş 18'den küçükse etkinlik “çocuk etkinliği” olarak gösterilir; çocukları ebeveynleri kaydeder.</p>
+        <label for="wGender">Cinsiyet</label>
+        <select id="wGender"><option value="">Herkes</option><option value="kadin">Yalnızca kadınlar</option><option value="erkek">Yalnızca erkekler</option></select>
+        <label>Eğitim durumu (hiçbiri seçilmezse herkes katılabilir)</label>
+        <div class="edu-checks" id="wEdu"></div>
+      </fieldset>
       <label for="wDesc">Açıklama (isteğe bağlı)</label><textarea id="wDesc" rows="2"></textarea>
       <label>Görsel (isteğe bağlı — yoksa kategori görseli/rengi kullanılır)</label>
       <div class="img-field" id="wImgField"><div class="img-prev"></div><input type="file" accept="image/jpeg,image/png,image/webp,image/gif"><button class="btn sm danger" type="button" data-clear>Kaldır</button></div>
@@ -194,6 +206,6 @@
   </div>
 </div>
 
-<script type="module" src="assets/admin.js"></script>
+<script type="module" src="assets/admin.js?v=4"></script>
 </body>
 </html>

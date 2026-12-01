@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=4">
 </head>
 <body>
 <div id="site-header"></div>
@@ -36,15 +36,21 @@
       <!-- ÜYE OL -->
       <form id="signupForm" novalidate style="display:none">
         <h1 class="page-title" style="font-size:24px">Ücretsiz üye olun</h1>
-        <p class="page-sub">Bir kez üye olun, tüm atölyelere tek tıkla kayıt olun.</p>
+        <p class="page-sub">Bir kez üye olun; kendinizi ve 18 yaşından küçük çocuklarınızı etkinliklere kaydedin.</p>
+        <div class="info" style="margin-top:12px">Üyelik yalnızca <b>18 yaş ve üzeri</b> içindir. Çocuklar, ebeveynlerinin hesabındaki <b>Çocuklarım</b> bölümünden kaydedilir.</div>
         <div class="row">
           <div><label for="sAd">Ad</label><input id="sAd" autocomplete="given-name" required></div>
           <div><label for="sSoyad">Soyad</label><input id="sSoyad" autocomplete="family-name" required></div>
         </div>
         <div class="row">
           <div><label for="sTel">Cep Telefonu</label><input id="sTel" type="tel" autocomplete="tel" placeholder="05xx xxx xx xx" required></div>
-          <div><label for="sDogum">Doğum Yılı</label><input id="sDogum" type="number" min="1920" max="2025"></div>
+          <div><label for="sDogum">Doğum Tarihi</label><input id="sDogum" type="date" required></div>
         </div>
+        <div class="row">
+          <div><label for="sCinsiyet">Cinsiyet</label><select id="sCinsiyet" required></select></div>
+          <div><label for="sEgitim">Eğitim Durumu</label><select id="sEgitim" required></select></div>
+        </div>
+        <p class="muted" style="margin-top:6px">Bu bilgiler, etkinliklerin yaş, cinsiyet ve eğitim şartlarını karşılayıp karşılamadığınızı kontrol etmek için kullanılır.</p>
         <label for="sMahalle">Mahalle</label><select id="sMahalle"></select>
         <label for="sEmail">E-posta</label><input id="sEmail" type="email" autocomplete="email" required>
         <div class="row">
@@ -82,6 +88,6 @@
 </main>
 
 <div id="site-footer"></div>
-<script type="module" src="assets/auth.js"></script>
+<script type="module" src="assets/auth.js?v=4"></script>
 </body>
 </html>
