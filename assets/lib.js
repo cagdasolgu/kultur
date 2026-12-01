@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=5';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -30,6 +30,53 @@ export async function uploadImage(file, folder) {
   if (error) throw error;
   return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
 }
+
+/* ---------- Katılımcı bilgileri ve etkinlik şartları ---------- */
+export const GENDERS = { kadin: 'Kadın', erkek: 'Erkek' };
+export const EDUCATION = {
+  yok: 'Okula gitmiyor / eğitimi yok', okul_oncesi: 'Okul öncesi', ilkokul: 'İlkokul', ortaokul: 'Ortaokul',
+  lise: 'Lise', onlisans: 'Ön lisans', lisans: 'Lisans', lisansustu: 'Yüksek lisans / Doktora',
+};
+export const options = (map, first = 'Seçiniz') => `<option value="">${first}</option>` +
+  Object.entries(map).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+
+/** Belirli bir tarihteki yaş (veritabanındaki age_on ile aynı) */
+export function ageOn(birth, ref = new Date()) {
+  if (!birth) return null;
+  const b = new Date(birth + 'T00:00:00'), r = new Date(ref);
+  let a = r.getFullYear() - b.getFullYear();
+  if (r.getMonth() < b.getMonth() || (r.getMonth() === b.getMonth() && r.getDate() < b.getDate())) a--;
+  return a;
+}
+const refDate = (w) => {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const s = w.start_date ? new Date(w.start_date + 'T00:00:00') : today;
+  return s > today ? s : today;
+};
+/** Uygunsa null, değilse gerekçe (veritabanındaki eligibility_error ile aynı mantık) */
+export function eligibility(w, person) {
+  if (w.min_age != null || w.max_age != null) {
+    if (!person.birth_date) return 'Doğum tarihi bilgisi eksik.';
+    const a = ageOn(person.birth_date, refDate(w));
+    if (w.min_age != null && a < w.min_age) return `${w.min_age} yaş ve üzeri içindir (${a} yaşında olacak).`;
+    if (w.max_age != null && a > w.max_age) return `En fazla ${w.max_age} yaş içindir (${a} yaşında olacak).`;
+  }
+  if (w.gender && person.gender !== w.gender) return `Yalnızca ${GENDERS[w.gender].toLocaleLowerCase('tr')} katılımcılar içindir.`;
+  if (w.education_levels?.length && !w.education_levels.includes(person.education)) return 'Eğitim durumu şartı karşılanmıyor.';
+  return null;
+}
+/** Etkinlik şartlarını kısa metin parçaları olarak döndürür */
+export function requirementParts(w) {
+  const out = [];
+  if (w.min_age != null && w.max_age != null) out.push(w.min_age === w.max_age ? `${w.min_age} yaş` : `${w.min_age}–${w.max_age} yaş`);
+  else if (w.min_age != null) out.push(`${w.min_age}+ yaş`);
+  else if (w.max_age != null) out.push(`${w.max_age} yaş ve altı`);
+  if (w.gender) out.push(GENDERS[w.gender]);
+  if (w.education_levels?.length) out.push(w.education_levels.map((e) => EDUCATION[e]).join(', '));
+  return out;
+}
+export const isChildEvent = (w) => w.max_age != null && w.max_age < 18;
+export const profileComplete = (p) => !!(p && p.first_name && p.last_name && /^05\d{9}$/.test(p.phone || '') && p.birth_date && p.gender && p.education);
 
 export const STATUS = { kayitli: 'Kayıtlı', yedek: 'Yedek liste', iptal: 'İptal edildi' };
 export const NEIGHBORHOODS = ['Ataevler','Balat','Beşevler','Çamlıca','Dumlupınar','Ertuğrul','Fethiye','Görükle','Hasanağa','İhsaniye','Kayapa','Konak','Minareliçavuş','Odunluk','Özlüce','Üçevler','Yolçatı','Diğer'];
@@ -102,6 +149,7 @@ export function mountChrome(active = '') {
         <nav class="main" id="mainNav">
           <a href="index.html#etkinlikler" ${active === 'etkinlik' ? 'class="active"' : ''}>Etkinlikler</a>
           <a href="index.html#kategoriler">Kategoriler</a>
+          <a href="index.html#tesisler" ${active === 'tesis' ? 'class="active"' : ''}>Tesisler</a>
           <a href="index.html#nasil">Nasıl Kayıt Olurum?</a>
           <a href="hesabim.html" ${active === 'hesap' ? 'class="active"' : ''}>Kayıtlarım</a>
           <a href="index.html#sss">S.S.S.</a>

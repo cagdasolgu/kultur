@@ -268,3 +268,73 @@ td .btn{margin-right:4px}
 .inline-form input{width:auto;flex:1;min-width:180px}
 .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media (max-width:960px){ .settings-grid{grid-template-columns:1fr} }
+
+/* =================== EK 3: şartlar, katılımcı seçimi =================== */
+.reqs{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.req{font-size:11px;font-weight:600;background:#eef8fa;color:#0b5563;border-radius:6px;padding:2px 7px}
+.badge.kid{left:auto;right:8px;color:#7c3aed}
+.my-regs{font-size:11px;color:#166534;font-weight:600;margin-top:6px}
+.people{display:flex;flex-direction:column;gap:8px}
+.person{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;font-weight:400;margin:0}
+.person input{width:auto;margin-top:3px}
+.person b{font-size:14px}
+.person small{display:block;font-size:12px;color:var(--muted)}
+.person.off{background:var(--soft);cursor:not-allowed;opacity:.85}
+.person.off small{color:#b42318}
+.person.done small{color:#166534}
+.person:has(input:checked){border-color:var(--primary);background:rgba(0,146,168,.05)}
+.edu-checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px}
+.edu-checks label{display:flex;gap:6px;align-items:center;font-weight:400;font-size:13px;margin:0}
+.edu-checks input{width:auto}
+
+/* =================== EK 4: panel yan menü, mekanlar, tesisler =================== */
+.admin-layout{display:grid;grid-template-columns:240px 1fr;gap:24px;margin-top:24px;align-items:start}
+.admin-side{position:sticky;top:120px;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:var(--radius);padding:10px;background:#fff}
+.admin-side .side-group{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);padding:12px 10px 4px}
+.admin-side .side-group:first-child{padding-top:4px}
+.admin-side button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:8px;font:500 14px "Ubuntu Sans",sans-serif;color:var(--text);cursor:pointer}
+.admin-side button svg{width:18px;height:18px;color:var(--muted-2)}
+.admin-side button:hover{background:var(--soft)}
+.admin-side button.on{background:rgba(0,146,168,.1);color:var(--primary);font-weight:600}
+.admin-side button.on svg{color:var(--primary)}
+.admin-main{min-width:0}
+.admin-h{font-size:20px;font-weight:700;margin-bottom:14px}
+@media (max-width:960px){
+  .admin-layout{grid-template-columns:1fr}
+  .admin-side{position:static;flex-direction:row;flex-wrap:wrap}
+  .admin-side .side-group{display:none}
+  .admin-side button{width:auto}
+}
+/* mekan yönetimi */
+.venue-block{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;display:grid;grid-template-columns:150px 1fr;gap:16px}
+.venue-cover{width:150px;height:100px;border-radius:8px;background:var(--soft) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+.venue-block h4{font-size:16px}
+.venue-thumbs{display:flex;gap:4px;margin-top:6px}
+.venue-thumbs span{width:34px;height:24px;border-radius:4px;background:var(--soft) center/cover no-repeat}
+.gallery{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.gallery .g{position:relative;width:130px;height:86px;border-radius:8px;background:var(--soft) center/cover no-repeat;border:1px solid var(--line)}
+.gallery .g.cover{outline:3px solid var(--primary);outline-offset:1px}
+.gallery .g .gtools{position:absolute;inset:auto 4px 4px 4px;display:flex;gap:3px;justify-content:flex-end}
+.gallery .g button{border:0;background:rgba(255,255,255,.92);border-radius:5px;width:24px;height:22px;cursor:pointer;font-size:12px}
+.gallery .g .tag{position:absolute;top:4px;left:4px;background:var(--primary);color:#fff;font-size:10px;font-weight:700;border-radius:4px;padding:1px 6px}
+.gallery .g.new::after{content:"yeni";position:absolute;top:4px;right:4px;background:#16a34a;color:#fff;font-size:10px;border-radius:4px;padding:1px 6px}
+@media (max-width:560px){ .venue-block{grid-template-columns:1fr} }
+/* ana sayfa: tesisler kaydırmalı liste */
+.facility-track{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 28px)/3);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:4px}
+.facility-track::-webkit-scrollbar{display:none}
+.fcard{scroll-snap-align:start;border:1px solid var(--line);border-radius:var(--radius);padding:10px;display:block;transition:box-shadow .2s}
+.fcard:hover{box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.fimg{height:190px;border-radius:8px;background:var(--soft) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.fcard .ffoot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px;gap:8px}
+.fcard h3{font-size:15px;font-weight:600}
+.fcard .meta{margin-top:4px}
+@media (max-width:960px){ .facility-track{grid-auto-columns:calc((100% - 14px)/2)} }
+@media (max-width:560px){ .facility-track{grid-auto-columns:85%} }
+/* tesis detay */
+.tesis-hero{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;margin-top:20px}
+.tesis-main-img{height:360px;border-radius:var(--radius);background:var(--soft) center/cover no-repeat}
+.tesis-thumbs{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.tesis-thumbs button{width:84px;height:56px;border-radius:6px;border:2px solid transparent;background:var(--soft) center/cover no-repeat;cursor:pointer;padding:0}
+.tesis-thumbs button.on{border-color:var(--primary)}
+.room-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+@media (max-width:960px){ .tesis-hero{grid-template-columns:1fr} .tesis-main-img{height:240px} }

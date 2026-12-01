@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=5">
 </head>
 <body>
 <div id="site-header"></div>
@@ -24,14 +24,21 @@
     </div>
     <div class="stats" id="stats"></div>
 
-    <div class="admin-tabs" id="adminTabs" style="overflow-x:auto">
-      <button class="on" data-t="ws">Etkinlikler</button>
-      <button data-t="regs">Kayıtlar</button>
-      <button data-t="cats">Kategoriler</button>
-      <button data-t="depts">Müdürlükler ve Bürolar</button>
-      <button data-t="banners">Bannerlar</button>
-      <button data-t="site">Site Görselleri</button>
-    </div>
+    <div class="admin-layout">
+    <nav class="admin-side" id="adminTabs" aria-label="Yönetim menüsü">
+      <span class="side-group">Etkinlik Yönetimi</span>
+      <button class="on" data-t="ws"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Etkinlikler</button>
+      <button data-t="regs"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>Kayıtlar</button>
+      <button data-t="cats"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Kategoriler</button>
+      <span class="side-group">Kurum ve Mekanlar</span>
+      <button data-t="depts"><svg class="i" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>Müdürlükler ve Bürolar</button>
+      <button data-t="venues"><svg class="i" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>Mekanlar ve Odalar</button>
+      <span class="side-group">Site İçeriği</span>
+      <button data-t="banners"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m2 15 5-5 4 4 3-3 8 8"/></svg>Bannerlar</button>
+      <button data-t="site"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Site Görselleri</button>
+    </nav>
+    <div class="admin-main">
+      <h2 class="admin-h" id="adminH">Etkinlikler</h2>
 
     <!-- ETKİNLİKLER -->
     <section id="tab-ws">
@@ -42,7 +49,7 @@
         <button class="btn lg" id="newWs" style="margin-left:auto">+ Yeni Etkinlik</button>
       </div>
       <div class="table-wrap"><table>
-        <thead><tr><th></th><th>Başlık</th><th>Kategori</th><th>Müdürlük / Büro</th><th>Yer</th><th>Başlangıç</th><th>Doluluk</th><th>Yayında</th><th></th></tr></thead>
+        <thead><tr><th></th><th>Başlık</th><th>Kategori</th><th>Müdürlük / Büro</th><th>Mekan</th><th>Şartlar</th><th>Başlangıç</th><th>Doluluk</th><th>Yayında</th><th></th></tr></thead>
         <tbody id="wsBody"></tbody>
       </table></div>
     </section>
@@ -60,7 +67,7 @@
       </div>
       <p class="muted" id="regCount" style="margin-bottom:8px"></p>
       <div class="table-wrap"><table>
-        <thead><tr><th>Ad Soyad</th><th>Telefon</th><th>E-posta</th><th>Mahalle</th><th>Doğum Yılı</th><th>Etkinlik</th><th>Durum</th><th>Kayıt Tarihi</th><th>Not</th><th></th></tr></thead>
+        <thead><tr><th>Katılımcı</th><th>Yaş / Cinsiyet</th><th>Eğitim</th><th>Kaydeden (Veli/Üye)</th><th>Telefon</th><th>E-posta</th><th>Etkinlik</th><th>Durum</th><th>Kayıt Tarihi</th><th>Not</th><th></th></tr></thead>
         <tbody id="regBody"></tbody>
       </table></div>
     </section>
@@ -121,6 +128,17 @@
         </div>
       </div>
     </section>
+
+    <!-- MEKANLAR -->
+    <section id="tab-venues" style="display:none">
+      <div class="toolbar" style="justify-content:space-between">
+        <p class="muted">Etkinliklerin yapıldığı tesisler ve içlerindeki salon/odalar. Resimler ana sayfadaki <b>Tesisler</b> bölümünde görünür; ilk resim kapak olur.</p>
+        <button class="btn lg" id="newVenue">+ Yeni Mekan</button>
+      </div>
+      <div id="venueList"></div>
+    </section>
+    </div><!-- /admin-main -->
+    </div><!-- /admin-layout -->
   </div>
 </main>
 
@@ -138,13 +156,26 @@
         <div><label for="wOffice">Büro (isteğe bağlı)</label><select id="wOffice"></select></div>
       </div>
       <div class="row">
-        <div><label for="wPlace">Yer</label><input id="wPlace" required placeholder="ör. Nilüfer Sanat Merkezi"></div>
-        <div><label for="wSchedule">Program</label><input id="wSchedule" required placeholder="ör. Salı 18:30 · 8 hafta"></div>
+        <div><label for="wVenue">Mekan</label><select id="wVenue" required></select></div>
+        <div><label for="wRoom">Oda / Salon (isteğe bağlı)</label><select id="wRoom"></select></div>
       </div>
+      <label for="wSchedule">Program</label><input id="wSchedule" required placeholder="ör. Salı 18:30 · 8 hafta">
       <div class="row">
         <div><label for="wStart">Başlangıç Tarihi</label><input id="wStart" type="date"></div>
         <div><label for="wCap">Kontenjan</label><input id="wCap" type="number" min="1" required></div>
       </div>
+      <fieldset style="border:1px solid var(--line);border-radius:10px;padding:4px 14px 14px;margin-top:16px">
+        <legend style="font-size:13px;font-weight:700;color:var(--primary);padding:0 6px">Katılım Şartları (boş bırakılan şart uygulanmaz)</legend>
+        <div class="row">
+          <div><label for="wMinAge">En az yaş</label><input id="wMinAge" type="number" min="0" max="120" placeholder="ör. 7"></div>
+          <div><label for="wMaxAge">En fazla yaş</label><input id="wMaxAge" type="number" min="0" max="120" placeholder="ör. 12"></div>
+        </div>
+        <p class="muted" style="margin-top:4px">Yaş, etkinliğin başlangıç tarihine göre hesaplanır. En fazla yaş 18'den küçükse etkinlik “çocuk etkinliği” olarak gösterilir; çocukları ebeveynleri kaydeder.</p>
+        <label for="wGender">Cinsiyet</label>
+        <select id="wGender"><option value="">Herkes</option><option value="kadin">Yalnızca kadınlar</option><option value="erkek">Yalnızca erkekler</option></select>
+        <label>Eğitim durumu (hiçbiri seçilmezse herkes katılabilir)</label>
+        <div class="edu-checks" id="wEdu"></div>
+      </fieldset>
       <label for="wDesc">Açıklama (isteğe bağlı)</label><textarea id="wDesc" rows="2"></textarea>
       <label>Görsel (isteğe bağlı — yoksa kategori görseli/rengi kullanılır)</label>
       <div class="img-field" id="wImgField"><div class="img-prev"></div><input type="file" accept="image/jpeg,image/png,image/webp,image/gif"><button class="btn sm danger" type="button" data-clear>Kaldır</button></div>
@@ -194,6 +225,29 @@
   </div>
 </div>
 
-<script type="module" src="assets/admin.js"></script>
+<!-- Mekan formu -->
+<div class="overlay" id="venueModal">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:640px">
+    <div class="modal-head"><h3 id="venueTitle">Yeni Mekan</h3><button class="x" data-close aria-label="Kapat">×</button></div>
+    <form id="venueForm" novalidate>
+      <label for="vName">Mekan adı</label><input id="vName" maxlength="120" required placeholder="ör. Nilüfer Sanat Merkezi">
+      <label for="vAddress">Adres</label><input id="vAddress" maxlength="250" placeholder="ör. Ataevler Mah. ... Nilüfer/Bursa">
+      <div class="row">
+        <div><label for="vPhone">Telefon (isteğe bağlı)</label><input id="vPhone" maxlength="30"></div>
+        <div><label for="vSort">Sıra</label><input id="vSort" type="number" value="0"></div>
+      </div>
+      <label for="vMap">Harita bağlantısı (isteğe bağlı)</label><input id="vMap" placeholder="https://maps.google.com/...">
+      <label for="vDesc">Açıklama (isteğe bağlı)</label><textarea id="vDesc" rows="3"></textarea>
+      <label>Resimler <span class="muted" style="font-weight:400">(ilk resim kapak olur; ← → oklarıyla sıralayabilirsiniz)</span></label>
+      <div class="gallery" id="vGallery"></div>
+      <input type="file" id="vFiles" accept="image/jpeg,image/png,image/webp,image/gif" multiple style="margin-top:8px">
+      <label class="check"><input type="checkbox" id="vActive" checked> <span>Sitede göster</span></label>
+      <p class="err" id="vErr"></p>
+      <div class="actions"><button type="button" class="btn ghost lg" data-close>Vazgeç</button><button type="submit" class="btn lg">Kaydet</button></div>
+    </form>
+  </div>
+</div>
+
+<script type="module" src="assets/admin.js?v=5"></script>
 </body>
 </html>
