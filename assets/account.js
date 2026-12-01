@@ -1,5 +1,5 @@
 import { sb, $, esc, errMsg, toast, mountChrome, initAccount, NEIGHBORHOODS, normPhone, validPhone, STATUS, fmtDate,
-  GENDERS, EDUCATION, options, ageOn, profileComplete } from './lib.js?v=5';
+  GENDERS, EDUCATION, options, ageOn, profileComplete, fmtTicket, qrDataUrl } from './lib.js?v=6';
 
 mountChrome('hesap');
 const { session, profile } = await initAccount();
@@ -98,26 +98,35 @@ $('#childForm').addEventListener('submit', async (e) => {
 });
 
 /* ---------- KAYITLARIM ---------- */
+let myRegs = [];
+const placeOf = (w) => w ? (w.venues ? w.venues.name + (w.rooms ? ' · ' + w.rooms.name : '') : (w.place || '')) : '';
 async function loadRegs() {
   const { data, error } = await sb.from('registrations')
-    .select('id,status,created_at,note,dependent_id,dependents(first_name,last_name),workshops(title,place,schedule,start_date)')
+    .select('id,status,created_at,note,dependent_id,ticket_code,dependents(first_name,last_name),workshops(title,place,schedule,start_date,venues(name,address),rooms(name))')
     .order('created_at', { ascending: false });
   const box = $('#regList');
   if (error) { box.innerHTML = `<div class="empty">Kayıtlar yüklenemedi: ${esc(errMsg(error))}</div>`; return; }
   if (!data.length) { box.innerHTML = '<div class="empty">Henüz bir kaydınız yok.<br><br><a class="btn" href="index.html#etkinlikler">Etkinliklere Göz At</a></div>'; return; }
+  myRegs = data;
   box.innerHTML = data.map((r) => `
     <div class="reg-item">
       <div>
         <h4>${esc(r.workshops?.title || 'Etkinlik')}</h4>
         <div class="meta"><b>Katılımcı:</b>&nbsp;${r.dependents ? `${esc(r.dependents.first_name)} ${esc(r.dependents.last_name)} (çocuğum)` : 'Kendim'}</div>
-        <div class="meta">${esc(r.workshops?.place || '')} · ${esc(r.workshops?.schedule || '')}</div>
+        <div class="meta">${esc(placeOf(r.workshops))} · ${esc(r.workshops?.schedule || '')}</div>
         ${r.workshops?.start_date ? `<div class="meta">Başlangıç: ${fmtDate(r.workshops.start_date)}</div>` : ''}
         <div style="margin-top:8px"><span class="status ${r.status}">${STATUS[r.status]}</span></div>
       </div>
-      ${r.status !== 'iptal' ? `<button class="btn sm danger" data-cancel="${r.id}">İptal Et</button>` : ''}
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+        ${r.status === 'kayitli' ? `<button class="btn sm" data-ticket="${r.id}">Bileti Göster</button>` : ''}
+        ${r.status === 'yedek' ? '<span class="muted" style="font-size:11px;text-align:right">Asıl listeye geçince<br>biletiniz açılır</span>' : ''}
+        ${r.status !== 'iptal' ? `<button class="btn sm danger" data-cancel="${r.id}">İptal Et</button>` : ''}
+      </div>
     </div>`).join('');
 }
 $('#regList').addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-ticket]');
+  if (t) return showTicket(myRegs.find((r) => r.id === +t.dataset.ticket));
   const b = e.target.closest('[data-cancel]'); if (!b) return;
   if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Emin misiniz?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'İptal Et'; }, 4000); return; }
   b.disabled = true;
@@ -126,5 +135,24 @@ $('#regList').addEventListener('click', async (e) => {
   toast('Kayıt iptal edildi.');
   loadRegs();
 });
+
+/* ---------- QR BİLET ---------- */
+const tov = $('#ticketModal');
+async function showTicket(r) {
+  const w = r.workshops || {};
+  $('#tWho').textContent = r.dependents ? `${r.dependents.first_name} ${r.dependents.last_name}` : `${profile.first_name} ${profile.last_name}`;
+  $('#tEvent').textContent = w.title || '';
+  $('#tPlace').textContent = [placeOf(w), w.venues?.address].filter(Boolean).join(' — ');
+  $('#tWhen').textContent = [w.schedule, w.start_date ? 'Başlangıç: ' + fmtDate(w.start_date) : ''].filter(Boolean).join(' · ');
+  $('#tCode').textContent = fmtTicket(r.ticket_code);
+  $('#tQr').removeAttribute('src'); $('#tQr').alt = 'QR kod yükleniyor…';
+  tov.classList.add('open'); document.body.style.overflow = 'hidden';
+  try { $('#tQr').src = await qrDataUrl(r.ticket_code, 520); $('#tQr').alt = 'Bilet QR kodu ' + fmtTicket(r.ticket_code); }
+  catch { $('#tQr').alt = 'QR kod oluşturulamadı; görevliye bilet kodunu söyleyin.'; }
+}
+const closeTicket = () => { tov.classList.remove('open'); document.body.style.overflow = ''; };
+tov.addEventListener('click', (e) => { if (e.target === tov || e.target.closest('[data-close]')) closeTicket(); });
+document.addEventListener('keydown', (e) => e.key === 'Escape' && closeTicket());
+$('#tPrint').addEventListener('click', () => window.print());
 
 if (session) { loadChildren(); loadRegs(); if (location.hash === '#cocuklarim') $('#cocuklarim').scrollIntoView(); }

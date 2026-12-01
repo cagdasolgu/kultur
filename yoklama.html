@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Bilet Kontrol / Yoklama | Nilüfer Belediyesi Etkinlikler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=6">
+</head>
+<body>
+<div id="site-header"></div>
+
+<main class="page" style="max-width:1180px">
+  <div id="denied" class="empty" style="display:none;margin-top:40px">
+    Bu sayfa yalnızca bilet kontrol yetkisi olan personel içindir. Yetki için yönetim paneline erişimi olan bir yöneticiye başvurun.
+  </div>
+
+  <div id="app" style="display:none">
+    <h1 class="page-title">Bilet Kontrol / Yoklama</h1>
+    <p class="page-sub">Etkinliği ve tarihi seçin, katılımcıların QR biletlerini okutun.</p>
+
+    <div class="filters" style="margin-top:18px">
+      <select id="ev" aria-label="Etkinlik" style="max-width:none;flex:2 1 320px"></select>
+      <input id="day" type="date" aria-label="Yoklama tarihi" style="max-width:180px">
+    </div>
+
+    <div class="scan-wrap">
+      <div>
+        <div class="scan-box">
+          <video id="video" playsinline muted></video>
+          <div class="frame" id="frame" style="display:none"></div>
+          <div class="cam-off" id="camOff">
+            <svg class="i" style="width:44px;height:44px" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+            <span id="camMsg">QR okutmak için kamerayı başlatın.</span>
+            <button class="btn lg" id="camStart" type="button">Kamerayı Başlat</button>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px">
+          <button class="linkbtn" id="camStop" type="button" style="display:none">Kamerayı durdur</button>
+          <button class="linkbtn" id="camSwitch" type="button" style="display:none">Kamerayı değiştir</button>
+        </div>
+
+        <div class="result" id="result" role="status" aria-live="assertive"></div>
+
+        <form class="code-form" id="codeForm" autocomplete="off">
+          <input id="code" placeholder="Bilet kodu (ör. K7P2-9XQM)" maxlength="12" aria-label="Bilet kodu">
+          <button class="btn lg" type="submit">Kontrol Et</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <h2 style="font-size:18px;color:var(--primary)">Katılımcı Listesi</h2>
+          <button class="linkbtn" id="refresh" type="button">Yenile</button>
+        </div>
+        <div class="att-stats" id="stats"></div>
+        <input id="search" placeholder="İsim veya telefon ara…" style="margin-bottom:6px">
+        <div id="list"><div class="empty">Etkinlik seçin.</div></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+<script type="module" src="assets/yoklama.js?v=6"></script>
+</body>
+</html>
