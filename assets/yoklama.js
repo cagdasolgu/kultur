@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, fmtDate, todayISO } from './lib.js?v=10';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, fmtDate, todayISO } from './lib.js?v=11';
 
 mountChrome();
 
@@ -9,7 +9,7 @@ async function start() {
   const { data, error } = await sb.rpc('checker_workshops');
   if (error) return toast(errMsg(error), 'err');
   $('#ev').innerHTML = '<option value="">— Etkinlik seçin —</option>' + data.map((w) =>
-    `<option value="${w.id}">${esc(w.title)} · ${esc(w.place)}${w.start_date ? ' · ' + fmtDate(w.start_date) : ''}${w.is_published ? '' : ' (yayında değil)'}</option>`).join('');
+    `<option value="${w.id}">${esc(w.title)}${w.term_label ? ' — ' + esc(w.term_label) : ''} · ${esc(w.place)}${w.start_date ? ' · ' + fmtDate(w.start_date) : ''}${w.is_published ? '' : ' (yayında değil)'}</option>`).join('');
   const last = localStorage.getItem('yoklamaEvent');
   try { if (last && data.some((w) => String(w.id) === last)) $('#ev').value = last; } catch {}
   await loadSessions();

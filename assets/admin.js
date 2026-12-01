@@ -1,16 +1,16 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=10';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=11';
 
 mountChrome();
 
 let workshops = [], regs = [], categories = [], departments = [], offices = [], banners = [], settings = {};
-let venues = [], venueImages = [], rooms = [], attendanceCount = new Map();
+let venues = [], venueImages = [], rooms = [], attendanceCount = new Map(), programs = [];
 let sessions = [], attendanceRows = [], rules = {}, strikes = [], absences = [];
 let editing = null, editingCat = null, editingBan = null;
 
 const deptName = (id) => departments.find((d) => d.id === id)?.name || '';
 const officeName = (id) => offices.find((o) => o.id === id)?.name || '';
 const catName = (id) => categories.find((c) => c.id === id)?.name || '';
-const wTitle = (id) => workshops.find((w) => w.id === id)?.title || '';
+const wTitle = (id) => { const w = workshops.find((x) => x.id === id); return w ? w.title + (w.term_label ? ' · ' + w.term_label : '') : ''; };
 const count = (wid, st) => regs.filter((r) => r.workshop_id === wid && r.status === st).length;
 const opts = (list, first) => (first ? `<option value="">${first}</option>` : '') + list.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
 
@@ -38,8 +38,8 @@ function imgField(el) {
     async value(folder) { if (file) { url = await uploadImage(file, folder); file = null; } return url; },
   };
 }
-$('#wEdu').innerHTML = Object.entries(EDUCATION).map(([k, v]) => `<label><input type="checkbox" value="${k}"> ${v}</label>`).join('');
-const wImg = imgField($('#wImgField')), cImg = imgField($('#cImgField')), bImg = imgField($('#bImgField'));
+$('#pEdu').innerHTML = Object.entries(EDUCATION).map(([k, v]) => `<label><input type="checkbox" value="${k}"> ${v}</label>`).join('');
+const pImg = imgField($('#pImgField')), cImg = imgField($('#cImgField')), bImg = imgField($('#bImgField'));
 
 /* ---------- VERİ ---------- */
 async function loadAll() {
@@ -59,6 +59,7 @@ async function loadAll() {
     sb.from('rules').select('*').single(),
     sb.from('strikes').select('*,profiles(first_name,last_name,phone),dependents(first_name,last_name)').order('created_at', { ascending: false }),
     sb.from('absences').select('*').order('created_at', { ascending: false }),
+    sb.from('programs').select('*').order('title'),
   ]);
   const bad = res.find((r) => r.error);
   if (bad) return toast(errMsg(bad.error), 'err');
@@ -68,7 +69,7 @@ async function loadAll() {
   attendanceCount = new Map();
   attendanceRows = res[10].data;
   attendanceRows.forEach((a) => attendanceCount.set(a.registration_id, (attendanceCount.get(a.registration_id) || 0) + 1));
-  sessions = res[11].data; rules = res[12].data || {}; strikes = res[13].data; absences = res[14].data;
+  sessions = res[11].data; rules = res[12].data || {}; strikes = res[13].data; absences = res[14].data; programs = res[15].data;
   document.querySelectorAll('.rule-abs').forEach((x) => (x.textContent = rules.absence_limit ?? 3));
   renderAbsences(); fillRules();
   renderVenues();
@@ -80,7 +81,7 @@ function renderStats() {
   const kay = regs.filter((r) => r.status === 'kayitli').length;
   const yed = regs.filter((r) => r.status === 'yedek').length;
   const people = new Set(regs.filter((r) => r.status !== 'iptal').map((r) => `${r.profiles?.email}|${r.dependent_id ?? ''}`)).size;
-  $('#stats').innerHTML = [[active, 'Yayındaki etkinlik'], [kay, 'Aktif kayıt'], [yed, 'Yedek listede'], [people, 'Farklı katılımcı']]
+  $('#stats').innerHTML = [[active, 'Yayındaki dönem'], [kay, 'Aktif kayıt'], [yed, 'Yedek listede'], [people, 'Farklı katılımcı']]
     .map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
 }
 
@@ -89,59 +90,148 @@ function fillSelects() {
   keep('#wsCat', opts(categories, 'Tüm kategoriler'));
   keep('#wsDept', opts(departments, 'Tüm müdürlükler'));
   keep('#fDept', opts(departments, 'Tüm müdürlükler'));
-  keep('#fWs', '<option value="">Tüm etkinlikler</option>' + workshops.map((w) => `<option value="${w.id}">${esc(w.title)}</option>`).join(''));
+  keep('#fWs', '<option value="">Tüm dönemler</option>' + [...workshops].sort((a, b) => wTitle(a.id).localeCompare(wTitle(b.id), 'tr')).map((w) => `<option value="${w.id}">${esc(wTitle(w.id))}</option>`).join(''));
 }
 
-/* ---------- ETKİNLİKLER ---------- */
+/* ---------- PROGRAMLAR VE DÖNEMLER ---------- */
+const termsOf = (pid) => workshops.filter((w) => w.program_id === pid)
+  .sort((a, b) => (b.start_date || '9999').localeCompare(a.start_date || '9999') || b.id - a.id);
+function termState(w) {
+  const list = sessions.filter((x) => x.workshop_id === w.id), now = new Date();
+  if (!list.length) return ['iptal', 'Seans yok'];
+  if (new Date(list[list.length - 1].ends_at) < now) return ['iptal', 'Tamamlandı'];
+  if (new Date(list[0].starts_at) > now) return ['yedek', 'Kayıt dönemi'];
+  return ['kayitli', 'Devam ediyor'];
+}
 function renderWs() {
   const q = $('#wsSearch').value.toLocaleLowerCase('tr'), cat = +$('#wsCat').value, dep = +$('#wsDept').value;
-  const rows = workshops.filter((w) => (!q || (w.title + ' ' + venueLabel(w)).toLocaleLowerCase('tr').includes(q)) && (!cat || w.category_id === cat) && (!dep || w.department_id === dep));
-  $('#wsBody').innerHTML = rows.length ? rows.map((w) => {
-    const k = count(w.id, 'kayitli'), y = count(w.id, 'yedek');
-    return `<tr>
-      <td><span class="thumb" style="background-image:${cssUrl(w.image_url)}"></span></td>
-      <td><b>${esc(w.title)}</b></td>
-      <td>${esc(catName(w.category_id))}</td>
-      <td>${esc(deptName(w.department_id))}${w.office_id ? `<br><span class="muted">${esc(officeName(w.office_id))}</span>` : ''}</td>
-      <td>${esc(venueLabel(w)) || '<span class="muted">—</span>'}</td>
-      <td style="white-space:normal;max-width:200px">${requirementParts(w).map(esc).join(' · ') || '<span class="muted">Herkes</span>'}</td>
-      <td>${sessCell(w.id)}</td>
-      <td>${k}/${w.capacity}${y ? ` <span class="status yedek">+${y} yedek</span>` : ''}</td>
-      <td><label class="switch"><input type="checkbox" data-pub="${w.id}" ${w.is_published ? 'checked' : ''}> ${w.is_published ? 'Evet' : 'Hayır'}</label></td>
-      <td><button class="btn sm ghost" data-list="${w.id}">Kayıtlar</button><button class="btn sm ghost" data-edit="${w.id}">Düzenle</button><button class="btn sm danger" data-del="${w.id}">Sil</button></td></tr>`;
-  }).join('') : '<tr><td colspan="10" class="muted" style="text-align:center;padding:24px">Etkinlik bulunamadı.</td></tr>';
+  const list = programs.filter((p) => (!q || p.title.toLocaleLowerCase('tr').includes(q)) && (!cat || p.category_id === cat) && (!dep || p.department_id === dep));
+  $('#progList').innerHTML = list.length ? list.map((p) => {
+    const terms = termsOf(p.id);
+    return `<div class="prog-block ${p.is_active ? '' : 'off'}">
+      <div class="prog-head">
+        <span class="thumb" style="width:96px;height:58px;background-image:${cssUrl(p.image_url || categories.find((c) => c.id === p.category_id)?.image_url)}"></span>
+        <div style="flex:1;min-width:0">
+          <h4>${esc(p.title)} ${p.is_active ? '' : '<span class="status iptal">Pasif</span>'}</h4>
+          <div class="muted">${esc(catName(p.category_id))} · ${esc(deptName(p.department_id))}${p.office_id ? ' · ' + esc(officeName(p.office_id)) : ''}</div>
+          <div class="muted">Şartlar: ${requirementParts(p).map(esc).join(' · ') || 'Herkes'}</div>
+        </div>
+        <div class="prog-actions">
+          <button class="btn sm" data-newterm="${p.id}">+ Yeni Dönem / Grup</button>
+          <button class="btn sm ghost" data-pedit="${p.id}">Programı Düzenle</button>
+          ${terms.length ? '' : `<button class="btn sm danger" data-pdel="${p.id}">Sil</button>`}
+        </div>
+      </div>
+      ${terms.length ? `<div class="table-wrap" style="margin-top:10px"><table>
+        <thead><tr><th>Dönem / grup</th><th>Mekan</th><th>Seanslar</th><th>Durum</th><th>Doluluk</th><th>Yayında</th><th></th></tr></thead>
+        <tbody>${terms.map((w) => {
+          const k = count(w.id, 'kayitli'), y = count(w.id, 'yedek'), [cls, st] = termState(w);
+          return `<tr>
+            <td><b>${esc(w.term_label || '—')}</b><br><span class="muted">${esc(w.schedule)}</span></td>
+            <td>${esc(venueLabel(w)) || '<span class="muted">—</span>'}</td>
+            <td>${sessCell(w.id)}</td>
+            <td><span class="status ${cls}">${st}</span></td>
+            <td>${k}/${w.capacity}${y ? ` <span class="status yedek">+${y} yedek</span>` : ''}</td>
+            <td><label class="switch"><input type="checkbox" data-pub="${w.id}" ${w.is_published ? 'checked' : ''}> ${w.is_published ? 'Evet' : 'Hayır'}</label></td>
+            <td><button class="btn sm ghost" data-list="${w.id}">Kayıtlar</button><button class="btn sm ghost" data-edit="${w.id}">Düzenle</button><button class="btn sm danger" data-del="${w.id}">Sil</button></td></tr>`;
+        }).join('')}</tbody></table></div>` : '<p class="muted" style="margin-top:10px">Bu programın henüz dönemi yok. “+ Yeni Dönem / Grup” ile açın.</p>'}
+    </div>`;
+  }).join('') : '<div class="empty">Program bulunamadı.</div>';
 }
 $('#wsSearch').addEventListener('input', renderWs);
 ['#wsCat', '#wsDept'].forEach((s) => $(s).addEventListener('change', renderWs));
 
-$('#wsBody').addEventListener('change', async (e) => {
+$('#progList').addEventListener('change', async (e) => {
   const id = e.target.dataset.pub; if (!id) return;
   const { error } = await sb.from('workshops').update({ is_published: e.target.checked }).eq('id', id);
   if (error) { toast(errMsg(error), 'err'); e.target.checked = !e.target.checked; return; }
-  toast(e.target.checked ? 'Etkinlik yayına alındı.' : 'Etkinlik yayından kaldırıldı.');
+  toast(e.target.checked ? 'Dönem yayına alındı.' : 'Dönem yayından kaldırıldı.');
   loadAll();
 });
-$('#wsBody').addEventListener('click', async (e) => {
+$('#progList').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.edit) openWs(workshops.find((w) => w.id === +b.dataset.edit));
+  if (b.dataset.edit) { const w = workshops.find((x) => x.id === +b.dataset.edit); openWs(programs.find((p) => p.id === w.program_id), w); }
+  if (b.dataset.newterm) { const p = programs.find((x) => x.id === +b.dataset.newterm); openWs(p, null, termsOf(p.id)[0]); }
+  if (b.dataset.pedit) openProg(programs.find((p) => p.id === +b.dataset.pedit));
   if (b.dataset.list) { switchTab('regs'); $('#fWs').value = b.dataset.list; renderRegs(); }
   if (b.dataset.del) {
     const n = regs.filter((r) => r.workshop_id === +b.dataset.del).length;
     if (!confirmTwice(b, 'Sil', n ? `${n} kayıt da silinir, emin misiniz?` : 'Emin misiniz?')) return;
     const { error } = await sb.from('workshops').delete().eq('id', +b.dataset.del);
     if (error) return toast(errMsg(error), 'err');
-    toast('Etkinlik silindi.'); loadAll();
+    toast('Dönem silindi.'); loadAll();
+  }
+  if (b.dataset.pdel) {
+    if (!confirmTwice(b, 'Sil')) return;
+    const { error } = await sb.from('programs').delete().eq('id', +b.dataset.pdel);
+    if (error) return toast(errMsg(error), 'err');
+    toast('Program silindi.'); loadAll();
   }
 });
 
-function fillWsOffices(selected = '') {
-  const dep = +$('#wDept').value;
+/* --- Program formu --- */
+const progModal = $('#progModal');
+let editingProg = null;
+function fillProgOffices(selected = '') {
+  const dep = +$('#pDept').value;
   const list = offices.filter((o) => o.department_id === dep);
-  $('#wOffice').innerHTML = '<option value="">— Büro yok —</option>' + list.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
-  $('#wOffice').value = selected || '';
-  $('#wOffice').disabled = !list.length;
+  $('#pOffice').innerHTML = '<option value="">— Büro yok —</option>' + list.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
+  $('#pOffice').value = selected || '';
+  $('#pOffice').disabled = !list.length;
 }
-$('#wDept').addEventListener('change', () => fillWsOffices());
+$('#pDept').addEventListener('change', () => fillProgOffices());
+function openProg(p = null) {
+  if (!categories.length || !departments.length) {
+    toast('Önce en az bir kategori ve bir müdürlük oluşturun.', 'err');
+    switchTab(!categories.length ? 'cats' : 'depts'); return;
+  }
+  editingProg = p;
+  $('#progTitle').textContent = p ? 'Programı Düzenle' : 'Yeni Program';
+  $('#pCat').innerHTML = categories.map((c) => `<option value="${c.id}">${esc(c.name)}${c.is_active ? '' : ' (gizli)'}</option>`).join('');
+  $('#pDept').innerHTML = opts(departments);
+  $('#pTitle').value = p?.title || '';
+  $('#pCat').value = p?.category_id || categories[0].id;
+  $('#pDept').value = p?.department_id || departments[0].id;
+  fillProgOffices(p?.office_id);
+  $('#pDesc').value = p?.description || '';
+  $('#pMinAge').value = p?.min_age ?? ''; $('#pMaxAge').value = p?.max_age ?? ''; $('#pGender').value = p?.gender || '';
+  document.querySelectorAll('#pEdu input').forEach((c) => (c.checked = !!p?.education_levels?.includes(c.value)));
+  pImg.set(p?.image_url);
+  $('#pActive').checked = p ? p.is_active : true;
+  $('#pErr').classList.remove('show');
+  progModal.classList.add('open');
+}
+$('#newProg').addEventListener('click', () => openProg());
+$('#progForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fail = (m) => { const x = $('#pErr'); x.textContent = m; x.classList.add('show'); };
+  const row = {
+    title: $('#pTitle').value.trim(), category_id: +$('#pCat').value, department_id: +$('#pDept').value,
+    office_id: $('#pOffice').value ? +$('#pOffice').value : null, description: $('#pDesc').value.trim() || null,
+    min_age: $('#pMinAge').value === '' ? null : +$('#pMinAge').value,
+    max_age: $('#pMaxAge').value === '' ? null : +$('#pMaxAge').value,
+    gender: $('#pGender').value || null,
+    education_levels: [...document.querySelectorAll('#pEdu input:checked')].map((c) => c.value),
+    is_active: $('#pActive').checked,
+  };
+  if (!row.education_levels.length) row.education_levels = null;
+  if (row.title.length < 2) return fail('Program adını girin.');
+  if ([row.min_age, row.max_age].some((a) => a != null && (a < 0 || a > 120))) return fail('Yaş 0 ile 120 arasında olmalıdır.');
+  if (row.min_age != null && row.max_age != null && row.min_age > row.max_age) return fail('En az yaş, en fazla yaştan büyük olamaz.');
+  const btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
+  try {
+    row.image_url = await pImg.value('programlar');
+    let pid = editingProg?.id;
+    if (pid) { const { error } = await sb.from('programs').update(row).eq('id', pid); if (error) throw error; }
+    else { const { data, error } = await sb.from('programs').insert(row).select('id').single(); if (error) throw error; pid = data.id; }
+    progModal.classList.remove('open');
+    toast(editingProg ? 'Program güncellendi; tüm dönemlerine uygulandı.' : 'Program oluşturuldu. Şimdi ilk dönemini açın.');
+    await loadAll();
+    const np = programs.find((p) => p.id === pid);
+    if (!editingProg && np) openWs(np, null);
+  } catch (err) { fail(errMsg(err)); }
+  finally { btn.disabled = false; }
+});
 
 const venueLabel = (w) => {
   const v = venues.find((x) => x.id === w.venue_id), r = rooms.find((x) => x.id === w.room_id);
@@ -300,29 +390,21 @@ async function saveSessions(wid, plan) {
 }
 
 const wsModal = $('#wsModal');
-function openWs(w = null) {
-  if (!categories.length || !departments.length || !venues.length) {
-    toast('Önce en az bir kategori, bir müdürlük ve bir mekan oluşturun.', 'err');
-    switchTab(!categories.length ? 'cats' : !departments.length ? 'depts' : 'venues'); return;
-  }
-  editing = w;
-  $('#wsTitle').textContent = w ? 'Etkinliği Düzenle' : 'Yeni Etkinlik';
-  $('#wCat').innerHTML = categories.map((c) => `<option value="${c.id}">${esc(c.name)}${c.is_active ? '' : ' (gizli)'}</option>`).join('');
-  $('#wDept').innerHTML = opts(departments);
-  $('#wTitle').value = w?.title || '';
-  $('#wCat').value = w?.category_id || categories[0].id;
-  $('#wDept').value = w?.department_id || departments[0].id;
-  fillWsOffices(w?.office_id);
+let termProg = null;
+/** Dönem formu. w: düzenlenen dönem; copy: yeni dönem için örnek alınacak önceki dönem */
+function openWs(p, w = null, copy = null) {
+  if (!venues.length) { toast('Önce en az bir mekan oluşturun.', 'err'); switchTab('venues'); return; }
+  editing = w; termProg = p;
+  const src = w || copy;
+  $('#wsTitle').textContent = w ? 'Dönemi Düzenle' : 'Yeni Dönem / Grup';
+  $('#wsProg').textContent = `Program: ${p.title}` + (copy && !w ? ' — önceki dönemin mekan, kontenjan ve gün/saat bilgileri kopyalandı; yeni seans tarihlerini girin.' : '');
+  $('#wTerm').value = w?.term_label || '';
   $('#wVenue').innerHTML = venues.map((v) => `<option value="${v.id}">${esc(v.name)}${v.is_active ? '' : ' (gizli)'}</option>`).join('');
-  $('#wVenue').value = w?.venue_id || venues[0].id;
-  fillWsRooms(w?.room_id);
-  $('#wSchedule').value = w?.schedule || '';
+  $('#wVenue').value = src?.venue_id || venues.find((v) => v.is_active)?.id || venues[0].id;
+  fillWsRooms(src?.room_id);
+  $('#wSchedule').value = src?.schedule || '';
   $('#wStart').value = w?.start_date || '';
-  $('#wCap').value = w?.capacity || '';
-  $('#wDesc').value = w?.description || '';
-  $('#wMinAge').value = w?.min_age ?? ''; $('#wMaxAge').value = w?.max_age ?? ''; $('#wGender').value = w?.gender || '';
-  document.querySelectorAll('#wEdu input').forEach((c) => (c.checked = !!w?.education_levels?.includes(c.value)));
-  wImg.set(w?.image_url);
+  $('#wCap').value = src?.capacity || '';
   sessDraft = w ? sessions.filter((x) => x.workshop_id === w.id).map((x) => ({ id: x.id, date: localDate(x.starts_at), start: localTime(x.starts_at), end: localTime(x.ends_at), locked: hasAttendance(x.id) })) : [];
   $('#sessBulk').style.display = 'none'; $('#bFirst').value = '';
   renderSessions();
@@ -330,38 +412,29 @@ function openWs(w = null) {
   $('#wErr').classList.remove('show');
   wsModal.classList.add('open');
 }
-$('#newWs').addEventListener('click', () => openWs());
 
 $('#wsForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const fail = (m) => { const x = $('#wErr'); x.textContent = m; x.classList.add('show'); };
   const row = {
-    title: $('#wTitle').value.trim(), category_id: +$('#wCat').value, department_id: +$('#wDept').value,
-    office_id: $('#wOffice').value ? +$('#wOffice').value : null,
+    program_id: termProg.id, term_label: $('#wTerm').value.trim(),
     venue_id: +$('#wVenue').value, room_id: $('#wRoom').value ? +$('#wRoom').value : null,
     place: null, schedule: $('#wSchedule').value.trim(),
-    capacity: +$('#wCap').value,
-    description: $('#wDesc').value.trim() || null, is_published: $('#wPub').checked,
-    min_age: $('#wMinAge').value === '' ? null : +$('#wMinAge').value,
-    max_age: $('#wMaxAge').value === '' ? null : +$('#wMaxAge').value,
-    gender: $('#wGender').value || null,
-    education_levels: [...document.querySelectorAll('#wEdu input:checked')].map((c) => c.value),
+    capacity: +$('#wCap').value, is_published: $('#wPub').checked,
   };
-  if (!row.education_levels.length) row.education_levels = null;
-  if (row.title.length < 2 || !row.venue_id || !row.schedule) return fail('Başlık, mekan ve program zorunludur.');
+  if (row.term_label.length < 2) return fail('Dönem / grup adını girin (ör. 2027 Kış · Salı Grubu).');
+  if (workshops.some((x) => x.program_id === termProg.id && x.id !== editing?.id && (x.term_label || '').toLocaleLowerCase('tr') === row.term_label.toLocaleLowerCase('tr'))) return fail('Bu programda aynı adlı bir dönem zaten var.');
+  if (!row.venue_id || !row.schedule) return fail('Mekan ve gün/saat özeti zorunludur.');
   if (!(row.capacity > 0)) return fail('Kontenjan 1 veya daha büyük olmalıdır.');
-  if ([row.min_age, row.max_age].some((a) => a != null && (a < 0 || a > 120))) return fail('Yaş 0 ile 120 arasında olmalıdır.');
-  if (row.min_age != null && row.max_age != null && row.min_age > row.max_age) return fail('En az yaş, en fazla yaştan büyük olamaz.');
-  if (editing && row.capacity < count(editing.id, 'kayitli')) return fail(`Bu etkinlikte ${count(editing.id, 'kayitli')} aktif kayıt var; kontenjan bundan az olamaz.`);
+  if (editing && row.capacity < count(editing.id, 'kayitli')) return fail(`Bu dönemde ${count(editing.id, 'kayitli')} aktif kayıt var; kontenjan bundan az olamaz.`);
   const plan = readSessions(); if (typeof plan === 'string') return fail(plan);
   const btn = e.target.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Kaydediliyor…';
   try {
-    row.image_url = await wImg.value('etkinlikler');
     let wid = editing?.id;
     if (wid) { const { error } = await sb.from('workshops').update(row).eq('id', wid); if (error) throw error; }
     else { const { data, error } = await sb.from('workshops').insert(row).select('id').single(); if (error) throw error; wid = data.id; }
     await saveSessions(wid, plan);
-    toast(editing ? 'Etkinlik güncellendi.' : 'Etkinlik eklendi.');
+    toast(editing ? 'Dönem güncellendi.' : 'Yeni dönem açıldı.');
     wsModal.classList.remove('open'); loadAll();
   } catch (err) { fail(errMsg(err)); }
   finally { btn.disabled = false; btn.textContent = 'Kaydet'; }
@@ -462,8 +535,8 @@ $('#catBody').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.cedit) openCat(categories.find((c) => c.id === +b.dataset.cedit));
   if (b.dataset.cdel) {
-    const n = workshops.filter((w) => w.category_id === +b.dataset.cdel).length;
-    if (n) return toast(`Bu kategoride ${n} etkinlik var. Önce etkinlikleri başka kategoriye taşıyın.`, 'err');
+    const n = programs.filter((p) => p.category_id === +b.dataset.cdel).length;
+    if (n) return toast(`Bu kategoride ${n} program var. Önce programları başka kategoriye taşıyın.`, 'err');
     if (!confirmTwice(b, 'Sil')) return;
     const { error } = await sb.from('categories').delete().eq('id', +b.dataset.cdel);
     if (error) return toast(errMsg(error), 'err');
@@ -553,14 +626,14 @@ $('#deptList').addEventListener('click', async (e) => {
   }
   if (b.dataset.ddel) {
     const id = +b.dataset.ddel;
-    if (workshops.some((w) => w.department_id === id)) return toast('Bu müdürlüğe bağlı etkinlikler var. Önce onları taşıyın veya silin.', 'err');
+    if (programs.some((p) => p.department_id === id)) return toast('Bu müdürlüğe bağlı programlar var. Önce onları taşıyın veya silin.', 'err');
     if (!confirmTwice(b, 'Sil', 'Büroları da silinir, emin misiniz?')) return;
     const { error } = await sb.from('departments').delete().eq('id', id);
     if (error) return toast(errMsg(error), 'err'); toast('Müdürlük silindi.'); loadAll();
   }
   if (b.dataset.odel) {
     const id = +b.dataset.odel;
-    if (workshops.some((w) => w.office_id === id)) return toast('Bu büroya bağlı etkinlikler var. Önce onları taşıyın.', 'err');
+    if (programs.some((p) => p.office_id === id)) return toast('Bu büroya bağlı programlar var. Önce onları taşıyın.', 'err');
     if (!confirmTwice(b, '×', '?')) return;
     const { error } = await sb.from('offices').delete().eq('id', id);
     if (error) return toast(errMsg(error), 'err'); toast('Büro silindi.'); loadAll();
@@ -881,8 +954,8 @@ $('#staffBody').addEventListener('click', async (e) => {
 });
 
 /* ---------- MODALLAR VE SEKMELER ---------- */
-[wsModal, catModal, banModal, venueModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
-document.addEventListener('keydown', (e) => e.key === 'Escape' && [wsModal, catModal, banModal, venueModal].forEach((m) => m.classList.remove('open')));
+[wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
+document.addEventListener('keydown', (e) => e.key === 'Escape' && [wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.classList.remove('open')));
 
 const TABS = ['ws', 'regs', 'absences', 'rules', 'cats', 'depts', 'venues', 'staff', 'banners', 'site'];
 function switchTab(t) {

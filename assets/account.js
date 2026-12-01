@@ -1,5 +1,5 @@
 import { sb, $, esc, errMsg, toast, mountChrome, initAccount, NEIGHBORHOODS, normPhone, validPhone, STATUS, fmtDate,
-  GENDERS, EDUCATION, options, ageOn, profileComplete, fmtTicket, qrDataUrl } from './lib.js?v=10';
+  GENDERS, EDUCATION, options, ageOn, profileComplete, fmtTicket, qrDataUrl } from './lib.js?v=11';
 
 mountChrome('hesap');
 const { session, profile } = await initAccount();
@@ -136,7 +136,7 @@ let myRegs = [];
 const placeOf = (w) => w ? (w.venues ? w.venues.name + (w.rooms ? ' · ' + w.rooms.name : '') : (w.place || '')) : '';
 async function loadRegs() {
   const { data, error } = await sb.from('registrations')
-    .select('id,status,created_at,note,dependent_id,ticket_code,cancel_reason,workshop_id,dependents(first_name,last_name),workshops(title,place,schedule,start_date,venues(name,address),rooms(name),sessions(starts_at,ends_at))')
+    .select('id,status,created_at,note,dependent_id,ticket_code,cancel_reason,workshop_id,dependents(first_name,last_name),workshops(title,term_label,place,schedule,start_date,venues(name,address),rooms(name),sessions(starts_at,ends_at))')
     .order('created_at', { ascending: false });
   const box = $('#regList');
   if (error) { box.innerHTML = `<div class="empty">Kayıtlar yüklenemedi: ${esc(errMsg(error))}</div>`; return; }
@@ -149,6 +149,7 @@ async function loadRegs() {
     <div class="reg-item">
       <div>
         <h4>${esc(r.workshops?.title || 'Etkinlik')}</h4>
+        ${r.workshops?.term_label ? `<span class="term-chip">${esc(r.workshops.term_label)}</span>` : ''}
         <div class="meta"><b>Katılımcı:</b>&nbsp;${r.dependents ? `${esc(r.dependents.first_name)} ${esc(r.dependents.last_name)} (çocuğum)` : 'Kendim'}</div>
         <div class="meta">${esc(placeOf(r.workshops))} · ${esc(r.workshops?.schedule || '')}</div>
         ${sessInfo(r.workshops)}
@@ -183,7 +184,7 @@ const tov = $('#ticketModal');
 async function showTicket(r) {
   const w = r.workshops || {};
   $('#tWho').textContent = r.dependents ? `${r.dependents.first_name} ${r.dependents.last_name}` : `${profile.first_name} ${profile.last_name}`;
-  $('#tEvent').textContent = w.title || '';
+  $('#tEvent').textContent = (w.title || '') + (w.term_label ? ' — ' + w.term_label : '');
   $('#tPlace').textContent = [placeOf(w), w.venues?.address].filter(Boolean).join(' — ');
   $('#tWhen').textContent = [w.schedule, w.start_date ? 'Başlangıç: ' + fmtDate(w.start_date) : ''].filter(Boolean).join(' · ');
   $('#tCode').textContent = fmtTicket(r.ticket_code);

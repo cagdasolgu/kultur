@@ -35,6 +35,14 @@ Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de
 4. `supabase/004_mekanlar_odalar.sql` – mekanlar (tesisler), mekan resimleri, odalar; etkinlik → mekan/oda
 5. `supabase/005_bilet_yoklama.sql` – QR bilet kodları, yoklama, bilet kontrol personeli, personel yetki yönetimi
 6. `supabase/006_seans_devamsizlik.sql` – seanslar, kayıt onayı, devamsızlık kuralları, uyarı puanları, `pg_cron` zamanlayıcısı
+7. `supabase/007_programlar_donemler.sql` – programlar (kurs şablonu) ve dönemler/gruplar
+
+**Programlar ve dönemler:**
+- **Program**: kursun değişmeyen bilgileri — ad, açıklama, kategori, müdürlük/büro, görsel ve katılım şartları (yaş, cinsiyet, eğitim; tüm dönemlerde sabit).
+- **Dönem / grup** (`workshops`): programa bağlı her açılış — dönem/grup adı, mekan/oda, kontenjan, seanslar, yayın durumu. Kayıt, bilet, yoklama ve devamsızlık dönem bazındadır.
+- Program bilgileri dönemlere veritabanı tetikleyicisiyle otomatik kopyalanır; program değişince tüm dönemleri güncellenir.
+- Aynı programın aynı anda birden fazla grubu açık olabilir. “Yeni Dönem / Grup” önceki dönemin mekan, oda, kontenjan ve gün/saat bilgilerini kopyalar; yeni seanslar girilir.
+- Bir dönemde devamsızlıktan düşen katılımcı sonraki döneme yeniden kayıt olabilir.
 
 **Seanslar ve devam kuralları** (değerler Yönetim Paneli → Katılım Kuralları'ndan değiştirilebilir):
 - Seanslar tek tek ya da **tekrarlanan ders günleriyle** (ör. Pzt + Çar + Cum, her gün için ayrı saat; toplam seans sayısı veya son tarihe kadar) oluşturulur.
@@ -79,7 +87,7 @@ Yetkiyi kaldırmak için: `delete from public.admins where user_id = (select id 
 Depo → Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
 
 ## Güncelleme yayınlarken
-Tarayıcı önbelleği yüzünden eski dosyaların yüklenmemesi için HTML ve JS dosyalarındaki `?v=10` sürüm numarasını her yayında bir artırın (tüm dosyalarda aynı olmalı).
+Tarayıcı önbelleği yüzünden eski dosyaların yüklenmemesi için HTML ve JS dosyalarındaki `?v=11` sürüm numarasını her yayında bir artırın (tüm dosyalarda aynı olmalı).
 
 ## Yapılandırma
 `assets/config.js` içinde Supabase adresi ve **publishable** anahtar bulunur. Bu anahtarın tarayıcıda görünmesi normaldir.

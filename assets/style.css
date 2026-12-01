@@ -417,3 +417,11 @@ td .btn{margin-right:4px}
   .day{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
   .day label{grid-column:1/-1}
 }
+
+/* =================== EK 8: programlar ve dönemler =================== */
+.prog-block{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;background:#fff}
+.prog-block.off{opacity:.65}
+.prog-head{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.prog-head h4{font-size:16px;margin-bottom:2px}
+.prog-actions{display:flex;gap:6px;flex-wrap:wrap}
+.term-chip{display:inline-block;font-size:11px;font-weight:700;color:#5b21b6;background:#ede9fe;border-radius:6px;padding:2px 8px;margin-top:4px}
