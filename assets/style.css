@@ -380,3 +380,14 @@ td .btn{margin-right:4px}
 .admin-side .side-link svg{width:18px;height:18px}
 .admin-side .side-link:hover{background:var(--soft)}
 .code-form .btn{white-space:nowrap}
+
+/* =================== EK 6: seanslar =================== */
+.sess-list{max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.sess{display:grid;grid-template-columns:28px 1fr auto;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.sess:last-child{border-bottom:0}
+.sess.past{opacity:.5}
+.sess span:first-child{color:var(--muted)}
+.check.consent{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:12px;color:#7c2d12;font-size:13px;margin-top:12px}
+.check.consent input{margin-top:3px}
+.pen-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.pen-box.ban{border-color:#fecaca;background:#fef2f2}

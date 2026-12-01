@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=6">
+<link rel="stylesheet" href="assets/style.css?v=7">
 </head>
 <body>
 <div id="site-header"></div>
@@ -39,6 +39,12 @@
           <p class="err" id="pErr"></p>
           <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit">Kaydet</button></div>
         </form>
+      </section>
+
+      <section class="panel" style="margin-top:20px" id="devam">
+        <h2 style="font-size:18px;color:var(--primary)">Devam Durumu</h2>
+        <p class="muted" style="margin:4px 0 12px">Tek seanslık etkinliklere habersiz gelmemek uyarı puanı getirir; puanlar <span class="rule-exp">180</span> gün sonra silinir.</p>
+        <div id="penList"><span class="muted">Yükleniyor…</span></div>
       </section>
 
       <section class="panel" style="margin-top:20px" id="cocuklarim">
@@ -85,6 +91,7 @@
       <h3 id="tEvent"></h3>
       <p class="muted" id="tPlace"></p>
       <p class="muted" id="tWhen"></p>
+      <div id="tSess" class="sess-list" style="text-align:left;margin-top:10px;max-height:140px"></div>
       <img id="tQr" class="ticket-qr" alt="">
       <div class="ticket-code" id="tCode"></div>
       <div class="ticket-who"><span class="muted">Katılımcı</span><b id="tWho"></b></div>
@@ -93,6 +100,6 @@
     <div class="actions no-print"><button class="btn ghost lg" id="tPrint" type="button">Yazdır</button><button class="btn lg" data-close type="button">Kapat</button></div>
   </div>
 </div>
-<script type="module" src="assets/account.js?v=6"></script>
+<script type="module" src="assets/account.js?v=7"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=6">
+<link rel="stylesheet" href="assets/style.css?v=7">
 </head>
 <body>
 <div id="site-header"></div>
@@ -20,11 +20,11 @@
 
   <div id="app" style="display:none">
     <h1 class="page-title">Bilet Kontrol / Yoklama</h1>
-    <p class="page-sub">Etkinliği ve tarihi seçin, katılımcıların QR biletlerini okutun.</p>
+    <p class="page-sub">Etkinliği ve seansı seçin, katılımcıların QR biletlerini okutun. Gelmeyenlerin yerine kapıdaki yedekleri listeden alabilirsiniz.</p>
 
     <div class="filters" style="margin-top:18px">
       <select id="ev" aria-label="Etkinlik" style="max-width:none;flex:2 1 320px"></select>
-      <input id="day" type="date" aria-label="Yoklama tarihi" style="max-width:180px">
+      <select id="sess" aria-label="Seans" style="max-width:none;flex:1 1 260px" disabled><option value="">— Önce etkinlik seçin —</option></select>
     </div>
 
     <div class="scan-wrap">
@@ -65,6 +65,6 @@
 </main>
 
 <div id="site-footer"></div>
-<script type="module" src="assets/yoklama.js?v=6"></script>
+<script type="module" src="assets/yoklama.js?v=7"></script>
 </body>
 </html>

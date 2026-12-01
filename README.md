@@ -34,6 +34,16 @@ Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de
 3. `supabase/003_yas_cocuk_sartlar.sql` – yalnızca yetişkin üyelik, çocuklar (bağımlılar), etkinlik katılım şartları
 4. `supabase/004_mekanlar_odalar.sql` – mekanlar (tesisler), mekan resimleri, odalar; etkinlik → mekan/oda
 5. `supabase/005_bilet_yoklama.sql` – QR bilet kodları, yoklama, bilet kontrol personeli, personel yetki yönetimi
+6. `supabase/006_seans_devamsizlik.sql` – seanslar, kayıt onayı, devamsızlık kuralları, uyarı puanları, `pg_cron` zamanlayıcısı
+
+**Seanslar ve devam kuralları** (değerler Yönetim Paneli → Katılım Kuralları'ndan değiştirilebilir):
+- Her etkinliğin en az bir **seansı** olmalıdır; seansı olmayan veya ileri tarihli seansı kalmamış etkinliğe kayıt alınmaz. Etkinliğin başlangıç tarihi ilk seanstan otomatik gelir.
+- Kayıt ekranında tüm seans tarihleri gösterilir; katılımcı devam kurallarını **onaylamadan** kayıt olamaz (onay zamanı saklanır).
+- Yoklama seans bazlıdır. Yoklaması alınmış seans bittikten sonra okutulmayanlara devamsızlık yazılır (`process_attendance()`, 10 dakikada bir). **Yoklaması hiç alınmamış seans kimsenin aleyhine sayılmaz.** Sonradan alınan yoklama devamsızlığı siler.
+- **Çok seanslı kurs:** 3 devamsızlıkta kayıt iptal edilir, yedekteki ilk kişi asıl listeye geçer; aynı katılımcı o kursa yeniden kayıt olamaz.
+- **Tek seanslık etkinlik:** habersiz gelmeme 1 uyarı puanı. 2 puanda 30 gün, 3 puanda 90 gün yeni kayıt kısıtı. Puanlar 180 gün sonra silinir. Son 24 saatte yapılan ilk iptal cezasız, sonrakiler 1 puan.
+- Kısıtlar katılımcı bazındadır. Yönetici, Devamsızlık ve Uyarılar bölümünden devamsızlık veya puanı **mazeretli** sayabilir.
+- Yoklama sayfasında yedek liste görünür; gelmeyenlerin yerine kapıdaki yedekler **Yedekten al** ile asıl listeye alınıp girişleri yapılabilir.
 
 **Bilet ve yoklama:**
 - Asıl listedeki her kayda 8 karakterlik benzersiz bir bilet kodu verilir (ör. `K7P2-9XQM`). Vatandaş Hesabım → Kayıtlarım → **Bileti Göster** ile QR kodunu açar.
@@ -68,7 +78,7 @@ Yetkiyi kaldırmak için: `delete from public.admins where user_id = (select id 
 Depo → Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
 
 ## Güncelleme yayınlarken
-Tarayıcı önbelleği yüzünden eski dosyaların yüklenmemesi için HTML ve JS dosyalarındaki `?v=6` sürüm numarasını her yayında bir artırın (tüm dosyalarda aynı olmalı).
+Tarayıcı önbelleği yüzünden eski dosyaların yüklenmemesi için HTML ve JS dosyalarındaki `?v=7` sürüm numarasını her yayında bir artırın (tüm dosyalarda aynı olmalı).
 
 ## Yapılandırma
 `assets/config.js` içinde Supabase adresi ve **publishable** anahtar bulunur. Bu anahtarın tarayıcıda görünmesi normaldir.

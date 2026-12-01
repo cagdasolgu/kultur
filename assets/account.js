@@ -1,5 +1,5 @@
 import { sb, $, esc, errMsg, toast, mountChrome, initAccount, NEIGHBORHOODS, normPhone, validPhone, STATUS, fmtDate,
-  GENDERS, EDUCATION, options, ageOn, profileComplete, fmtTicket, qrDataUrl } from './lib.js?v=6';
+  GENDERS, EDUCATION, options, ageOn, profileComplete, fmtTicket, qrDataUrl } from './lib.js?v=7';
 
 mountChrome('hesap');
 const { session, profile } = await initAccount();
@@ -97,25 +97,63 @@ $('#childForm').addEventListener('submit', async (e) => {
   closeChild(); loadChildren();
 });
 
+/* ---------- KURALLAR VE DEVAM DURUMU ---------- */
+let rules = { absence_limit: 3, free_cancel_hours: 24, strike_expiry_days: 180 };
+const fmtWhen = (iso) => new Date(iso).toLocaleString('tr-TR', { day: 'numeric', month: 'long', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+function sessInfo(w) {
+  const list = w?.sessions || []; if (!list.length) return '';
+  const next = list.find((x) => new Date(x.starts_at) > new Date());
+  return `<div class="meta">${list.length > 1 ? `${list.length} seans` : 'Tek seans'}${next ? ` · Sonraki: ${fmtWhen(next.starts_at)}` : ' · Tamamlandı'}</div>`;
+}
+function lateCancel(r) {
+  const list = r.workshops?.sessions || [];
+  if (list.length !== 1) return false;
+  const ms = new Date(list[0].starts_at) - new Date();
+  return ms > 0 && ms < rules.free_cancel_hours * 3600e3;
+}
+async function loadPenalties() {
+  const [{ data: rl }, { data: pens }, { data: st }] = await Promise.all([
+    sb.from('rules').select('*').maybeSingle(),
+    sb.rpc('my_penalties'),
+    sb.from('strikes').select('id,dependent_id,kind,points,created_at,expires_at,excused,workshop_title').order('created_at', { ascending: false }),
+  ]);
+  if (rl) rules = rl;
+  document.querySelectorAll('.rule-exp').forEach((x) => (x.textContent = rules.strike_expiry_days));
+  const nameOf = (dep) => dep == null ? 'Kendim' : (() => { const c = children.find((x) => x.id === dep); return c ? `${c.first_name} ${c.last_name}` : 'Çocuğum'; })();
+  const rows = (pens || []).filter((x) => x.points > 0 || x.ban_until);
+  const recent = (st || []).filter((x) => !x.excused && new Date(x.expires_at) > new Date());
+  $('#penList').innerHTML = (rows.length ? rows.map((x) => `
+    <div class="pen-box ${x.ban_until ? 'ban' : ''}">
+      <div><b>${esc(nameOf(x.dependent_id))}</b><div class="meta">${x.points} uyarı puanı</div></div>
+      ${x.ban_until ? `<span class="status iptal" style="background:#fee2e2;color:#991b1b">${fmtDate(x.ban_until)} tarihine kadar yeni kayıt yapamaz</span>` : '<span class="status yedek">Uyarı</span>'}
+    </div>`).join('') : '<div class="empty" style="padding:16px">Uyarı puanınız yok. Teşekkürler! 👏</div>') +
+    (recent.length ? `<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Puan geçmişi (${recent.length})</summary>${recent.map((x) => `
+      <div class="meta" style="margin-top:6px">${fmtDate(x.created_at)} · ${esc(nameOf(x.dependent_id))} · ${esc(x.workshop_title || '')} · ${x.kind === 'gelmedi' ? 'Habersiz gelmedi' : 'Son saatte iptal'} · <b>${x.points} puan</b> (silinme: ${fmtDate(x.expires_at)})</div>`).join('')}</details>` : '');
+}
+
 /* ---------- KAYITLARIM ---------- */
 let myRegs = [];
 const placeOf = (w) => w ? (w.venues ? w.venues.name + (w.rooms ? ' · ' + w.rooms.name : '') : (w.place || '')) : '';
 async function loadRegs() {
   const { data, error } = await sb.from('registrations')
-    .select('id,status,created_at,note,dependent_id,ticket_code,dependents(first_name,last_name),workshops(title,place,schedule,start_date,venues(name,address),rooms(name))')
+    .select('id,status,created_at,note,dependent_id,ticket_code,cancel_reason,workshop_id,dependents(first_name,last_name),workshops(title,place,schedule,start_date,venues(name,address),rooms(name),sessions(starts_at,ends_at))')
     .order('created_at', { ascending: false });
   const box = $('#regList');
   if (error) { box.innerHTML = `<div class="empty">Kayıtlar yüklenemedi: ${esc(errMsg(error))}</div>`; return; }
   if (!data.length) { box.innerHTML = '<div class="empty">Henüz bir kaydınız yok.<br><br><a class="btn" href="index.html#etkinlikler">Etkinliklere Göz At</a></div>'; return; }
   myRegs = data;
+  const { data: abs } = await sb.from('absences').select('registration_id,excused');
+  const absOf = (id) => (abs || []).filter((a) => a.registration_id === id && !a.excused).length;
+  data.forEach((r) => (r.workshops?.sessions || []).sort((a, b) => a.starts_at.localeCompare(b.starts_at)));
   box.innerHTML = data.map((r) => `
     <div class="reg-item">
       <div>
         <h4>${esc(r.workshops?.title || 'Etkinlik')}</h4>
         <div class="meta"><b>Katılımcı:</b>&nbsp;${r.dependents ? `${esc(r.dependents.first_name)} ${esc(r.dependents.last_name)} (çocuğum)` : 'Kendim'}</div>
         <div class="meta">${esc(placeOf(r.workshops))} · ${esc(r.workshops?.schedule || '')}</div>
-        ${r.workshops?.start_date ? `<div class="meta">Başlangıç: ${fmtDate(r.workshops.start_date)}</div>` : ''}
-        <div style="margin-top:8px"><span class="status ${r.status}">${STATUS[r.status]}</span></div>
+        ${sessInfo(r.workshops)}
+        ${r.status === 'kayitli' && (r.workshops?.sessions?.length || 0) > 1 ? `<div class="meta">Devamsızlık: <b style="color:${absOf(r.id) ? '#b42318' : 'inherit'}">&nbsp;${absOf(r.id)} / ${rules.absence_limit}</b></div>` : ''}
+        <div style="margin-top:8px"><span class="status ${r.status}">${r.cancel_reason === 'devamsizlik' ? 'Devamsızlık nedeniyle iptal edildi' : STATUS[r.status]}</span></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
         ${r.status === 'kayitli' ? `<button class="btn sm" data-ticket="${r.id}">Bileti Göster</button>` : ''}
@@ -128,6 +166,10 @@ $('#regList').addEventListener('click', async (e) => {
   const t = e.target.closest('[data-ticket]');
   if (t) return showTicket(myRegs.find((r) => r.id === +t.dataset.ticket));
   const b = e.target.closest('[data-cancel]'); if (!b) return;
+  const reg = myRegs.find((r) => r.id === +b.dataset.cancel);
+  if (b.dataset.sure !== '1' && reg?.status === 'kayitli' && lateCancel(reg)) {
+    toast(`Etkinliğe ${rules.free_cancel_hours} saatten az kaldı. İlk geç iptaliniz cezasızdır; sonrakiler uyarı puanı sayılır.`, 'err');
+  }
   if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Emin misiniz?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'İptal Et'; }, 4000); return; }
   b.disabled = true;
   const { error } = await sb.rpc('cancel_registration', { p_id: Number(b.dataset.cancel) });
@@ -145,6 +187,10 @@ async function showTicket(r) {
   $('#tPlace').textContent = [placeOf(w), w.venues?.address].filter(Boolean).join(' — ');
   $('#tWhen').textContent = [w.schedule, w.start_date ? 'Başlangıç: ' + fmtDate(w.start_date) : ''].filter(Boolean).join(' · ');
   $('#tCode').textContent = fmtTicket(r.ticket_code);
+  const ss = w.sessions || [];
+  $('#tSess').style.display = ss.length > 1 ? '' : 'none';
+  $('#tSess').innerHTML = ss.map((x, i) => `<div class="sess ${new Date(x.starts_at) < new Date() ? 'past' : ''}"><span>${i + 1}.</span><b>${new Date(x.starts_at).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short', weekday: 'short' })}</b><span>${new Date(x.starts_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span></div>`).join('');
+  if (ss.length === 1) $('#tWhen').textContent = fmtWhen(ss[0].starts_at);
   $('#tQr').removeAttribute('src'); $('#tQr').alt = 'QR kod yükleniyor…';
   tov.classList.add('open'); document.body.style.overflow = 'hidden';
   try { $('#tQr').src = await qrDataUrl(r.ticket_code, 520); $('#tQr').alt = 'Bilet QR kodu ' + fmtTicket(r.ticket_code); }
@@ -155,4 +201,4 @@ tov.addEventListener('click', (e) => { if (e.target === tov || e.target.closest(
 document.addEventListener('keydown', (e) => e.key === 'Escape' && closeTicket());
 $('#tPrint').addEventListener('click', () => window.print());
 
-if (session) { loadChildren(); loadRegs(); if (location.hash === '#cocuklarim') $('#cocuklarim').scrollIntoView(); }
+if (session) { loadChildren().then(loadPenalties).then(loadRegs); if (location.hash === '#cocuklarim') $('#cocuklarim').scrollIntoView(); }
