@@ -231,3 +231,40 @@ td .btn{margin-right:4px}
 .toolbar select,.toolbar input{width:auto;min-width:200px}
 .switch{display:inline-flex;align-items:center;gap:6px;font-size:12px}
 @media (max-width:960px){ .two-col{grid-template-columns:1fr} .stats{grid-template-columns:repeat(2,1fr)} }
+
+/* =================== EK 2: slider, kategoriler, filtreler, medya =================== */
+.hero-box{background-size:cover;background-position:center}
+.hero-box .slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .6s;display:block}
+.hero-box .slide.on{opacity:1}
+.hero-box .slide-title{position:absolute;left:24px;bottom:20px;background:rgba(0,0,0,.45);color:#fff;padding:6px 14px;border-radius:8px;font-weight:600;font-size:15px}
+.hero-fallback{position:relative;z-index:1}
+.dots button{width:8px;height:8px;border-radius:50%;background:var(--line);border:0;padding:0;cursor:pointer}
+.dots button.on{background:var(--primary);width:22px;border-radius:4px}
+.dots{min-height:8px}
+.qimg{background-size:cover;background-position:center}
+.qcard .qcount{font-size:11px;color:var(--muted);font-weight:400}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.filters input,.filters select{width:auto;flex:1 1 180px;max-width:280px}
+.cat-section{margin-top:34px}
+.cat-section h3.cat-title{font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.cat-section h3.cat-title i{width:6px;height:22px;border-radius:3px;display:inline-block}
+.cat-section h3.cat-title small{font-size:12px;font-weight:500;color:var(--muted)}
+.wcard .dept{font-size:11px;font-weight:600;color:var(--primary);margin-top:10px;text-transform:uppercase;letter-spacing:.3px}
+.wcard h3{margin-top:4px}
+/* panel: görsel alanı */
+.img-field{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.img-prev{width:120px;height:68px;border-radius:8px;border:1px solid var(--line);background:var(--soft) center/cover no-repeat;flex-shrink:0}
+.img-prev.logo{background-size:contain;width:160px}
+.img-field input[type=file]{width:auto;flex:1}
+.thumb{width:64px;height:36px;border-radius:6px;background:var(--soft) center/cover no-repeat;display:inline-block;vertical-align:middle;border:1px solid var(--line)}
+.swatch{width:16px;height:16px;border-radius:4px;display:inline-block;vertical-align:middle;margin-right:6px}
+.dept-block{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
+.dept-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.dept-head h4{font-size:16px}
+.office-list{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
+.office-chip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:999px;padding:5px 6px 5px 12px;font-size:13px}
+.office-chip button{border:0;background:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer;font-size:12px;color:var(--muted-2)}
+.inline-form{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.inline-form input{width:auto;flex:1;min-width:180px}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:960px){ .settings-grid{grid-template-columns:1fr} }
