@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=7';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=8';
 
 mountChrome();
 
@@ -195,19 +195,81 @@ $('#sessAdd').addEventListener('click', () => {
   sessDraft.push({ date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`, start: last?.start || '18:30', end: last?.end || '20:00' });
   renderSessions();
 });
-$('#sessBulkBtn').addEventListener('click', () => { const b = $('#sessBulk'); b.style.display = b.style.display === 'none' ? 'flex' : 'none'; });
-$('#bMake').addEventListener('click', () => {
-  const first = $('#bFirst').value, n = +$('#bCount').value, every = +$('#bEvery').value || 7;
-  if (!first || !(n > 0) || n > 60) return toast('İlk tarihi ve seans sayısını (1–60) girin.', 'err');
-  if ($('#bEnd').value <= $('#bStart').value) return toast('Bitiş saati başlangıçtan sonra olmalı.', 'err');
-  const d = new Date(first + 'T00:00:00');
-  for (let i = 0; i < n; i++) {
-    const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    if (!sessDraft.some((x) => x.date === date && x.start === $('#bStart').value)) sessDraft.push({ date, start: $('#bStart').value, end: $('#bEnd').value });
-    d.setDate(d.getDate() + every);
+/* Tekrarlanan günlerle seri oluşturma */
+const DAYS = [[1, 'Pazartesi'], [2, 'Salı'], [3, 'Çarşamba'], [4, 'Perşembe'], [5, 'Cuma'], [6, 'Cumartesi'], [0, 'Pazar']];
+$('#bDays').innerHTML = DAYS.map(([d, n]) => `
+  <div class="day" data-d="${d}">
+    <label><input type="checkbox" value="${d}"> ${n}</label>
+    <input type="time" data-k="s" value="18:30" disabled>
+    <span>–</span>
+    <input type="time" data-k="e" value="20:00" disabled>
+  </div>`).join('');
+const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function bulkPlan() {
+  const days = [...document.querySelectorAll('#bDays .day')].filter((x) => x.querySelector('input[type=checkbox]').checked)
+    .map((x) => ({ d: +x.dataset.d, start: x.querySelector('[data-k=s]').value, end: x.querySelector('[data-k=e]').value }));
+  const first = $('#bFirst').value, mode = document.querySelector('input[name=bUntil]:checked').value;
+  if (!days.length) return 'En az bir ders günü seçin.';
+  if (!first) return 'Başlangıç tarihini seçin.';
+  for (const x of days) if (!x.start || !x.end || x.end <= x.start) return `${DAYS.find(([d]) => d === x.d)[1]} için bitiş saati başlangıçtan sonra olmalı.`;
+  const n = +$('#bCount').value, last = $('#bLast').value;
+  if (mode === 'count' && !(n >= 1 && n <= 120)) return 'Toplam seans sayısı 1 ile 120 arasında olmalı.';
+  if (mode === 'date' && (!last || last < first)) return 'Son tarih, başlangıç tarihinden sonra olmalı.';
+  const out = [], d = new Date(first + 'T00:00:00');
+  for (let guard = 0; guard < 800; guard++) {
+    const iso = isoDate(d);
+    if (mode === 'date' && iso > last) break;
+    const day = days.find((x) => x.d === d.getDay());
+    if (day) out.push({ date: iso, start: day.start, end: day.end });
+    if (mode === 'count' && out.length >= n) break;
+    d.setDate(d.getDate() + 1);
   }
-  $('#sessBulk').style.display = 'none'; renderSessions();
+  if (!out.length) return 'Seçilen tarih aralığında seçili günlere denk gelen ders yok.';
+  if (out.length > 120) return 'En fazla 120 seans oluşturulabilir.';
+  return out;
+}
+function bulkPreview() {
+  const plan = bulkPlan(), el = $('#bPreview');
+  if (typeof plan === 'string') { el.textContent = plan; el.classList.add('warn'); return; }
+  const f = (s) => new Date(s + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const dupes = plan.filter((p) => sessDraft.some((x) => x.date === p.date && x.start === p.start)).length;
+  el.classList.remove('warn');
+  el.innerHTML = `<b>${plan.length} seans</b> oluşturulacak: ${f(plan[0].date)} – ${f(plan[plan.length - 1].date)}${dupes ? ` <span class="muted">(${dupes} tanesi zaten listede, tekrar eklenmez)</span>` : ''}`;
+}
+$('#bDays').addEventListener('change', (e) => {
+  const day = e.target.closest('.day');
+  if (e.target.type === 'checkbox') {
+    day.classList.toggle('on', e.target.checked);
+    day.querySelectorAll('input[type=time]').forEach((t) => (t.disabled = !e.target.checked));
+    // ilk seçilen günün saatini sonraki seçilenlere öner
+    const firstOn = [...document.querySelectorAll('#bDays .day.on')].find((x) => x !== day);
+    if (e.target.checked && firstOn) {
+      day.querySelector('[data-k=s]').value = firstOn.querySelector('[data-k=s]').value;
+      day.querySelector('[data-k=e]').value = firstOn.querySelector('[data-k=e]').value;
+    }
+  }
+  bulkPreview();
 });
+['#bFirst', '#bCount', '#bLast'].forEach((s) => $(s).addEventListener('input', bulkPreview));
+document.querySelectorAll('input[name=bUntil]').forEach((r) => r.addEventListener('change', bulkPreview));
+$('#bLast').addEventListener('focus', () => { document.querySelector('input[name=bUntil][value=date]').checked = true; bulkPreview(); });
+$('#bCount').addEventListener('focus', () => { document.querySelector('input[name=bUntil][value=count]').checked = true; bulkPreview(); });
+$('#sessBulkBtn').addEventListener('click', () => {
+  const b = $('#sessBulk'), open = b.style.display === 'none';
+  b.style.display = open ? '' : 'none';
+  if (open && !$('#bFirst').value) $('#bFirst').value = isoDate(new Date());
+  if (open) bulkPreview();
+});
+$('#bCancel').addEventListener('click', () => ($('#sessBulk').style.display = 'none'));
+$('#bMake').addEventListener('click', () => {
+  const plan = bulkPlan();
+  if (typeof plan === 'string') return toast(plan, 'err');
+  let added = 0;
+  for (const p of plan) if (!sessDraft.some((x) => x.date === p.date && x.start === p.start)) { sessDraft.push(p); added++; }
+  $('#sessBulk').style.display = 'none'; renderSessions();
+  toast(`${added} seans eklendi. Kaydetmeyi unutmayın.`);
+});
+
 /** Taslağı doğrular; hata metni ya da kaydetme planı döndürür */
 function readSessions() {
   if (!sessDraft.length) return 'En az bir seans ekleyin. Seansı olmayan etkinliğe kayıt alınamaz.';
