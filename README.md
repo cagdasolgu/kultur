@@ -13,7 +13,7 @@ Görsel yapı [spor.nilufer.bel.tr](https://spor.nilufer.bel.tr) ile aynıdır.
 | `index.html` | Atölye ve eğitim listesi, kategori filtresi, kayıt |
 | `giris.html` | Giriş, üye olma, şifre sıfırlama |
 | `hesabim.html` | Vatandaşın profil bilgileri ve kayıtları (iptal) |
-| `admin.html` | Personel paneli: atölye ekle/düzenle/yayından kaldır, kayıt listesi, CSV dışa aktarma |
+| `admin.html` | Personel paneli: etkinlikler, kayıtlar (CSV), kategoriler, müdürlük ve bürolar, bannerlar, site görselleri (logo) |
 | `kvkk.html` | KVKK aydınlatma metni (**yer tutucu – resmi metinle değiştirilmeli**) |
 
 ## Nasıl çalışır?
@@ -26,7 +26,11 @@ Görsel yapı [spor.nilufer.bel.tr](https://spor.nilufer.bel.tr) ile aynıdır.
 ## Kurulum
 
 ### 1. Veritabanı
-`supabase/schema.sql` Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de çalıştırın; örnek veri için `supabase/seed.sql`.
+Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de sırayla çalıştırın:
+1. `supabase/schema.sql` – tablolar, RLS, kayıt fonksiyonları
+2. `supabase/002_mudurluk_kategori_medya.sql` – müdürlük/büro, kategoriler, bannerlar, site ayarları, `media` görsel deposu
+
+**Yapı:** Her etkinlik bir **kategoriye** ve bir **müdürlüğe** bağlıdır; isteğe bağlı olarak o müdürlüğün bir **bürosuna** da bağlanabilir (başka müdürlüğün bürosu seçilemez — veritabanı engeller). Görseller Supabase Storage'daki herkese açık `media` deposuna yüklenir (en fazla 5 MB; JPG, PNG, WEBP, GIF), yalnızca yöneticiler yükleyebilir.
 
 ### 2. Personel (yönetici) ekleme
 Personel önce siteden normal şekilde üye olur, sonra Supabase SQL Editor'de:
@@ -52,7 +56,8 @@ Depo → Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
 
 ## Yapılacaklar
 - [ ] Resmi KVKK metni (`kvkk.html`)
-- [ ] Banner görseli ve yalnızca belediye logosu (şu an spor sitesindeki birleşik logo kullanılıyor)
+- [ ] Bannerlar ve yalnızca belediye logosu — yönetim panelinden yüklenebilir (şu an spor sitesindeki birleşik logo varsayılan)
 - [ ] Belediye SMTP sunucusu ve Türkçe e-posta şablonları
 - [ ] Mahalle listesinin tamamlanması (`assets/lib.js` → `NEIGHBORHOODS`)
-- [ ] Gerçek atölye verileri
+- [ ] Gerçek müdürlük, büro, kategori ve etkinlik verileri (yönetim panelinden)
+- [ ] (İsteğe bağlı) Her müdürlük personelinin yalnızca kendi etkinliklerini yönetmesi

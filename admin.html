@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
-<title>Yönetim Paneli | Nilüfer Belediyesi Atölyeler</title>
+<title>Yönetim Paneli | Nilüfer Belediyesi Etkinlikler</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -20,23 +20,29 @@
 
   <div id="app" style="display:none">
     <div class="admin-bar">
-      <div><h1 class="page-title">Yönetim Paneli</h1><p class="page-sub">Atölyeleri ve vatandaş kayıtlarını yönetin.</p></div>
+      <div><h1 class="page-title">Yönetim Paneli</h1><p class="page-sub">Etkinlikleri, kayıtları ve site içeriğini yönetin.</p></div>
     </div>
     <div class="stats" id="stats"></div>
 
-    <div class="admin-tabs" id="adminTabs">
-      <button class="on" data-t="ws">Atölyeler</button>
+    <div class="admin-tabs" id="adminTabs" style="overflow-x:auto">
+      <button class="on" data-t="ws">Etkinlikler</button>
       <button data-t="regs">Kayıtlar</button>
+      <button data-t="cats">Kategoriler</button>
+      <button data-t="depts">Müdürlükler ve Bürolar</button>
+      <button data-t="banners">Bannerlar</button>
+      <button data-t="site">Site Görselleri</button>
     </div>
 
-    <!-- ATÖLYELER -->
+    <!-- ETKİNLİKLER -->
     <section id="tab-ws">
-      <div class="toolbar" style="justify-content:space-between">
-        <input id="wsSearch" placeholder="Atölye ara…">
-        <button class="btn lg" id="newWs">+ Yeni Atölye / Eğitim</button>
+      <div class="toolbar">
+        <input id="wsSearch" placeholder="Etkinlik ara…">
+        <select id="wsCat"><option value="">Tüm kategoriler</option></select>
+        <select id="wsDept"><option value="">Tüm müdürlükler</option></select>
+        <button class="btn lg" id="newWs" style="margin-left:auto">+ Yeni Etkinlik</button>
       </div>
       <div class="table-wrap"><table>
-        <thead><tr><th>Başlık</th><th>Tür</th><th>Kategori</th><th>Yer</th><th>Program</th><th>Başlangıç</th><th>Doluluk</th><th>Yayında</th><th></th></tr></thead>
+        <thead><tr><th></th><th>Başlık</th><th>Kategori</th><th>Müdürlük / Büro</th><th>Yer</th><th>Başlangıç</th><th>Doluluk</th><th>Yayında</th><th></th></tr></thead>
         <tbody id="wsBody"></tbody>
       </table></div>
     </section>
@@ -44,7 +50,8 @@
     <!-- KAYITLAR -->
     <section id="tab-regs" style="display:none">
       <div class="toolbar">
-        <select id="fWs"><option value="">Tüm atölyeler</option></select>
+        <select id="fWs"><option value="">Tüm etkinlikler</option></select>
+        <select id="fDept"><option value="">Tüm müdürlükler</option></select>
         <select id="fStatus" style="min-width:150px">
           <option value="">Tüm durumlar</option><option value="kayitli">Kayıtlı</option><option value="yedek">Yedek liste</option><option value="iptal">İptal edildi</option>
         </select>
@@ -53,29 +60,82 @@
       </div>
       <p class="muted" id="regCount" style="margin-bottom:8px"></p>
       <div class="table-wrap"><table>
-        <thead><tr><th>Ad Soyad</th><th>Telefon</th><th>E-posta</th><th>Mahalle</th><th>Doğum Yılı</th><th>Atölye</th><th>Durum</th><th>Kayıt Tarihi</th><th>Not</th><th></th></tr></thead>
+        <thead><tr><th>Ad Soyad</th><th>Telefon</th><th>E-posta</th><th>Mahalle</th><th>Doğum Yılı</th><th>Etkinlik</th><th>Durum</th><th>Kayıt Tarihi</th><th>Not</th><th></th></tr></thead>
         <tbody id="regBody"></tbody>
       </table></div>
+    </section>
+
+    <!-- KATEGORİLER -->
+    <section id="tab-cats" style="display:none">
+      <div class="toolbar" style="justify-content:space-between">
+        <p class="muted">Etkinlikler sitede bu kategoriler altında, “Sıra” değerine göre listelenir.</p>
+        <button class="btn lg" id="newCat">+ Yeni Kategori</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Görsel</th><th>Ad</th><th>Açıklama</th><th>Sıra</th><th>Etkinlik</th><th>Aktif</th><th></th></tr></thead>
+        <tbody id="catBody"></tbody>
+      </table></div>
+    </section>
+
+    <!-- MÜDÜRLÜKLER -->
+    <section id="tab-depts" style="display:none">
+      <form class="inline-form" id="deptForm" style="margin:0 0 18px">
+        <input id="deptName" placeholder="Yeni müdürlük adı (ör. Kültür ve Sosyal İşler Müdürlüğü)" maxlength="120">
+        <button class="btn lg" type="submit">+ Müdürlük Ekle</button>
+      </form>
+      <div id="deptList"></div>
+    </section>
+
+    <!-- BANNERLAR -->
+    <section id="tab-banners" style="display:none">
+      <div class="toolbar" style="justify-content:space-between">
+        <p class="muted">Ana sayfadaki kayan görseller. Önerilen boyut: <b>2080×564 px</b> (oran 3,7:1). Aktif banner yoksa varsayılan yazılı alan gösterilir.</p>
+        <button class="btn lg" id="newBanner">+ Yeni Banner</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Görsel</th><th>Başlık</th><th>Bağlantı</th><th>Sıra</th><th>Aktif</th><th></th></tr></thead>
+        <tbody id="bannerBody"></tbody>
+      </table></div>
+    </section>
+
+    <!-- SİTE GÖRSELLERİ -->
+    <section id="tab-site" style="display:none">
+      <div class="settings-grid">
+        <div class="panel">
+          <h3 style="font-size:16px;margin-bottom:4px">Üst Logo</h3>
+          <p class="muted">Sitenin üst kısmında görünür. Şeffaf arka planlı PNG önerilir (yükseklik ~160 px).</p>
+          <div class="img-field" style="margin-top:12px" data-setting="logo_url">
+            <div class="img-prev logo"></div>
+            <input type="file" accept="image/png,image/jpeg,image/webp">
+            <button class="btn sm danger" data-reset type="button">Varsayılana dön</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3 style="font-size:16px;margin-bottom:4px">Alt Logo</h3>
+          <p class="muted">Turkuaz alt bilgi alanında görünür. Boş bırakılırsa üst logo kullanılır.</p>
+          <div class="img-field" style="margin-top:12px" data-setting="footer_logo_url">
+            <div class="img-prev logo" style="background-color:#0092a8"></div>
+            <input type="file" accept="image/png,image/jpeg,image/webp">
+            <button class="btn sm danger" data-reset type="button">Kaldır</button>
+          </div>
+        </div>
+      </div>
     </section>
   </div>
 </main>
 
 <div id="site-footer"></div>
 
-<!-- Atölye formu -->
+<!-- Etkinlik formu -->
 <div class="overlay" id="wsModal">
-  <div class="modal" role="dialog" aria-modal="true" style="max-width:620px">
-    <div class="modal-head">
-      <h3 id="wsTitle">Yeni Atölye</h3>
-      <button class="x" data-close aria-label="Kapat">×</button>
-    </div>
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:640px">
+    <div class="modal-head"><h3 id="wsTitle">Yeni Etkinlik</h3><button class="x" data-close aria-label="Kapat">×</button></div>
     <form id="wsForm" novalidate>
       <label for="wTitle">Başlık</label><input id="wTitle" maxlength="120" required>
+      <label for="wCat">Kategori</label><select id="wCat" required></select>
       <div class="row">
-        <div><label for="wKind">Tür</label>
-          <select id="wKind"><option value="atolye">Atölye</option><option value="egitim">Eğitim</option></select></div>
-        <div><label for="wCat">Kategori</label>
-          <select id="wCat"><option value="sanat">Sanat</option><option value="dijital">Dijital</option><option value="dil">Dil</option><option value="el">El Sanatları</option><option value="egitim">Eğitim</option></select></div>
+        <div><label for="wDept">Müdürlük</label><select id="wDept" required></select></div>
+        <div><label for="wOffice">Büro (isteğe bağlı)</label><select id="wOffice"></select></div>
       </div>
       <div class="row">
         <div><label for="wPlace">Yer</label><input id="wPlace" required placeholder="ör. Nilüfer Sanat Merkezi"></div>
@@ -86,13 +146,50 @@
         <div><label for="wCap">Kontenjan</label><input id="wCap" type="number" min="1" required></div>
       </div>
       <label for="wDesc">Açıklama (isteğe bağlı)</label><textarea id="wDesc" rows="2"></textarea>
-      <label for="wImg">Görsel adresi (isteğe bağlı)</label><input id="wImg" type="url" placeholder="https://…">
+      <label>Görsel (isteğe bağlı — yoksa kategori görseli/rengi kullanılır)</label>
+      <div class="img-field" id="wImgField"><div class="img-prev"></div><input type="file" accept="image/jpeg,image/png,image/webp,image/gif"><button class="btn sm danger" type="button" data-clear>Kaldır</button></div>
       <label class="check"><input type="checkbox" id="wPub" checked> <span>Sitede yayınla</span></label>
       <p class="err" id="wErr"></p>
-      <div class="actions">
-        <button type="button" class="btn ghost lg" data-close>Vazgeç</button>
-        <button type="submit" class="btn lg">Kaydet</button>
+      <div class="actions"><button type="button" class="btn ghost lg" data-close>Vazgeç</button><button type="submit" class="btn lg">Kaydet</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Kategori formu -->
+<div class="overlay" id="catModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h3 id="catTitle">Yeni Kategori</h3><button class="x" data-close aria-label="Kapat">×</button></div>
+    <form id="catForm" novalidate>
+      <label for="cName">Kategori adı</label><input id="cName" maxlength="80" required>
+      <label for="cDesc">Kısa açıklama (isteğe bağlı)</label><input id="cDesc" maxlength="200">
+      <div class="row">
+        <div><label for="cColor">Renk</label><input id="cColor" type="color" value="#0092a8" style="height:42px;padding:4px"></div>
+        <div><label for="cSort">Sıra</label><input id="cSort" type="number" value="0"></div>
       </div>
+      <label>Kart görseli (isteğe bağlı — yoksa renk kullanılır)</label>
+      <div class="img-field" id="cImgField"><div class="img-prev"></div><input type="file" accept="image/jpeg,image/png,image/webp,image/gif"><button class="btn sm danger" type="button" data-clear>Kaldır</button></div>
+      <label class="check"><input type="checkbox" id="cActive" checked> <span>Sitede göster</span></label>
+      <p class="err" id="cErr"></p>
+      <div class="actions"><button type="button" class="btn ghost lg" data-close>Vazgeç</button><button type="submit" class="btn lg">Kaydet</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Banner formu -->
+<div class="overlay" id="banModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h3 id="banTitle">Yeni Banner</h3><button class="x" data-close aria-label="Kapat">×</button></div>
+    <form id="banForm" novalidate>
+      <label>Görsel (zorunlu — 2080×564 px önerilir)</label>
+      <div class="img-field" id="bImgField"><div class="img-prev" style="width:220px;height:60px"></div><input type="file" accept="image/jpeg,image/png,image/webp,image/gif"></div>
+      <label for="bTitle">Başlık (isteğe bağlı — görselin üzerinde gösterilir)</label><input id="bTitle" maxlength="120">
+      <label for="bLink">Tıklayınca gidilecek adres (isteğe bağlı)</label><input id="bLink" placeholder="https://… veya index.html#etkinlikler">
+      <div class="row">
+        <div><label for="bSort">Sıra</label><input id="bSort" type="number" value="0"></div>
+        <div style="display:flex;align-items:flex-end"><label class="check"><input type="checkbox" id="bActive" checked> <span>Yayında</span></label></div>
+      </div>
+      <p class="err" id="bErr"></p>
+      <div class="actions"><button type="button" class="btn ghost lg" data-close>Vazgeç</button><button type="submit" class="btn lg">Kaydet</button></div>
     </form>
   </div>
 </div>
