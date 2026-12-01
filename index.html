@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nilüfer Belediyesi | Atölye ve Eğitimler</title>
+<meta name="description" content="Nilüfer Belediyesi ücretsiz atölye ve eğitimlerine çevrimiçi kayıt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+
+<main class="container">
+  <section class="hero">
+    <div class="hero-box">
+      <div>
+        <h1>Kış Dönemi Atölyeleri<span>Kayıtlar Başladı!</span></h1>
+        <p>Tüm atölye ve eğitimlerimiz ücretsizdir.</p>
+      </div>
+      <span class="hero-note">Banner görseli buraya gelecek (1040×282)</span>
+    </div>
+    <div class="dots"><i class="on"></i><i></i><i></i></div>
+  </section>
+
+  <div class="quick">
+    <a href="#atolyeler" class="qcard" data-cat="sanat">
+      <div class="qimg" style="background:linear-gradient(135deg,#f59e0b,#ef4444)"><svg class="i" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2A5.6 5.6 0 0 0 22 11c0-5-4.5-9-10-9z"/></svg></div>
+      <div class="qfoot">Sanat Atölyeleri <span class="arrow"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></div>
+    </a>
+    <a href="#atolyeler" class="qcard" data-cat="dijital">
+      <div class="qimg" style="background:linear-gradient(135deg,#0092a8,#2563eb)"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+      <div class="qfoot">Dijital Beceriler <span class="arrow"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></div>
+    </a>
+    <a href="#atolyeler" class="qcard" data-cat="dil">
+      <div class="qimg" style="background:linear-gradient(135deg,#10b981,#0f766e)"><svg class="i" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg></div>
+      <div class="qfoot">Dil Eğitimleri <span class="arrow"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></div>
+    </a>
+    <a href="#atolyeler" class="qcard" data-cat="el">
+      <div class="qimg" style="background:linear-gradient(135deg,#a855f7,#ec4899)"><svg class="i" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3 16.3a2 2 0 0 1 3-2.6L8 16"/></svg></div>
+      <div class="qfoot">El Sanatları <span class="arrow"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></div>
+    </a>
+  </div>
+
+  <section class="block" id="atolyeler">
+    <div class="shead">
+      <div><h2>Atölyeler</h2><p>Kontenjanı açık ücretsiz atölyelerimiz</p></div>
+    </div>
+    <div class="chips" id="chips">
+      <button class="chip on" data-f="all">Tümü</button>
+      <button class="chip" data-f="sanat">Sanat</button>
+      <button class="chip" data-f="dijital">Dijital</button>
+      <button class="chip" data-f="dil">Dil</button>
+      <button class="chip" data-f="el">El Sanatları</button>
+    </div>
+    <div class="grid" id="workshopGrid"><div class="empty" style="grid-column:1/-1">Atölyeler yükleniyor…</div></div>
+  </section>
+
+  <section class="block" id="egitimler">
+    <div class="shead"><div><h2>Eğitimler</h2><p>Sertifikalı, dönemlik eğitim programları</p></div></div>
+    <div class="grid" id="trainingGrid"><div class="empty" style="grid-column:1/-1">Eğitimler yükleniyor…</div></div>
+  </section>
+
+  <section class="block" id="nasil">
+    <div class="shead"><div><h2>Nasıl Kayıt Olurum?</h2><p>4 adımda ücretsiz kaydınızı tamamlayın</p></div></div>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Üye olun</h3><p>E-posta adresinizle bir kez ücretsiz hesap oluşturun.</p></div>
+      <div class="step"><div class="n">2</div><h3>Atölyeyi seçin</h3><p>Kategoriye göre filtreleyin, tarih ve yeri inceleyin.</p></div>
+      <div class="step"><div class="n">3</div><h3>“Kayıt Ol”a tıklayın</h3><p>Kontenjan doluysa otomatik olarak yedek listeye alınırsınız.</p></div>
+      <div class="step"><div class="n">4</div><h3>Takip edin</h3><p>“Kayıtlarım” sayfasından durumunuzu görün, gerekirse iptal edin.</p></div>
+    </div>
+  </section>
+
+  <section class="block faq" id="sss">
+    <div class="shead"><div><h2>Sıkça Sorulan Sorular</h2><p>Kayıt süreciyle ilgili merak edilenler</p></div></div>
+    <details><summary>Atölyeler gerçekten ücretsiz mi?</summary><p>Evet. Nilüfer Belediyesi tarafından düzenlenen tüm atölye ve eğitimler ücretsizdir. Bazı atölyelerde kişisel malzeme getirmeniz istenebilir.</p></details>
+    <details><summary>Neden üye olmam gerekiyor?</summary><p>Üyelik sayesinde bilgilerinizi her seferinde yeniden girmezsiniz, kayıtlarınızı tek yerden görür ve iptal edebilirsiniz.</p></details>
+    <details><summary>Kontenjan dolarsa ne olur?</summary><p>Yedek listeye alınırsınız. Asıl listeden biri kaydını iptal ettiğinde sıradaki yedek otomatik olarak asıl listeye geçer ve durumu “Kayıtlarım” sayfasında görünür.</p></details>
+    <details><summary>Kaydımı nasıl iptal ederim?</summary><p>Sağ üstteki hesap menüsünden “Kayıtlarım” sayfasına girip ilgili kaydın yanındaki “İptal Et” butonuna tıklayın. Yerinizi başka bir vatandaşa açmak için katılamayacaksanız lütfen iptal edin.</p></details>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+
+<!-- Kayıt onay modalı -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div id="formView">
+      <div class="modal-head">
+        <div><h3 id="mTitle">Kaydı Onayla</h3><p class="sub" id="mSub"></p></div>
+        <button class="x" data-close aria-label="Kapat">×</button>
+      </div>
+      <div class="info" id="mWho"></div>
+      <div class="info warn" id="mWait" style="display:none">Bu atölyenin kontenjanı dolu. Onaylarsanız <b>yedek listeye</b> alınırsınız.</div>
+      <label for="note">Not (isteğe bağlı)</label>
+      <textarea id="note" rows="2" maxlength="500" placeholder="Varsa belirtmek istedikleriniz (ör. erişilebilirlik ihtiyacı)"></textarea>
+      <p class="err" id="mErr"></p>
+      <div class="actions">
+        <button type="button" class="btn ghost lg" data-close>Vazgeç</button>
+        <button type="button" class="btn lg" id="confirmBtn">Kaydı Tamamla</button>
+      </div>
+    </div>
+    <div id="successView" class="success" style="display:none">
+      <div class="ok"><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div>
+      <h3 id="okTitle">Kaydınız alındı!</h3>
+      <p class="sub" id="okText" style="margin:8px 0 20px"></p>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <a class="btn ghost lg" href="hesabim.html">Kayıtlarım</a>
+        <button class="btn lg" data-close>Tamam</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Yönetim Paneli | Nilüfer Belediyesi Atölyeler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+
+<main class="page" style="max-width:1180px">
+  <div id="denied" class="empty" style="display:none;margin-top:40px">
+    Bu sayfayı görüntüleme yetkiniz yok. Personel hesabınızla giriş yaptığınızdan emin olun.
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="admin-bar">
+      <div><h1 class="page-title">Yönetim Paneli</h1><p class="page-sub">Atölyeleri ve vatandaş kayıtlarını yönetin.</p></div>
+    </div>
+    <div class="stats" id="stats"></div>
+
+    <div class="admin-tabs" id="adminTabs">
+      <button class="on" data-t="ws">Atölyeler</button>
+      <button data-t="regs">Kayıtlar</button>
+    </div>
+
+    <!-- ATÖLYELER -->
+    <section id="tab-ws">
+      <div class="toolbar" style="justify-content:space-between">
+        <input id="wsSearch" placeholder="Atölye ara…">
+        <button class="btn lg" id="newWs">+ Yeni Atölye / Eğitim</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Başlık</th><th>Tür</th><th>Kategori</th><th>Yer</th><th>Program</th><th>Başlangıç</th><th>Doluluk</th><th>Yayında</th><th></th></tr></thead>
+        <tbody id="wsBody"></tbody>
+      </table></div>
+    </section>
+
+    <!-- KAYITLAR -->
+    <section id="tab-regs" style="display:none">
+      <div class="toolbar">
+        <select id="fWs"><option value="">Tüm atölyeler</option></select>
+        <select id="fStatus" style="min-width:150px">
+          <option value="">Tüm durumlar</option><option value="kayitli">Kayıtlı</option><option value="yedek">Yedek liste</option><option value="iptal">İptal edildi</option>
+        </select>
+        <input id="fSearch" placeholder="Ad, telefon veya e-posta ara…">
+        <button class="btn lg ghost" id="csvBtn" style="margin-left:auto">Excel'e Aktar (CSV)</button>
+      </div>
+      <p class="muted" id="regCount" style="margin-bottom:8px"></p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Ad Soyad</th><th>Telefon</th><th>E-posta</th><th>Mahalle</th><th>Doğum Yılı</th><th>Atölye</th><th>Durum</th><th>Kayıt Tarihi</th><th>Not</th><th></th></tr></thead>
+        <tbody id="regBody"></tbody>
+      </table></div>
+    </section>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+
+<!-- Atölye formu -->
+<div class="overlay" id="wsModal">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:620px">
+    <div class="modal-head">
+      <h3 id="wsTitle">Yeni Atölye</h3>
+      <button class="x" data-close aria-label="Kapat">×</button>
+    </div>
+    <form id="wsForm" novalidate>
+      <label for="wTitle">Başlık</label><input id="wTitle" maxlength="120" required>
+      <div class="row">
+        <div><label for="wKind">Tür</label>
+          <select id="wKind"><option value="atolye">Atölye</option><option value="egitim">Eğitim</option></select></div>
+        <div><label for="wCat">Kategori</label>
+          <select id="wCat"><option value="sanat">Sanat</option><option value="dijital">Dijital</option><option value="dil">Dil</option><option value="el">El Sanatları</option><option value="egitim">Eğitim</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="wPlace">Yer</label><input id="wPlace" required placeholder="ör. Nilüfer Sanat Merkezi"></div>
+        <div><label for="wSchedule">Program</label><input id="wSchedule" required placeholder="ör. Salı 18:30 · 8 hafta"></div>
+      </div>
+      <div class="row">
+        <div><label for="wStart">Başlangıç Tarihi</label><input id="wStart" type="date"></div>
+        <div><label for="wCap">Kontenjan</label><input id="wCap" type="number" min="1" required></div>
+      </div>
+      <label for="wDesc">Açıklama (isteğe bağlı)</label><textarea id="wDesc" rows="2"></textarea>
+      <label for="wImg">Görsel adresi (isteğe bağlı)</label><input id="wImg" type="url" placeholder="https://…">
+      <label class="check"><input type="checkbox" id="wPub" checked> <span>Sitede yayınla</span></label>
+      <p class="err" id="wErr"></p>
+      <div class="actions">
+        <button type="button" class="btn ghost lg" data-close>Vazgeç</button>
+        <button type="submit" class="btn lg">Kaydet</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="module" src="assets/admin.js"></script>
+</body>
+</html>

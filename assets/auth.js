@@ -1,0 +1,97 @@
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, NEIGHBORHOODS, normPhone, validPhone } from './lib.js';
+
+mountChrome();
+initAccount();
+
+const params = new URLSearchParams(location.search);
+const next = params.get('next') || 'index.html';
+const safeNext = /^[a-z0-9_-]+\.html(#[\w-]*)?$/i.test(next) ? next : 'index.html';
+
+$('#sMahalle').innerHTML = '<option value="">Seçiniz</option>' + NEIGHBORHOODS.map((n) => `<option>${esc(n)}</option>`).join('');
+
+const forms = ['loginForm', 'signupForm', 'forgotForm', 'newPassForm'];
+function show(id) {
+  forms.forEach((f) => ($('#' + f).style.display = f === id ? '' : 'none'));
+  $('#doneMsg').style.display = 'none';
+  $('#tabs').style.display = id === 'loginForm' || id === 'signupForm' ? '' : 'none';
+  document.querySelectorAll('#tabs button').forEach((b) =>
+    b.classList.toggle('on', (b.dataset.t === 'login' && id === 'loginForm') || (b.dataset.t === 'signup' && id === 'signupForm')));
+}
+$('#tabs').addEventListener('click', (e) => { const t = e.target.dataset.t; if (t) show(t === 'login' ? 'loginForm' : 'signupForm'); });
+$('#forgotBtn').addEventListener('click', () => { $('#fEmail').value = $('#lEmail').value; show('forgotForm'); });
+document.querySelector('[data-back]').addEventListener('click', () => show('loginForm'));
+if (params.get('tab') === 'signup') show('signupForm');
+
+const fail = (id, msg) => { const e = $('#' + id); e.textContent = msg; e.classList.add('show'); };
+const clear = (id) => $('#' + id).classList.remove('show');
+const busy = (form, on, label) => { const b = form.querySelector('button[type=submit]'); b.disabled = on; if (label) b.textContent = label; };
+const done = (html) => { forms.forEach((f) => ($('#' + f).style.display = 'none')); $('#tabs').style.display = 'none'; const d = $('#doneMsg'); d.innerHTML = html; d.style.display = ''; };
+
+// Şifre sıfırlama bağlantısından gelindiyse
+sb.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') show('newPassForm'); });
+
+/* GİRİŞ */
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); clear('lErr');
+  const email = $('#lEmail').value.trim(), password = $('#lPass').value;
+  if (!email || !password) return fail('lErr', 'E-posta ve şifrenizi girin.');
+  busy(e.target, true, 'Giriş yapılıyor…');
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  busy(e.target, false, 'Giriş Yap');
+  if (error) return fail('lErr', errMsg(error));
+  location.href = safeNext;
+});
+
+/* ÜYE OL */
+$('#signupForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); clear('sErr');
+  const v = (id) => $('#' + id).value.trim();
+  if (v('sAd').length < 2 || v('sSoyad').length < 2) return fail('sErr', 'Ad ve soyadınızı girin.');
+  if (!validPhone(v('sTel'))) return fail('sErr', 'Geçerli bir cep telefonu girin (05xx xxx xx xx).');
+  const by = v('sDogum');
+  if (by && (+by < 1920 || +by > 2025)) return fail('sErr', 'Doğum yılı geçersiz.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('sEmail'))) return fail('sErr', 'Geçerli bir e-posta girin.');
+  if ($('#sPass').value.length < 8) return fail('sErr', 'Şifre en az 8 karakter olmalıdır.');
+  if ($('#sPass').value !== $('#sPass2').value) return fail('sErr', 'Şifreler eşleşmiyor.');
+  if (!$('#sKvkk').checked) return fail('sErr', 'Devam etmek için KVKK metnini onaylayın.');
+
+  busy(e.target, true, 'Hesap oluşturuluyor…');
+  const redirect = new URL(safeNext, location.href).href;
+  const { data, error } = await sb.auth.signUp({
+    email: v('sEmail'),
+    password: $('#sPass').value,
+    options: {
+      emailRedirectTo: redirect,
+      data: { first_name: v('sAd'), last_name: v('sSoyad'), phone: normPhone(v('sTel')), birth_year: by || null, neighborhood: v('sMahalle'), kvkk: 'true' },
+    },
+  });
+  busy(e.target, false, 'Üye Ol');
+  if (error) return fail('sErr', errMsg(error));
+  if (data.session) { toast('Hesabınız oluşturuldu.'); location.href = safeNext; return; }
+  done(`<b>Neredeyse bitti!</b><br><b>${esc(v('sEmail'))}</b> adresine bir doğrulama bağlantısı gönderdik. Bağlantıya tıkladıktan sonra giriş yapabilirsiniz. Gelen kutunuzda göremezseniz gereksiz (spam) klasörünü kontrol edin.`);
+});
+
+/* ŞİFREMİ UNUTTUM */
+$('#forgotForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); clear('fErr');
+  const email = $('#fEmail').value.trim();
+  if (!email) return fail('fErr', 'E-posta adresinizi girin.');
+  busy(e.target, true, 'Gönderiliyor…');
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: new URL('giris.html', location.href).href });
+  busy(e.target, false, 'Bağlantı Gönder');
+  if (error) return fail('fErr', errMsg(error));
+  done(`Bu e-posta ile kayıtlı bir hesap varsa şifre yenileme bağlantısı gönderildi.`);
+});
+
+/* YENİ ŞİFRE */
+$('#newPassForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); clear('nErr');
+  const password = $('#nPass').value;
+  if (password.length < 8) return fail('nErr', 'Şifre en az 8 karakter olmalıdır.');
+  busy(e.target, true, 'Kaydediliyor…');
+  const { error } = await sb.auth.updateUser({ password });
+  busy(e.target, false, 'Şifreyi Kaydet');
+  if (error) return fail('nErr', errMsg(error));
+  toast('Şifreniz güncellendi.');
+  setTimeout(() => (location.href = 'index.html'), 1000);
+});

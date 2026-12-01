@@ -1,0 +1,134 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+
+export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+export const LOGO_HEADER = 'https://apispor.nilufer.bel.tr/files/activity-files/00000000-0000-4000-a000-000000000002/CONTACT_LOGO/2026/10/01/a78322859118d28616ac3641aefc7538.png';
+export const LOGO_FOOTER = LOGO_HEADER;
+
+export const CATS   = { sanat: 'Sanat', dijital: 'Dijital', dil: 'Dil', el: 'El Sanatları', egitim: 'Eğitim' };
+export const STATUS = { kayitli: 'Kayıtlı', yedek: 'Yedek liste', iptal: 'İptal edildi' };
+export const NEIGHBORHOODS = ['Ataevler','Balat','Beşevler','Çamlıca','Dumlupınar','Ertuğrul','Fethiye','Görükle','Hasanağa','İhsaniye','Kayapa','Konak','Minareliçavuş','Odunluk','Özlüce','Üçevler','Yolçatı','Diğer'];
+
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+export const $ = (s, el = document) => el.querySelector(s);
+
+/** Supabase hata mesajlarını Türkçeleştirir */
+export function errMsg(e) {
+  const m = (e && (e.message || e.error_description)) || String(e || 'Bilinmeyen hata');
+  const map = [
+    [/Invalid login credentials/i, 'E-posta veya şifre hatalı.'],
+    [/Email not confirmed/i, 'E-posta adresiniz henüz doğrulanmadı. Gelen kutunuzu kontrol edin.'],
+    [/User already registered/i, 'Bu e-posta ile zaten bir hesap var. Giriş yapmayı deneyin.'],
+    [/Password should be at least/i, 'Şifre en az 8 karakter olmalıdır.'],
+    [/rate limit|too many/i, 'Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.'],
+    [/Unable to validate email|invalid format/i, 'Geçerli bir e-posta adresi girin.'],
+    [/Failed to fetch|NetworkError/i, 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.'],
+  ];
+  for (const [re, tr] of map) if (re.test(m)) return tr;
+  return m;
+}
+
+export function toast(msg, type = 'ok') {
+  let t = $('#toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.className = 'show ' + type;
+  clearTimeout(t._h); t._h = setTimeout(() => (t.className = ''), 3800);
+}
+
+export const normPhone = (v) => {
+  let d = String(v || '').replace(/\D/g, '');
+  if (d.length === 10 && d.startsWith('5')) d = '0' + d;
+  if (d.startsWith('90') && d.length === 12) d = '0' + d.slice(2);
+  return d;
+};
+export const validPhone = (v) => /^05\d{9}$/.test(normPhone(v));
+
+/* ---------- Ortak üst/alt bölüm ---------- */
+const I = {
+  search: '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+  phone: '<svg class="i" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+  fb: '<svg class="i" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>',
+  ig: '<svg class="i" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".5"/></svg>',
+  user: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  menu: '<svg class="i" style="width:26px;height:26px" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>',
+};
+export { I as ICONS };
+
+export function mountChrome(active = '') {
+  const h = $('#site-header');
+  if (h) h.outerHTML = `
+<header>
+  <div class="header-in">
+    <a href="index.html" class="logos"><img src="${LOGO_HEADER}" alt="Nilüfer Belediyesi"></a>
+    <div class="header-right">
+      <div class="topbar">
+        <a href="index.html#sss" class="hide-m">${I.search}Nasıl yardımcı olabiliriz?</a>
+        <a href="tel:+902244419060">${I.phone}+90 (224) 441 90 60</a>
+        <span class="social hide-m"><a href="#" aria-label="Facebook">${I.fb}</a><a href="#" aria-label="Instagram">${I.ig}</a></span>
+        <span class="acc-wrap" id="accWrap"><a href="giris.html" class="acc" id="accBtn">${I.user}<span id="accName">Giriş / Üye Ol</span></a></span>
+      </div>
+      <div class="navrow">
+        <nav class="main" id="mainNav">
+          <a href="index.html#atolyeler" ${active === 'atolye' ? 'class="active"' : ''}>Atölyeler</a>
+          <a href="index.html#egitimler">Eğitimler</a>
+          <a href="index.html#nasil">Nasıl Kayıt Olurum?</a>
+          <a href="hesabim.html" ${active === 'hesap' ? 'class="active"' : ''}>Kayıtlarım</a>
+          <a href="index.html#sss">S.S.S.</a>
+        </nav>
+        <button class="burger" id="burger" aria-label="Menü">${I.menu}</button>
+      </div>
+    </div>
+  </div>
+</header>`;
+  const f = $('#site-footer');
+  if (f) f.outerHTML = `
+<footer>
+  <div class="container">
+    <div class="f-top">
+      <div class="f-logos"><img src="${LOGO_FOOTER}" alt="Nilüfer Belediyesi"></div>
+      <div class="f-call">${I.phone.replace('class="i"', 'class="i big"')}<div><small>Çağrı Merkezi</small><strong>+90 (224) 441 90 60</strong></div></div>
+      <div class="stores">
+        <a href="#" class="store"><div><small>App Store'dan</small><b>İndirin</b></div></a>
+        <a href="#" class="store"><div><small>Play Store'dan</small><b>İndirin</b></div></a>
+        <a href="#" class="store"><div><small>AppGallery</small><b>ile Keşfedin</b></div></a>
+      </div>
+    </div>
+    <div class="f-links">
+      <a href="index.html#sss">Sıkça Sorulan Sorular</a><a href="#">Kullanım Koşulları</a><a href="#">Gizlilik Politikası</a><a href="#">Çerez Politikası</a><a href="kvkk.html">KVKK Aydınlatma Metni</a>
+    </div>
+    <p class="copy">Nilüfer Belediyesi. Copyright ©${new Date().getFullYear()} Tüm Hakları Saklıdır.</p>
+  </div>
+</footer>`;
+  $('#burger')?.addEventListener('click', () => $('#mainNav').classList.toggle('open'));
+}
+
+/** Oturum durumuna göre sağ üstteki hesap menüsünü günceller. Profil ve admin bilgisini döndürür. */
+export async function initAccount() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return { session: null, profile: null, isAdmin: false };
+  const [{ data: profile }, { data: isAdmin }] = await Promise.all([
+    sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle(),
+    sb.rpc('is_admin'),
+  ]);
+  const name = profile?.first_name ? `${profile.first_name} ${profile.last_name}` : session.user.email;
+  const wrap = $('#accWrap');
+  if (wrap) {
+    wrap.innerHTML = `
+      <button class="acc" id="accBtn" aria-haspopup="true">${I.user}<span>${esc(name)}</span> ⌄</button>
+      <div class="acc-menu" id="accMenu">
+        <a href="hesabim.html">Kayıtlarım ve Profilim</a>
+        ${isAdmin ? '<a href="admin.html">Yönetim Paneli</a>' : ''}
+        <button id="logoutBtn">Çıkış Yap</button>
+      </div>`;
+    $('#accBtn').addEventListener('click', (e) => { e.stopPropagation(); $('#accMenu').classList.toggle('open'); });
+    document.addEventListener('click', () => $('#accMenu')?.classList.remove('open'));
+    $('#logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); location.href = 'index.html'; });
+  }
+  return { session, profile, isAdmin: !!isAdmin };
+}
+
+export const fmtDate = (d) => d ? new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' }) : '';
+export const fmtDateTime = (d) => d ? new Date(d).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '';
