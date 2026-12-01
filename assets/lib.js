@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=8';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=10';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -150,8 +150,8 @@ export function mountChrome(active = '') {
     <div class="header-right">
       <div class="topbar">
         <a href="index.html#sss" class="hide-m">${I.search}Nasıl yardımcı olabiliriz?</a>
-        <a href="tel:+902244419060">${I.phone}+90 (224) 441 90 60</a>
-        <span class="social hide-m"><a href="#" aria-label="Facebook">${I.fb}</a><a href="#" aria-label="Instagram">${I.ig}</a></span>
+        <a href="tel:4441603">${I.phone}444 16 03</a>
+        <span class="social hide-m"><a href="https://www.facebook.com/nilufersanat" target="_blank" rel="noopener" aria-label="Nilüfer Sanat Facebook">${I.fb}</a><a href="https://www.instagram.com/nilufersanat" target="_blank" rel="noopener" aria-label="Nilüfer Sanat Instagram">${I.ig}</a></span>
         <span class="acc-wrap" id="accWrap"><a href="giris.html" class="acc" id="accBtn">${I.user}<span id="accName">Giriş / Üye Ol</span></a></span>
       </div>
       <div class="navrow">
@@ -174,7 +174,7 @@ export function mountChrome(active = '') {
   <div class="container">
     <div class="f-top">
       <div class="f-logos"><img src="${LOGO_FOOTER}" alt="Nilüfer Belediyesi"></div>
-      <div class="f-call">${I.phone.replace('class="i"', 'class="i big"')}<div><small>Çağrı Merkezi</small><strong>+90 (224) 441 90 60</strong></div></div>
+      <div class="f-call">${I.phone.replace('class="i"', 'class="i big"')}<div><small>Çağrı Merkezi</small><strong><a href="tel:4441603">444 16 03</a></strong></div></div>
       <div class="stores">
         <a href="#" class="store"><div><small>App Store'dan</small><b>İndirin</b></div></a>
         <a href="#" class="store"><div><small>Play Store'dan</small><b>İndirin</b></div></a>
