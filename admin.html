@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=6">
+<link rel="stylesheet" href="assets/style.css?v=7">
 </head>
 <body>
 <div id="site-header"></div>
@@ -33,6 +33,8 @@
       <span class="side-group">Kurum ve Mekanlar</span>
       <button data-t="depts"><svg class="i" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>Müdürlükler ve Bürolar</button>
       <button data-t="venues"><svg class="i" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>Mekanlar ve Odalar</button>
+      <button data-t="absences"><svg class="i" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>Devamsızlık ve Uyarılar</button>
+      <button data-t="rules"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Katılım Kuralları</button>
       <button data-t="staff"><svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Personel ve Yetkiler</button>
       <a class="side-link" href="yoklama.html"><svg class="i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>Bilet Kontrol / Yoklama ↗</a>
       <span class="side-group">Site İçeriği</span>
@@ -51,7 +53,7 @@
         <button class="btn lg" id="newWs" style="margin-left:auto">+ Yeni Etkinlik</button>
       </div>
       <div class="table-wrap"><table>
-        <thead><tr><th></th><th>Başlık</th><th>Kategori</th><th>Müdürlük / Büro</th><th>Mekan</th><th>Şartlar</th><th>Başlangıç</th><th>Doluluk</th><th>Yayında</th><th></th></tr></thead>
+        <thead><tr><th></th><th>Başlık</th><th>Kategori</th><th>Müdürlük / Büro</th><th>Mekan</th><th>Şartlar</th><th>Seanslar</th><th>Doluluk</th><th>Yayında</th><th></th></tr></thead>
         <tbody id="wsBody"></tbody>
       </table></div>
     </section>
@@ -69,7 +71,7 @@
       </div>
       <p class="muted" id="regCount" style="margin-bottom:8px"></p>
       <div class="table-wrap"><table>
-        <thead><tr><th>Katılımcı</th><th>Yaş / Cinsiyet</th><th>Eğitim</th><th>Kaydeden (Veli/Üye)</th><th>Telefon</th><th>E-posta</th><th>Etkinlik</th><th>Durum</th><th>Katılım</th><th>Kayıt Tarihi</th><th>Not</th><th></th></tr></thead>
+        <thead><tr><th>Katılımcı</th><th>Yaş / Cinsiyet</th><th>Eğitim</th><th>Kaydeden (Veli/Üye)</th><th>Telefon</th><th>E-posta</th><th>Etkinlik</th><th>Durum</th><th>Katılım</th><th>Devamsızlık</th><th>Kayıt Tarihi</th><th>Not</th><th></th></tr></thead>
         <tbody id="regBody"></tbody>
       </table></div>
     </section>
@@ -139,6 +141,47 @@
       </div>
       <div id="venueList"></div>
     </section>
+    <!-- DEVAMSIZLIK VE UYARILAR -->
+    <section id="tab-absences" style="display:none">
+      <p class="muted" style="margin-bottom:12px">Devamsızlıklar, yoklaması alınmış seanslar bittikten sonra her 10 dakikada bir otomatik işlenir. Yoklaması hiç alınmamış seanslar kimsenin aleyhine sayılmaz. Mazeretli işaretlenen devamsızlık ve puanlar sayılmaz.</p>
+      <h3 style="font-size:16px;margin:4px 0 10px">Uyarı Puanları ve Kayıt Kısıtları</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Katılımcı</th><th>Veli / Üye</th><th>Neden</th><th>Etkinlik</th><th>Puan</th><th>Tarih</th><th>Geçerlilik</th><th>Durum</th><th></th></tr></thead>
+        <tbody id="strikeBody"></tbody>
+      </table></div>
+      <h3 style="font-size:16px;margin:24px 0 10px">Devamsızlıklar</h3>
+      <div class="toolbar"><select id="absWs"><option value="">Tüm etkinlikler</option></select></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Katılımcı</th><th>Etkinlik</th><th>Seans</th><th>Toplam</th><th>Durum</th><th></th></tr></thead>
+        <tbody id="absBody"></tbody>
+      </table></div>
+    </section>
+
+    <!-- KURALLAR -->
+    <section id="tab-rules" style="display:none">
+      <form id="rulesForm" class="panel" style="max-width:720px" novalidate>
+        <h3 style="font-size:16px">Çok seanslı kurslar</h3>
+        <label for="rAbs">Kaç devamsızlıkta kayıt iptal edilip yer yedeğe verilsin?</label><input id="rAbs" type="number" min="1" max="50">
+        <h3 style="font-size:16px;margin-top:22px">Tek seanslık etkinlikler — uyarı puanı</h3>
+        <div class="row">
+          <div><label for="rB1p">1. kısıt: kaç puanda</label><input id="rB1p" type="number" min="1"></div>
+          <div><label for="rB1d">kaç gün kayıt yapamaz</label><input id="rB1d" type="number" min="0"></div>
+        </div>
+        <div class="row">
+          <div><label for="rB2p">2. kısıt: kaç puanda</label><input id="rB2p" type="number" min="2"></div>
+          <div><label for="rB2d">kaç gün kayıt yapamaz</label><input id="rB2d" type="number" min="0"></div>
+        </div>
+        <div class="row">
+          <div><label for="rExp">Puan kaç gün sonra silinsin</label><input id="rExp" type="number" min="1"></div>
+          <div><label for="rFree">Cezasız iptal: etkinliğe kaç saat kalana kadar</label><input id="rFree" type="number" min="0"></div>
+        </div>
+        <label for="rGrace">Yoklama için ek süre (gün) — bu süre içinde yoklaması alınmayan seans hiç sayılmaz</label><input id="rGrace" type="number" min="0" max="60">
+        <p class="muted" style="margin-top:12px">Son saatlerde yapılan ilk iptal cezasızdır; sonraki geç iptaller 1 puan sayılır. Kısıtlar katılımcı bazındadır (çocuğun puanı veliyi etkilemez).</p>
+        <p class="err" id="rErr"></p>
+        <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit">Kuralları Kaydet</button></div>
+      </form>
+    </section>
+
     <!-- PERSONEL -->
     <section id="tab-staff" style="display:none">
       <p class="muted" style="margin-bottom:12px"><b>Yönetici</b>: yönetim panelinin tamamına erişir. <b>Bilet Kontrol</b>: yalnızca <a href="yoklama.html" style="color:var(--primary);font-weight:600">Bilet Kontrol / Yoklama</a> sayfasını kullanır; kişisel verilere ve yönetim paneline erişemez. Personelin önce siteden üye olması gerekir.</p>
@@ -174,9 +217,26 @@
         <div><label for="wVenue">Mekan</label><select id="wVenue" required></select></div>
         <div><label for="wRoom">Oda / Salon (isteğe bağlı)</label><select id="wRoom"></select></div>
       </div>
-      <label for="wSchedule">Program</label><input id="wSchedule" required placeholder="ör. Salı 18:30 · 8 hafta">
+      <label for="wSchedule">Program özeti (kartta görünür)</label><input id="wSchedule" required placeholder="ör. Salı 18:30 · 8 hafta">
+      <fieldset style="border:1px solid var(--line);border-radius:10px;padding:4px 14px 14px;margin-top:16px">
+        <legend style="font-size:13px;font-weight:700;color:var(--primary);padding:0 6px">Seanslar (en az 1)</legend>
+        <p class="muted" style="margin:2px 0 8px">Her ders bir seanstır. Kayıt sırasında katılımcıya tüm seanslar gösterilir ve onayı alınır. Birden fazla seanslı kurslarda <span class="rule-abs">3</span> devamsızlıkta kayıt iptal edilir; tek seanslık etkinliklerde gelmeyen uyarı puanı alır.</p>
+        <div id="sessList"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+          <button class="btn sm ghost" type="button" id="sessAdd">+ Seans ekle</button>
+          <button class="btn sm ghost" type="button" id="sessBulkBtn">Haftalık seri oluştur</button>
+        </div>
+        <div id="sessBulk" class="inline-form" style="display:none;align-items:flex-end">
+          <div><label style="margin-top:0">İlk tarih</label><input type="date" id="bFirst"></div>
+          <div><label style="margin-top:0">Başlangıç</label><input type="time" id="bStart" value="18:30"></div>
+          <div><label style="margin-top:0">Bitiş</label><input type="time" id="bEnd" value="20:00"></div>
+          <div><label style="margin-top:0">Seans sayısı</label><input type="number" id="bCount" min="1" max="60" value="8" style="max-width:90px;min-width:70px"></div>
+          <div><label style="margin-top:0">Kaç günde bir</label><input type="number" id="bEvery" min="1" max="31" value="7" style="max-width:90px;min-width:70px"></div>
+          <button class="btn sm" type="button" id="bMake">Ekle</button>
+        </div>
+      </fieldset>
       <div class="row">
-        <div><label for="wStart">Başlangıç Tarihi</label><input id="wStart" type="date"></div>
+        <div><label for="wStart">Başlangıç (ilk seanstan otomatik)</label><input id="wStart" type="date" disabled></div>
         <div><label for="wCap">Kontenjan</label><input id="wCap" type="number" min="1" required></div>
       </div>
       <fieldset style="border:1px solid var(--line);border-radius:10px;padding:4px 14px 14px;margin-top:16px">
@@ -263,6 +323,6 @@
   </div>
 </div>
 
-<script type="module" src="assets/admin.js?v=6"></script>
+<script type="module" src="assets/admin.js?v=7"></script>
 </body>
 </html>

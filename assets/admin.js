@@ -1,9 +1,10 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=6';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=7';
 
 mountChrome();
 
 let workshops = [], regs = [], categories = [], departments = [], offices = [], banners = [], settings = {};
 let venues = [], venueImages = [], rooms = [], attendanceCount = new Map();
+let sessions = [], attendanceRows = [], rules = {}, strikes = [], absences = [];
 let editing = null, editingCat = null, editingBan = null;
 
 const deptName = (id) => departments.find((d) => d.id === id)?.name || '';
@@ -44,7 +45,7 @@ const wImg = imgField($('#wImgField')), cImg = imgField($('#cImgField')), bImg =
 async function loadAll() {
   const res = await Promise.all([
     sb.from('workshops').select('*').order('start_date', { ascending: true, nullsFirst: false }),
-    sb.from('registrations').select('id,status,note,created_at,workshop_id,dependent_id,ticket_code,profiles(first_name,last_name,phone,email,neighborhood,birth_date,gender,education),dependents(first_name,last_name,birth_date,gender,education)').order('created_at'),
+    sb.from('registrations').select('id,status,note,created_at,workshop_id,dependent_id,ticket_code,cancel_reason,profiles(first_name,last_name,phone,email,neighborhood,birth_date,gender,education),dependents(first_name,last_name,birth_date,gender,education)').order('created_at'),
     sb.from('categories').select('*').order('sort').order('name'),
     sb.from('departments').select('*').order('sort').order('name'),
     sb.from('offices').select('*').order('sort').order('name'),
@@ -53,7 +54,11 @@ async function loadAll() {
     sb.from('venues').select('*').order('sort').order('name'),
     sb.from('venue_images').select('*').order('sort').order('id'),
     sb.from('rooms').select('*').order('sort').order('name'),
-    sb.from('attendance').select('registration_id'),
+    sb.from('attendance').select('registration_id,session_id'),
+    sb.from('sessions').select('*').order('starts_at'),
+    sb.from('rules').select('*').single(),
+    sb.from('strikes').select('*,profiles(first_name,last_name,phone),dependents(first_name,last_name)').order('created_at', { ascending: false }),
+    sb.from('absences').select('*').order('created_at', { ascending: false }),
   ]);
   const bad = res.find((r) => r.error);
   if (bad) return toast(errMsg(bad.error), 'err');
@@ -61,7 +66,11 @@ async function loadAll() {
   settings = Object.fromEntries(res[6].data.map((r) => [r.key, r.value]));
   [venues, venueImages, rooms] = res.slice(7, 10).map((r) => r.data);
   attendanceCount = new Map();
-  res[10].data.forEach((a) => attendanceCount.set(a.registration_id, (attendanceCount.get(a.registration_id) || 0) + 1));
+  attendanceRows = res[10].data;
+  attendanceRows.forEach((a) => attendanceCount.set(a.registration_id, (attendanceCount.get(a.registration_id) || 0) + 1));
+  sessions = res[11].data; rules = res[12].data || {}; strikes = res[13].data; absences = res[14].data;
+  document.querySelectorAll('.rule-abs').forEach((x) => (x.textContent = rules.absence_limit ?? 3));
+  renderAbsences(); fillRules();
   renderVenues();
   renderStats(); renderWs(); renderRegs(); renderCats(); renderDepts(); renderBanners(); renderSite(); fillSelects();
 }
@@ -96,7 +105,7 @@ function renderWs() {
       <td>${esc(deptName(w.department_id))}${w.office_id ? `<br><span class="muted">${esc(officeName(w.office_id))}</span>` : ''}</td>
       <td>${esc(venueLabel(w)) || '<span class="muted">—</span>'}</td>
       <td style="white-space:normal;max-width:200px">${requirementParts(w).map(esc).join(' · ') || '<span class="muted">Herkes</span>'}</td>
-      <td>${fmtDate(w.start_date)}</td>
+      <td>${sessCell(w.id)}</td>
       <td>${k}/${w.capacity}${y ? ` <span class="status yedek">+${y} yedek</span>` : ''}</td>
       <td><label class="switch"><input type="checkbox" data-pub="${w.id}" ${w.is_published ? 'checked' : ''}> ${w.is_published ? 'Evet' : 'Hayır'}</label></td>
       <td><button class="btn sm ghost" data-list="${w.id}">Kayıtlar</button><button class="btn sm ghost" data-edit="${w.id}">Düzenle</button><button class="btn sm danger" data-del="${w.id}">Sil</button></td></tr>`;
@@ -150,6 +159,84 @@ $('#wRoom').addEventListener('change', () => {
   if (r?.capacity && !$('#wCap').value) $('#wCap').value = r.capacity;
 });
 
+/* --- Seanslar --- */
+let sessDraft = [];
+const pad = (n) => String(n).padStart(2, '0');
+const localDate = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const localTime = (iso) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const toIso = (date, time) => new Date(`${date}T${time}:00`).toISOString();
+const hasAttendance = (sid) => attendanceRows.some((a) => a.session_id === sid);
+const fmtSess = (iso) => new Date(iso).toLocaleString('tr-TR', { day: '2-digit', month: 'short', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+function sessCell(wid) {
+  const list = sessions.filter((x) => x.workshop_id === wid);
+  if (!list.length) return '<span class="status iptal" title="Seans eklenmeden kayıt alınamaz">Seans yok</span>';
+  const next = list.find((x) => new Date(x.starts_at) > new Date());
+  return `${list.length} seans<br><span class="muted">${next ? 'Sonraki: ' + fmtSess(next.starts_at) : 'Tamamlandı'}</span>`;
+}
+function renderSessions() {
+  sessDraft.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  $('#sessList').innerHTML = sessDraft.length ? sessDraft.map((x, i) => `
+    <div class="inline-form" style="margin-top:6px;align-items:center" data-i="${i}">
+      <span class="muted" style="width:26px">${i + 1}.</span>
+      <input type="date" data-k="date" value="${x.date}" ${x.locked ? 'disabled' : ''} style="max-width:170px;min-width:140px">
+      <input type="time" data-k="start" value="${x.start}" ${x.locked ? 'disabled' : ''} style="max-width:120px;min-width:100px">
+      <span>–</span>
+      <input type="time" data-k="end" value="${x.end}" ${x.locked ? 'disabled' : ''} style="max-width:120px;min-width:100px">
+      ${x.locked ? '<span class="muted" style="font-size:12px">Yoklaması alındı</span>' : `<button class="btn sm danger" type="button" data-sdel="${i}">Sil</button>`}
+    </div>`).join('') : '<p class="muted">Henüz seans yok. En az bir seans ekleyin.</p>';
+}
+$('#sessList').addEventListener('input', (e) => { const row = e.target.closest('[data-i]'); if (row && e.target.dataset.k) sessDraft[+row.dataset.i][e.target.dataset.k] = e.target.value; });
+$('#sessList').addEventListener('change', (e) => { if (e.target.dataset.k === 'date') renderSessions(); });
+$('#sessList').addEventListener('click', (e) => { const b = e.target.closest('[data-sdel]'); if (b) { sessDraft.splice(+b.dataset.sdel, 1); renderSessions(); } });
+$('#sessAdd').addEventListener('click', () => {
+  const last = sessDraft[sessDraft.length - 1];
+  let date = new Date(); date.setDate(date.getDate() + 7);
+  if (last?.date) { date = new Date(last.date + 'T00:00:00'); date.setDate(date.getDate() + 7); }
+  sessDraft.push({ date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`, start: last?.start || '18:30', end: last?.end || '20:00' });
+  renderSessions();
+});
+$('#sessBulkBtn').addEventListener('click', () => { const b = $('#sessBulk'); b.style.display = b.style.display === 'none' ? 'flex' : 'none'; });
+$('#bMake').addEventListener('click', () => {
+  const first = $('#bFirst').value, n = +$('#bCount').value, every = +$('#bEvery').value || 7;
+  if (!first || !(n > 0) || n > 60) return toast('İlk tarihi ve seans sayısını (1–60) girin.', 'err');
+  if ($('#bEnd').value <= $('#bStart').value) return toast('Bitiş saati başlangıçtan sonra olmalı.', 'err');
+  const d = new Date(first + 'T00:00:00');
+  for (let i = 0; i < n; i++) {
+    const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    if (!sessDraft.some((x) => x.date === date && x.start === $('#bStart').value)) sessDraft.push({ date, start: $('#bStart').value, end: $('#bEnd').value });
+    d.setDate(d.getDate() + every);
+  }
+  $('#sessBulk').style.display = 'none'; renderSessions();
+});
+/** Taslağı doğrular; hata metni ya da kaydetme planı döndürür */
+function readSessions() {
+  if (!sessDraft.length) return 'En az bir seans ekleyin. Seansı olmayan etkinliğe kayıt alınamaz.';
+  const seen = new Set();
+  for (const [i, x] of sessDraft.entries()) {
+    if (!x.date || !x.start || !x.end) return `${i + 1}. seansın tarih ve saatlerini doldurun.`;
+    if (x.end <= x.start) return `${i + 1}. seansın bitiş saati başlangıçtan sonra olmalı.`;
+    const k = x.date + x.start; if (seen.has(k)) return `${i + 1}. seans başka bir seansla aynı zamanda.`; seen.add(k);
+  }
+  return sessDraft;
+}
+async function saveSessions(wid, plan) {
+  const existing = sessions.filter((x) => x.workshop_id === wid);
+  const keep = new Set(plan.filter((x) => x.id).map((x) => x.id));
+  const del = existing.filter((x) => !keep.has(x.id) && !hasAttendance(x.id)).map((x) => x.id);
+  if (del.length) { const { error } = await sb.from('sessions').delete().in('id', del); if (error) throw error; }
+  for (const x of plan) {
+    if (x.locked) continue;
+    const row = { starts_at: toIso(x.date, x.start), ends_at: toIso(x.date, x.end) };
+    if (x.id) {
+      const old = existing.find((y) => y.id === x.id);
+      if (old && new Date(old.starts_at).getTime() === new Date(row.starts_at).getTime() && new Date(old.ends_at).getTime() === new Date(row.ends_at).getTime()) continue;
+      const { error } = await sb.from('sessions').update(row).eq('id', x.id); if (error) throw error;
+    } else {
+      const { error } = await sb.from('sessions').insert({ ...row, workshop_id: wid }); if (error) throw error;
+    }
+  }
+}
+
 const wsModal = $('#wsModal');
 function openWs(w = null) {
   if (!categories.length || !departments.length || !venues.length) {
@@ -174,6 +261,9 @@ function openWs(w = null) {
   $('#wMinAge').value = w?.min_age ?? ''; $('#wMaxAge').value = w?.max_age ?? ''; $('#wGender').value = w?.gender || '';
   document.querySelectorAll('#wEdu input').forEach((c) => (c.checked = !!w?.education_levels?.includes(c.value)));
   wImg.set(w?.image_url);
+  sessDraft = w ? sessions.filter((x) => x.workshop_id === w.id).map((x) => ({ id: x.id, date: localDate(x.starts_at), start: localTime(x.starts_at), end: localTime(x.ends_at), locked: hasAttendance(x.id) })) : [];
+  $('#sessBulk').style.display = 'none'; $('#bFirst').value = '';
+  renderSessions();
   $('#wPub').checked = w ? w.is_published : true;
   $('#wErr').classList.remove('show');
   wsModal.classList.add('open');
@@ -188,7 +278,7 @@ $('#wsForm').addEventListener('submit', async (e) => {
     office_id: $('#wOffice').value ? +$('#wOffice').value : null,
     venue_id: +$('#wVenue').value, room_id: $('#wRoom').value ? +$('#wRoom').value : null,
     place: null, schedule: $('#wSchedule').value.trim(),
-    start_date: $('#wStart').value || null, capacity: +$('#wCap').value,
+    capacity: +$('#wCap').value,
     description: $('#wDesc').value.trim() || null, is_published: $('#wPub').checked,
     min_age: $('#wMinAge').value === '' ? null : +$('#wMinAge').value,
     max_age: $('#wMaxAge').value === '' ? null : +$('#wMaxAge').value,
@@ -201,11 +291,14 @@ $('#wsForm').addEventListener('submit', async (e) => {
   if ([row.min_age, row.max_age].some((a) => a != null && (a < 0 || a > 120))) return fail('Yaş 0 ile 120 arasında olmalıdır.');
   if (row.min_age != null && row.max_age != null && row.min_age > row.max_age) return fail('En az yaş, en fazla yaştan büyük olamaz.');
   if (editing && row.capacity < count(editing.id, 'kayitli')) return fail(`Bu etkinlikte ${count(editing.id, 'kayitli')} aktif kayıt var; kontenjan bundan az olamaz.`);
+  const plan = readSessions(); if (typeof plan === 'string') return fail(plan);
   const btn = e.target.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Kaydediliyor…';
   try {
     row.image_url = await wImg.value('etkinlikler');
-    const { error } = editing ? await sb.from('workshops').update(row).eq('id', editing.id) : await sb.from('workshops').insert(row);
-    if (error) throw error;
+    let wid = editing?.id;
+    if (wid) { const { error } = await sb.from('workshops').update(row).eq('id', wid); if (error) throw error; }
+    else { const { data, error } = await sb.from('workshops').insert(row).select('id').single(); if (error) throw error; wid = data.id; }
+    await saveSessions(wid, plan);
     toast(editing ? 'Etkinlik güncellendi.' : 'Etkinlik eklendi.');
     wsModal.classList.remove('open'); loadAll();
   } catch (err) { fail(errMsg(err)); }
@@ -238,13 +331,14 @@ function renderRegs() {
       <td><a href="tel:${esc(p.phone)}">${esc(p.phone)}</a></td>
       <td>${esc(p.email)}</td>
       <td>${esc(wTitle(r.workshop_id))}</td>
-      <td><span class="status ${r.status}">${STATUS[r.status]}</span></td>
-      <td>${attendanceCount.get(r.id) ? `<b>${attendanceCount.get(r.id)}</b> gün` : '<span class="muted">—</span>'}</td>
+      <td><span class="status ${r.status}">${STATUS[r.status]}${r.cancel_reason === 'devamsizlik' ? ' (devamsızlık)' : ''}</span></td>
+      <td>${attendanceCount.get(r.id) ? `<b>${attendanceCount.get(r.id)}</b> seans` : '<span class="muted">—</span>'}</td>
+      <td>${absCount(r.id) ? `<b style="color:#b42318">${absCount(r.id)}</b>` : '<span class="muted">—</span>'}</td>
       <td>${fmtDateTime(r.created_at)}</td>
       <td style="white-space:normal;max-width:200px">${esc(r.note || '')}</td>
       <td>${r.status === 'yedek' ? `<button class="btn sm ghost" data-promote="${r.id}">Asıl listeye al</button>` : ''}
           ${r.status !== 'iptal' ? `<button class="btn sm danger" data-cancel="${r.id}">İptal</button>` : ''}</td></tr>`;
-  }).join('') : '<tr><td colspan="12" class="muted" style="text-align:center;padding:24px">Kayıt bulunamadı.</td></tr>';
+  }).join('') : '<tr><td colspan="13" class="muted" style="text-align:center;padding:24px">Kayıt bulunamadı.</td></tr>';
 }
 ['#fWs', '#fDept', '#fStatus'].forEach((s) => $(s).addEventListener('change', renderRegs));
 $('#fSearch').addEventListener('input', renderRegs);
@@ -271,11 +365,11 @@ $('#csvBtn').addEventListener('click', () => {
   const rows = filteredRegs();
   if (!rows.length) return toast('Aktarılacak kayıt yok.', 'err');
   const cell = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-  const head = ['Katılımcı Ad', 'Katılımcı Soyad', 'Çocuk mu?', 'Doğum Tarihi', 'Yaş', 'Cinsiyet', 'Eğitim Durumu', 'Veli/Üye Ad Soyad', 'Telefon', 'E-posta', 'Mahalle', 'Etkinlik', 'Müdürlük', 'Büro', 'Durum', 'Katılım (gün)', 'Bilet Kodu', 'Kayıt Tarihi', 'Not'];
+  const head = ['Katılımcı Ad', 'Katılımcı Soyad', 'Çocuk mu?', 'Doğum Tarihi', 'Yaş', 'Cinsiyet', 'Eğitim Durumu', 'Veli/Üye Ad Soyad', 'Telefon', 'E-posta', 'Mahalle', 'Etkinlik', 'Müdürlük', 'Büro', 'Durum', 'Katılım (seans)', 'Devamsızlık', 'Bilet Kodu', 'Kayıt Tarihi', 'Not'];
   const lines = rows.map((r) => {
     const p = r.profiles || {}, x = participant(r), w = workshops.find((y) => y.id === r.workshop_id) || {};
     return [x.first_name, x.last_name, x.child ? 'Evet' : 'Hayır', x.birth_date ? new Date(x.birth_date + 'T00:00:00').toLocaleDateString('tr-TR') : '', x.birth_date ? ageOn(x.birth_date) : '', GENDERS[x.gender] || '', EDUCATION[x.education] || '',
-      `${p.first_name} ${p.last_name}`, p.phone, p.email, p.neighborhood, w.title, deptName(w.department_id), officeName(w.office_id), STATUS[r.status], attendanceCount.get(r.id) || 0, r.ticket_code || '', fmtDateTime(r.created_at), r.note].map(cell).join(';');
+      `${p.first_name} ${p.last_name}`, p.phone, p.email, p.neighborhood, w.title, deptName(w.department_id), officeName(w.office_id), STATUS[r.status] + (r.cancel_reason === 'devamsizlik' ? ' (devamsızlık)' : ''), attendanceCount.get(r.id) || 0, absCount(r.id), r.ticket_code || '', fmtDateTime(r.created_at), r.note].map(cell).join(';');
   });
   const blob = new Blob(['﻿' + [head.map(cell).join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); const wid = $('#fWs').value;
@@ -628,6 +722,73 @@ $('#venueForm').addEventListener('submit', async (e) => {
   finally { btn.disabled = false; btn.textContent = 'Kaydet'; }
 });
 
+/* ---------- DEVAMSIZLIK VE UYARILAR ---------- */
+const absCount = (rid) => absences.filter((a) => a.registration_id === rid && !a.excused).length;
+const KIND = { gelmedi: 'Habersiz gelmedi', gec_iptal: 'Son saatte iptal' };
+function regPerson(r) {
+  if (!r) return { name: '—', parent: '' };
+  const x = participant(r), p = r.profiles || {};
+  return { name: `${x.first_name} ${x.last_name}${x.child ? ' (çocuk)' : ''}`, parent: `${p.first_name} ${p.last_name} · ${p.phone}` };
+}
+function renderAbsences() {
+  const now = new Date();
+  $('#strikeBody').innerHTML = strikes.length ? strikes.map((s) => {
+    const name = s.dependents ? `${s.dependents.first_name} ${s.dependents.last_name} (çocuk)` : `${s.profiles?.first_name || ''} ${s.profiles?.last_name || ''}`;
+    const active = !s.excused && new Date(s.expires_at) > now;
+    return `<tr>
+      <td><b>${esc(name)}</b></td>
+      <td>${esc(s.profiles ? `${s.profiles.first_name} ${s.profiles.last_name} · ${s.profiles.phone}` : '')}</td>
+      <td>${KIND[s.kind]}</td><td>${esc(s.workshop_title || '')}</td>
+      <td>${s.points ? `<b>${s.points}</b>` : '<span class="muted">0 (ilk geç iptal)</span>'}</td>
+      <td>${fmtDate(s.created_at)}</td><td>${fmtDate(s.expires_at)}</td>
+      <td>${s.excused ? '<span class="status kayitli">Mazeretli</span>' : active ? '<span class="status iptal" style="background:#fee2e2;color:#991b1b">Geçerli</span>' : '<span class="status iptal">Süresi doldu</span>'}</td>
+      <td>${s.absence_id ? '<span class="muted" style="font-size:11px">Devamsızlıktan yönetin</span>' : `<button class="btn sm ghost" data-sx="${s.id}" data-v="${!s.excused}">${s.excused ? 'Mazereti kaldır' : 'Mazeretli say'}</button>`}</td></tr>`;
+  }).join('') : '<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">Uyarı puanı yok.</td></tr>';
+
+  const keep = $('#absWs').value;
+  $('#absWs').innerHTML = '<option value="">Tüm etkinlikler</option>' + workshops.map((w) => `<option value="${w.id}">${esc(w.title)}</option>`).join('');
+  $('#absWs').value = keep;
+  const wid = +$('#absWs').value;
+  const rows = absences.map((a) => ({ a, r: regs.find((x) => x.id === a.registration_id), s: sessions.find((x) => x.id === a.session_id) }))
+    .filter((x) => !wid || x.r?.workshop_id === wid);
+  $('#absBody').innerHTML = rows.length ? rows.map(({ a, r, s }) => {
+    const pp = regPerson(r), multi = r && sessions.filter((x) => x.workshop_id === r.workshop_id).length > 1;
+    return `<tr>
+      <td><b>${esc(pp.name)}</b><br><span class="muted">${esc(pp.parent)}</span></td>
+      <td>${esc(wTitle(r?.workshop_id))}</td>
+      <td>${s ? fmtSess(s.starts_at) : '—'}</td>
+      <td>${r ? `${absCount(r.id)}${multi ? ' / ' + rules.absence_limit : ''}` : ''}${r?.cancel_reason === 'devamsizlik' ? '<br><span class="status iptal">Kayıt iptal edildi</span>' : ''}</td>
+      <td>${a.excused ? '<span class="status kayitli">Mazeretli</span>' : '<span class="status yedek">Devamsız</span>'}</td>
+      <td><button class="btn sm ghost" data-ax="${a.id}" data-v="${!a.excused}">${a.excused ? 'Mazereti kaldır' : 'Mazeretli say'}</button></td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">Devamsızlık kaydı yok.</td></tr>';
+}
+$('#absWs').addEventListener('change', renderAbsences);
+$('#tab-absences').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const fn = b.dataset.ax ? 'excuse_absence' : b.dataset.sx ? 'excuse_strike' : null; if (!fn) return;
+  const { error } = await sb.rpc(fn, { p_id: +(b.dataset.ax || b.dataset.sx), p_excused: b.dataset.v === 'true' });
+  if (error) return toast(errMsg(error), 'err');
+  toast(b.dataset.v === 'true' ? 'Mazeretli olarak işaretlendi.' : 'Mazeret kaldırıldı.');
+  if (b.dataset.ax && b.dataset.v === 'true') toast('Mazeretli sayıldı. Devamsızlıktan iptal edilmiş bir kayıt otomatik geri gelmez; gerekirse Kayıtlar\'dan düzenleyin.');
+  loadAll();
+});
+
+/* ---------- KATILIM KURALLARI ---------- */
+const RF = { rAbs: 'absence_limit', rB1p: 'ban1_points', rB1d: 'ban1_days', rB2p: 'ban2_points', rB2d: 'ban2_days', rExp: 'strike_expiry_days', rFree: 'free_cancel_hours', rGrace: 'roll_grace_days' };
+function fillRules() { Object.entries(RF).forEach(([id, k]) => { if (document.activeElement?.id !== id) $('#' + id).value = rules[k] ?? ''; }); }
+$('#rulesForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fail = (m) => { const x = $('#rErr'); x.textContent = m; x.classList.add('show'); };
+  $('#rErr').classList.remove('show');
+  const row = {}; for (const [id, k] of Object.entries(RF)) { const v = $('#' + id).value; if (v === '' || !Number.isInteger(+v) || +v < 0) return fail('Tüm alanlara 0 veya daha büyük tam sayı girin.'); row[k] = +v; }
+  if (row.absence_limit < 1 || row.ban1_points < 1 || row.strike_expiry_days < 1) return fail('Devamsızlık sınırı, puan ve geçerlilik süresi en az 1 olmalı.');
+  if (row.ban2_points <= row.ban1_points) return fail('2. kısıt puanı, 1. kısıt puanından büyük olmalı.');
+  row.updated_at = new Date().toISOString();
+  const { error } = await sb.from('rules').update(row).eq('id', true);
+  if (error) return fail(errMsg(error));
+  toast('Kurallar kaydedildi.'); loadAll();
+});
+
 /* ---------- PERSONEL VE YETKİLER ---------- */
 const ROLE = { admin: 'Yönetici', checker: 'Bilet Kontrol' };
 async function loadStaff() {
@@ -661,7 +822,7 @@ $('#staffBody').addEventListener('click', async (e) => {
 [wsModal, catModal, banModal, venueModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
 document.addEventListener('keydown', (e) => e.key === 'Escape' && [wsModal, catModal, banModal, venueModal].forEach((m) => m.classList.remove('open')));
 
-const TABS = ['ws', 'regs', 'cats', 'depts', 'venues', 'staff', 'banners', 'site'];
+const TABS = ['ws', 'regs', 'absences', 'rules', 'cats', 'depts', 'venues', 'staff', 'banners', 'site'];
 function switchTab(t) {
   document.querySelectorAll('#adminTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   $('#adminH').textContent = $(`#adminTabs [data-t="${t}"]`).textContent.trim();
