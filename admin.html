@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=7">
+<link rel="stylesheet" href="assets/style.css?v=8">
 </head>
 <body>
 <div id="site-header"></div>
@@ -224,15 +224,31 @@
         <div id="sessList"></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
           <button class="btn sm ghost" type="button" id="sessAdd">+ Seans ekle</button>
-          <button class="btn sm ghost" type="button" id="sessBulkBtn">Haftalık seri oluştur</button>
+          <button class="btn sm ghost" type="button" id="sessBulkBtn">Tekrarlanan günlerle oluştur</button>
         </div>
-        <div id="sessBulk" class="inline-form" style="display:none;align-items:flex-end">
-          <div><label style="margin-top:0">İlk tarih</label><input type="date" id="bFirst"></div>
-          <div><label style="margin-top:0">Başlangıç</label><input type="time" id="bStart" value="18:30"></div>
-          <div><label style="margin-top:0">Bitiş</label><input type="time" id="bEnd" value="20:00"></div>
-          <div><label style="margin-top:0">Seans sayısı</label><input type="number" id="bCount" min="1" max="60" value="8" style="max-width:90px;min-width:70px"></div>
-          <div><label style="margin-top:0">Kaç günde bir</label><input type="number" id="bEvery" min="1" max="31" value="7" style="max-width:90px;min-width:70px"></div>
-          <button class="btn sm" type="button" id="bMake">Ekle</button>
+        <div id="sessBulk" class="bulk" style="display:none">
+          <p class="bulk-title">Tekrarlanan ders günleri</p>
+          <p class="muted" style="margin-bottom:8px">Dersin yapılacağı günleri işaretleyin. Her gün için saat farklı olabilir.</p>
+          <div class="days" id="bDays"></div>
+          <div class="row" style="margin-top:6px">
+            <div><label for="bFirst">Başlangıç tarihi</label><input type="date" id="bFirst"></div>
+            <div>
+              <label>Bitiş</label>
+              <div class="seg">
+                <label><input type="radio" name="bUntil" value="count" checked> Toplam</label>
+                <input type="number" id="bCount" min="1" max="120" value="12" style="max-width:80px;min-width:64px"> <span class="muted">seans</span>
+              </div>
+              <div class="seg" style="margin-top:6px">
+                <label><input type="radio" name="bUntil" value="date"> Son tarih</label>
+                <input type="date" id="bLast" style="max-width:170px">
+              </div>
+            </div>
+          </div>
+          <p class="bulk-preview" id="bPreview"></p>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button class="btn sm ghost" type="button" id="bCancel">Vazgeç</button>
+            <button class="btn sm" type="button" id="bMake">Seansları Ekle</button>
+          </div>
         </div>
       </fieldset>
       <div class="row">
@@ -323,6 +339,6 @@
   </div>
 </div>
 
-<script type="module" src="assets/admin.js?v=7"></script>
+<script type="module" src="assets/admin.js?v=8"></script>
 </body>
 </html>

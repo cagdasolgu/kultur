@@ -391,3 +391,29 @@ td .btn{margin-right:4px}
 .check.consent input{margin-top:3px}
 .pen-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:center}
 .pen-box.ban{border-color:#fecaca;background:#fef2f2}
+
+/* =================== EK 7: tekrarlanan ders günleri =================== */
+.bulk{margin-top:12px;border:1px dashed var(--primary);border-radius:10px;padding:12px 14px;background:rgba(0,146,168,.03)}
+.bulk-title{font-weight:700;color:var(--primary);font-size:14px}
+.days{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.day{display:grid;grid-template-columns:120px 1fr auto 1fr;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff}
+.day.on{border-color:var(--primary);background:rgba(0,146,168,.06)}
+.day label{display:flex;gap:6px;align-items:center;margin:0;font-size:13px;font-weight:600}
+.day label input{width:auto}
+.day input[type=time]{padding:6px 8px;font-size:13px}
+.day input[type=time]:disabled{opacity:.4}
+.seg{display:flex;gap:8px;align-items:center}
+.seg label{display:flex;gap:6px;align-items:center;margin:0;font-weight:500;font-size:13px;min-width:90px}
+.seg label input{width:auto}
+.bulk-preview{margin:12px 0 8px;padding:8px 10px;border-radius:8px;background:#ecfdf5;color:#065f46;font-size:13px}
+.bulk-preview.warn{background:#fff7ed;color:#9a3412}
+@media (max-width:640px){ .days{grid-template-columns:1fr} }
+#wsModal .modal{max-width:720px;overflow-x:hidden}
+.days{grid-template-columns:1fr}
+.day{grid-template-columns:130px minmax(0,1fr) auto minmax(0,1fr)}
+.bulk .row > div{min-width:0}
+.seg input[type=date],.seg input[type=number]{min-width:0}
+@media (max-width:640px){
+  .day{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+  .day label{grid-column:1/-1}
+}
