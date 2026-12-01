@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=9';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=10';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -174,7 +174,7 @@ export function mountChrome(active = '') {
   <div class="container">
     <div class="f-top">
       <div class="f-logos"><img src="${LOGO_FOOTER}" alt="Nilüfer Belediyesi"></div>
-      <div class="f-call">${I.phone.replace('class="i"', 'class="i big"')}<div><small>Çağrı Merkezi</small><strong>+90 (224) 441 90 60</strong></div></div>
+      <div class="f-call">${I.phone.replace('class="i"', 'class="i big"')}<div><small>Çağrı Merkezi</small><strong><a href="tel:4441603">444 16 03</a></strong></div></div>
       <div class="stores">
         <a href="#" class="store"><div><small>App Store'dan</small><b>İndirin</b></div></a>
         <a href="#" class="store"><div><small>Play Store'dan</small><b>İndirin</b></div></a>
