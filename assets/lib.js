@@ -6,7 +6,31 @@ export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 export const LOGO_HEADER = 'https://apispor.nilufer.bel.tr/files/activity-files/00000000-0000-4000-a000-000000000002/CONTACT_LOGO/2026/10/01/a78322859118d28616ac3641aefc7538.png';
 export const LOGO_FOOTER = LOGO_HEADER;
 
-export const CATS   = { sanat: 'Sanat', dijital: 'Dijital', dil: 'Dil', el: 'El Sanatları', egitim: 'Eğitim' };
+/** Güvenli CSS url() değeri (yalnızca https) */
+export const cssUrl = (u) => /^https:\/\//.test(u || '') ? `url('${encodeURI(u).replace(/'/g, '%27')}')` : 'none';
+export const safeHref = (u) => /^(https?:\/\/|[a-z0-9_-]+\.html|#)/i.test(u || '') ? u : '#';
+
+/** Yönetim panelinden değiştirilen logo vb. ayarları uygular */
+export async function applySettings() {
+  const { data } = await sb.from('site_settings').select('key,value');
+  const s = Object.fromEntries((data || []).map((r) => [r.key, r.value]));
+  if (s.logo_url) document.querySelectorAll('header .logos img').forEach((i) => (i.src = s.logo_url));
+  if (s.footer_logo_url || s.logo_url) document.querySelectorAll('footer .f-logos img').forEach((i) => (i.src = s.footer_logo_url || s.logo_url));
+  return s;
+}
+
+/** Görseli Supabase Storage'a yükler, herkese açık adresini döndürür */
+export async function uploadImage(file, folder) {
+  if (!file) throw new Error('Dosya seçilmedi.');
+  if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) throw new Error('Yalnızca JPG, PNG, WEBP veya GIF yükleyebilirsiniz.');
+  if (file.size > 5 * 1024 * 1024) throw new Error('Görsel en fazla 5 MB olabilir.');
+  const ext = file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await sb.storage.from('media').upload(path, file, { cacheControl: '31536000', contentType: file.type });
+  if (error) throw error;
+  return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+}
+
 export const STATUS = { kayitli: 'Kayıtlı', yedek: 'Yedek liste', iptal: 'İptal edildi' };
 export const NEIGHBORHOODS = ['Ataevler','Balat','Beşevler','Çamlıca','Dumlupınar','Ertuğrul','Fethiye','Görükle','Hasanağa','İhsaniye','Kayapa','Konak','Minareliçavuş','Odunluk','Özlüce','Üçevler','Yolçatı','Diğer'];
 
@@ -26,6 +50,10 @@ export function errMsg(e) {
     [/rate limit|too many/i, 'Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.'],
     [/Unable to validate email|invalid format/i, 'Geçerli bir e-posta adresi girin.'],
     [/Failed to fetch|NetworkError/i, 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.'],
+    [/violates foreign key/i, 'Bu kayda bağlı etkinlikler var. Önce o etkinlikleri başka bir yere taşıyın veya silin.'],
+    [/duplicate key|already exists/i, 'Bu ad zaten kullanılıyor.'],
+    [/row-level security/i, 'Bu işlem için yetkiniz yok.'],
+    [/exceeded the maximum allowed size|Payload too large/i, 'Görsel en fazla 5 MB olabilir.'],
   ];
   for (const [re, tr] of map) if (re.test(m)) return tr;
   return m;
@@ -72,8 +100,8 @@ export function mountChrome(active = '') {
       </div>
       <div class="navrow">
         <nav class="main" id="mainNav">
-          <a href="index.html#atolyeler" ${active === 'atolye' ? 'class="active"' : ''}>Atölyeler</a>
-          <a href="index.html#egitimler">Eğitimler</a>
+          <a href="index.html#etkinlikler" ${active === 'etkinlik' ? 'class="active"' : ''}>Etkinlikler</a>
+          <a href="index.html#kategoriler">Kategoriler</a>
           <a href="index.html#nasil">Nasıl Kayıt Olurum?</a>
           <a href="hesabim.html" ${active === 'hesap' ? 'class="active"' : ''}>Kayıtlarım</a>
           <a href="index.html#sss">S.S.S.</a>
@@ -103,6 +131,7 @@ export function mountChrome(active = '') {
   </div>
 </footer>`;
   $('#burger')?.addEventListener('click', () => $('#mainNav').classList.toggle('open'));
+  applySettings().catch(() => {});
 }
 
 /** Oturum durumuna göre sağ üstteki hesap menüsünü günceller. Profil ve admin bilgisini döndürür. */

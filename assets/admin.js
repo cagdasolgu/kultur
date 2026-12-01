@@ -1,196 +1,220 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, CATS, STATUS, fmtDate, fmtDateTime } from './lib.js';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings } from './lib.js';
 
 mountChrome();
 
-let workshops = [];
-let regs = [];
-let editing = null;
+let workshops = [], regs = [], categories = [], departments = [], offices = [], banners = [], settings = {};
+let editing = null, editingCat = null, editingBan = null;
 
-async function loadAll() {
-  const [w, r] = await Promise.all([
-    sb.from('workshops').select('*').order('start_date', { ascending: true, nullsFirst: false }),
-    sb.from('registrations')
-      .select('id,status,note,created_at,workshop_id,profiles(first_name,last_name,phone,email,neighborhood,birth_year)')
-      .order('created_at', { ascending: true }),
-  ]);
-  if (w.error) return toast(errMsg(w.error), 'err');
-  if (r.error) return toast(errMsg(r.error), 'err');
-  workshops = w.data; regs = r.data;
-  renderStats(); renderWs(); fillWsSelect(); renderRegs();
+const deptName = (id) => departments.find((d) => d.id === id)?.name || '';
+const officeName = (id) => offices.find((o) => o.id === id)?.name || '';
+const catName = (id) => categories.find((c) => c.id === id)?.name || '';
+const wTitle = (id) => workshops.find((w) => w.id === id)?.title || '';
+const count = (wid, st) => regs.filter((r) => r.workshop_id === wid && r.status === st).length;
+const opts = (list, first) => (first ? `<option value="">${first}</option>` : '') + list.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
+
+/** "Emin misiniz?" iki tıklamalı onay */
+function confirmTwice(b, label, msg = 'Emin misiniz?') {
+  if (b.dataset.sure === '1') return true;
+  b.dataset.sure = '1'; b.textContent = msg;
+  setTimeout(() => { b.dataset.sure = ''; b.textContent = label; }, 5000);
+  return false;
 }
 
-const count = (wid, st) => regs.filter((r) => r.workshop_id === wid && r.status === st).length;
+/** Görsel seçme alanı (önizleme + yükleme) */
+function imgField(el) {
+  const prev = el.querySelector('.img-prev'), input = el.querySelector('input[type=file]');
+  let url = null, file = null, blob = null;
+  input.addEventListener('change', () => {
+    file = input.files[0] || null;
+    if (blob) URL.revokeObjectURL(blob);
+    if (file) { blob = URL.createObjectURL(file); prev.style.backgroundImage = `url('${blob}')`; }
+  });
+  el.querySelector('[data-clear]')?.addEventListener('click', () => { url = null; file = null; input.value = ''; prev.style.backgroundImage = ''; });
+  return {
+    set(u) { url = u || null; file = null; input.value = ''; prev.style.backgroundImage = u ? cssUrl(u) : ''; },
+    has() { return !!(file || url); },
+    async value(folder) { if (file) { url = await uploadImage(file, folder); file = null; } return url; },
+  };
+}
+const wImg = imgField($('#wImgField')), cImg = imgField($('#cImgField')), bImg = imgField($('#bImgField'));
+
+/* ---------- VERİ ---------- */
+async function loadAll() {
+  const res = await Promise.all([
+    sb.from('workshops').select('*').order('start_date', { ascending: true, nullsFirst: false }),
+    sb.from('registrations').select('id,status,note,created_at,workshop_id,profiles(first_name,last_name,phone,email,neighborhood,birth_year)').order('created_at'),
+    sb.from('categories').select('*').order('sort').order('name'),
+    sb.from('departments').select('*').order('sort').order('name'),
+    sb.from('offices').select('*').order('sort').order('name'),
+    sb.from('banners').select('*').order('sort').order('id'),
+    sb.from('site_settings').select('*'),
+  ]);
+  const bad = res.find((r) => r.error);
+  if (bad) return toast(errMsg(bad.error), 'err');
+  [workshops, regs, categories, departments, offices, banners] = res.slice(0, 6).map((r) => r.data);
+  settings = Object.fromEntries(res[6].data.map((r) => [r.key, r.value]));
+  renderStats(); renderWs(); renderRegs(); renderCats(); renderDepts(); renderBanners(); renderSite(); fillSelects();
+}
 
 function renderStats() {
   const active = workshops.filter((w) => w.is_published).length;
   const kay = regs.filter((r) => r.status === 'kayitli').length;
   const yed = regs.filter((r) => r.status === 'yedek').length;
   const people = new Set(regs.filter((r) => r.status !== 'iptal').map((r) => r.profiles?.email)).size;
-  $('#stats').innerHTML = [
-    [active, 'Yayındaki atölye/eğitim'], [kay, 'Aktif kayıt'], [yed, 'Yedek listede'], [people, 'Kayıtlı vatandaş'],
-  ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#stats').innerHTML = [[active, 'Yayındaki etkinlik'], [kay, 'Aktif kayıt'], [yed, 'Yedek listede'], [people, 'Kayıtlı vatandaş']]
+    .map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
 }
 
-/* ---------- ATÖLYELER ---------- */
+function fillSelects() {
+  const keep = (sel, html) => { const v = $(sel).value; $(sel).innerHTML = html; $(sel).value = v; };
+  keep('#wsCat', opts(categories, 'Tüm kategoriler'));
+  keep('#wsDept', opts(departments, 'Tüm müdürlükler'));
+  keep('#fDept', opts(departments, 'Tüm müdürlükler'));
+  keep('#fWs', '<option value="">Tüm etkinlikler</option>' + workshops.map((w) => `<option value="${w.id}">${esc(w.title)}</option>`).join(''));
+}
+
+/* ---------- ETKİNLİKLER ---------- */
 function renderWs() {
-  const q = $('#wsSearch').value.toLocaleLowerCase('tr');
-  const rows = workshops.filter((w) => !q || (w.title + ' ' + w.place).toLocaleLowerCase('tr').includes(q));
+  const q = $('#wsSearch').value.toLocaleLowerCase('tr'), cat = +$('#wsCat').value, dep = +$('#wsDept').value;
+  const rows = workshops.filter((w) => (!q || (w.title + ' ' + w.place).toLocaleLowerCase('tr').includes(q)) && (!cat || w.category_id === cat) && (!dep || w.department_id === dep));
   $('#wsBody').innerHTML = rows.length ? rows.map((w) => {
     const k = count(w.id, 'kayitli'), y = count(w.id, 'yedek');
     return `<tr>
+      <td><span class="thumb" style="background-image:${cssUrl(w.image_url)}"></span></td>
       <td><b>${esc(w.title)}</b></td>
-      <td>${w.kind === 'egitim' ? 'Eğitim' : 'Atölye'}</td>
-      <td>${esc(CATS[w.category])}</td>
+      <td>${esc(catName(w.category_id))}</td>
+      <td>${esc(deptName(w.department_id))}${w.office_id ? `<br><span class="muted">${esc(officeName(w.office_id))}</span>` : ''}</td>
       <td>${esc(w.place)}</td>
-      <td>${esc(w.schedule)}</td>
       <td>${fmtDate(w.start_date)}</td>
       <td>${k}/${w.capacity}${y ? ` <span class="status yedek">+${y} yedek</span>` : ''}</td>
       <td><label class="switch"><input type="checkbox" data-pub="${w.id}" ${w.is_published ? 'checked' : ''}> ${w.is_published ? 'Evet' : 'Hayır'}</label></td>
-      <td>
-        <button class="btn sm ghost" data-list="${w.id}">Kayıtlar</button>
-        <button class="btn sm ghost" data-edit="${w.id}">Düzenle</button>
-        <button class="btn sm danger" data-del="${w.id}">Sil</button>
-      </td></tr>`;
-  }).join('') : '<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">Atölye bulunamadı.</td></tr>';
+      <td><button class="btn sm ghost" data-list="${w.id}">Kayıtlar</button><button class="btn sm ghost" data-edit="${w.id}">Düzenle</button><button class="btn sm danger" data-del="${w.id}">Sil</button></td></tr>`;
+  }).join('') : '<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">Etkinlik bulunamadı.</td></tr>';
 }
 $('#wsSearch').addEventListener('input', renderWs);
+['#wsCat', '#wsDept'].forEach((s) => $(s).addEventListener('change', renderWs));
 
 $('#wsBody').addEventListener('change', async (e) => {
   const id = e.target.dataset.pub; if (!id) return;
   const { error } = await sb.from('workshops').update({ is_published: e.target.checked }).eq('id', id);
   if (error) { toast(errMsg(error), 'err'); e.target.checked = !e.target.checked; return; }
-  toast(e.target.checked ? 'Atölye yayına alındı.' : 'Atölye yayından kaldırıldı.');
+  toast(e.target.checked ? 'Etkinlik yayına alındı.' : 'Etkinlik yayından kaldırıldı.');
   loadAll();
 });
-
 $('#wsBody').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.edit) openWs(workshops.find((w) => w.id === +b.dataset.edit));
   if (b.dataset.list) { switchTab('regs'); $('#fWs').value = b.dataset.list; renderRegs(); }
   if (b.dataset.del) {
-    const w = workshops.find((x) => x.id === +b.dataset.del);
-    const n = regs.filter((r) => r.workshop_id === w.id).length;
-    if (b.dataset.sure !== '1') {
-      b.dataset.sure = '1';
-      b.textContent = n ? `${n} kayıt da silinir, emin misiniz?` : 'Emin misiniz?';
-      setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Sil'; }, 5000);
-      return;
-    }
-    const { error } = await sb.from('workshops').delete().eq('id', w.id);
+    const n = regs.filter((r) => r.workshop_id === +b.dataset.del).length;
+    if (!confirmTwice(b, 'Sil', n ? `${n} kayıt da silinir, emin misiniz?` : 'Emin misiniz?')) return;
+    const { error } = await sb.from('workshops').delete().eq('id', +b.dataset.del);
     if (error) return toast(errMsg(error), 'err');
-    toast('Atölye silindi.');
-    loadAll();
+    toast('Etkinlik silindi.'); loadAll();
   }
 });
 
+function fillWsOffices(selected = '') {
+  const dep = +$('#wDept').value;
+  const list = offices.filter((o) => o.department_id === dep);
+  $('#wOffice').innerHTML = '<option value="">— Büro yok —</option>' + list.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
+  $('#wOffice').value = selected || '';
+  $('#wOffice').disabled = !list.length;
+}
+$('#wDept').addEventListener('change', () => fillWsOffices());
+
 const wsModal = $('#wsModal');
 function openWs(w = null) {
+  if (!categories.length || !departments.length) {
+    toast('Önce en az bir kategori ve bir müdürlük oluşturun.', 'err');
+    switchTab(!categories.length ? 'cats' : 'depts'); return;
+  }
   editing = w;
-  $('#wsTitle').textContent = w ? 'Atölyeyi Düzenle' : 'Yeni Atölye / Eğitim';
+  $('#wsTitle').textContent = w ? 'Etkinliği Düzenle' : 'Yeni Etkinlik';
+  $('#wCat').innerHTML = categories.map((c) => `<option value="${c.id}">${esc(c.name)}${c.is_active ? '' : ' (gizli)'}</option>`).join('');
+  $('#wDept').innerHTML = opts(departments);
   $('#wTitle').value = w?.title || '';
-  $('#wKind').value = w?.kind || 'atolye';
-  $('#wCat').value = w?.category || 'sanat';
+  $('#wCat').value = w?.category_id || categories[0].id;
+  $('#wDept').value = w?.department_id || departments[0].id;
+  fillWsOffices(w?.office_id);
   $('#wPlace').value = w?.place || '';
   $('#wSchedule').value = w?.schedule || '';
   $('#wStart').value = w?.start_date || '';
   $('#wCap').value = w?.capacity || '';
   $('#wDesc').value = w?.description || '';
-  $('#wImg').value = w?.image_url || '';
+  wImg.set(w?.image_url);
   $('#wPub').checked = w ? w.is_published : true;
   $('#wErr').classList.remove('show');
   wsModal.classList.add('open');
 }
-const closeWs = () => wsModal.classList.remove('open');
-wsModal.addEventListener('click', (e) => { if (e.target === wsModal || e.target.closest('[data-close]')) closeWs(); });
 $('#newWs').addEventListener('click', () => openWs());
-$('#wKind').addEventListener('change', () => { if ($('#wKind').value === 'egitim') $('#wCat').value = 'egitim'; });
 
 $('#wsForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const fail = (m) => { const x = $('#wErr'); x.textContent = m; x.classList.add('show'); };
   const row = {
-    title: $('#wTitle').value.trim(), kind: $('#wKind').value, category: $('#wCat').value,
+    title: $('#wTitle').value.trim(), category_id: +$('#wCat').value, department_id: +$('#wDept').value,
+    office_id: $('#wOffice').value ? +$('#wOffice').value : null,
     place: $('#wPlace').value.trim(), schedule: $('#wSchedule').value.trim(),
     start_date: $('#wStart').value || null, capacity: +$('#wCap').value,
-    description: $('#wDesc').value.trim() || null, image_url: $('#wImg').value.trim() || null,
-    is_published: $('#wPub').checked,
+    description: $('#wDesc').value.trim() || null, is_published: $('#wPub').checked,
   };
   if (row.title.length < 2 || !row.place || !row.schedule) return fail('Başlık, yer ve program zorunludur.');
   if (!(row.capacity > 0)) return fail('Kontenjan 1 veya daha büyük olmalıdır.');
-  if (row.image_url && !/^https:\/\//.test(row.image_url)) return fail('Görsel adresi https:// ile başlamalıdır.');
-  if (editing && row.capacity < count(editing.id, 'kayitli')) {
-    return fail(`Bu atölyede ${count(editing.id, 'kayitli')} aktif kayıt var; kontenjan bundan az olamaz.`);
-  }
-  const q = editing ? sb.from('workshops').update(row).eq('id', editing.id) : sb.from('workshops').insert(row);
-  const { error } = await q;
-  if (error) return fail(errMsg(error));
-  toast(editing ? 'Atölye güncellendi.' : 'Atölye eklendi.');
-  closeWs(); loadAll();
+  if (editing && row.capacity < count(editing.id, 'kayitli')) return fail(`Bu etkinlikte ${count(editing.id, 'kayitli')} aktif kayıt var; kontenjan bundan az olamaz.`);
+  const btn = e.target.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Kaydediliyor…';
+  try {
+    row.image_url = await wImg.value('etkinlikler');
+    const { error } = editing ? await sb.from('workshops').update(row).eq('id', editing.id) : await sb.from('workshops').insert(row);
+    if (error) throw error;
+    toast(editing ? 'Etkinlik güncellendi.' : 'Etkinlik eklendi.');
+    wsModal.classList.remove('open'); loadAll();
+  } catch (err) { fail(errMsg(err)); }
+  finally { btn.disabled = false; btn.textContent = 'Kaydet'; }
 });
 
 /* ---------- KAYITLAR ---------- */
-function fillWsSelect() {
-  const cur = $('#fWs').value;
-  $('#fWs').innerHTML = '<option value="">Tüm atölyeler</option>' +
-    workshops.map((w) => `<option value="${w.id}">${esc(w.title)}</option>`).join('');
-  $('#fWs').value = cur;
-}
-
 function filteredRegs() {
-  const wid = $('#fWs').value, st = $('#fStatus').value, q = $('#fSearch').value.toLocaleLowerCase('tr').trim();
+  const wid = +$('#fWs').value, dep = +$('#fDept').value, st = $('#fStatus').value, q = $('#fSearch').value.toLocaleLowerCase('tr').trim();
   return regs.filter((r) => {
-    if (wid && r.workshop_id !== +wid) return false;
+    if (wid && r.workshop_id !== wid) return false;
+    if (dep && workshops.find((w) => w.id === r.workshop_id)?.department_id !== dep) return false;
     if (st && r.status !== st) return false;
-    if (q) {
-      const p = r.profiles || {};
-      const hay = `${p.first_name} ${p.last_name} ${p.phone} ${p.email}`.toLocaleLowerCase('tr');
-      if (!hay.includes(q)) return false;
-    }
+    if (q) { const p = r.profiles || {}; if (!`${p.first_name} ${p.last_name} ${p.phone} ${p.email}`.toLocaleLowerCase('tr').includes(q)) return false; }
     return true;
   });
 }
-
 function renderRegs() {
   const rows = filteredRegs();
-  const wTitle = (id) => workshops.find((w) => w.id === id)?.title || '';
   $('#regCount').textContent = `${rows.length} kayıt listeleniyor`;
   $('#regBody').innerHTML = rows.length ? rows.map((r) => {
     const p = r.profiles || {};
     return `<tr>
       <td><b>${esc(p.first_name)} ${esc(p.last_name)}</b></td>
       <td><a href="tel:${esc(p.phone)}">${esc(p.phone)}</a></td>
-      <td>${esc(p.email)}</td>
-      <td>${esc(p.neighborhood || '')}</td>
-      <td>${esc(p.birth_year || '')}</td>
+      <td>${esc(p.email)}</td><td>${esc(p.neighborhood || '')}</td><td>${esc(p.birth_year || '')}</td>
       <td>${esc(wTitle(r.workshop_id))}</td>
       <td><span class="status ${r.status}">${STATUS[r.status]}</span></td>
       <td>${fmtDateTime(r.created_at)}</td>
       <td style="white-space:normal;max-width:200px">${esc(r.note || '')}</td>
-      <td>
-        ${r.status === 'yedek' ? `<button class="btn sm ghost" data-promote="${r.id}">Asıl listeye al</button>` : ''}
-        ${r.status !== 'iptal' ? `<button class="btn sm danger" data-cancel="${r.id}">İptal</button>` : ''}
-      </td></tr>`;
+      <td>${r.status === 'yedek' ? `<button class="btn sm ghost" data-promote="${r.id}">Asıl listeye al</button>` : ''}
+          ${r.status !== 'iptal' ? `<button class="btn sm danger" data-cancel="${r.id}">İptal</button>` : ''}</td></tr>`;
   }).join('') : '<tr><td colspan="10" class="muted" style="text-align:center;padding:24px">Kayıt bulunamadı.</td></tr>';
 }
-['#fWs', '#fStatus'].forEach((s) => $(s).addEventListener('change', renderRegs));
+['#fWs', '#fDept', '#fStatus'].forEach((s) => $(s).addEventListener('change', renderRegs));
 $('#fSearch').addEventListener('input', renderRegs);
 
 $('#regBody').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.cancel) {
-    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Emin misiniz?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'İptal'; }, 4000); return; }
+    if (!confirmTwice(b, 'İptal')) return;
     const { error } = await sb.rpc('cancel_registration', { p_id: +b.dataset.cancel });
     if (error) return toast(errMsg(error), 'err');
     toast('Kayıt iptal edildi; varsa sıradaki yedek asıl listeye alındı.');
   }
   if (b.dataset.promote) {
-    const r = regs.find((x) => x.id === +b.dataset.promote);
-    const w = workshops.find((x) => x.id === r.workshop_id);
-    if (count(w.id, 'kayitli') >= w.capacity && b.dataset.sure !== '1') {
-      b.dataset.sure = '1'; b.textContent = 'Kontenjan aşılacak, emin misiniz?';
-      setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Asıl listeye al'; }, 5000);
-      return;
-    }
+    const r = regs.find((x) => x.id === +b.dataset.promote), w = workshops.find((x) => x.id === r.workshop_id);
+    if (count(w.id, 'kayitli') >= w.capacity && !confirmTwice(b, 'Asıl listeye al', 'Kontenjan aşılacak, emin misiniz?')) return;
     const { error } = await sb.from('registrations').update({ status: 'kayitli', updated_at: new Date().toISOString() }).eq('id', r.id);
     if (error) return toast(errMsg(error), 'err');
     toast('Asıl listeye alındı.');
@@ -201,28 +225,232 @@ $('#regBody').addEventListener('click', async (e) => {
 $('#csvBtn').addEventListener('click', () => {
   const rows = filteredRegs();
   if (!rows.length) return toast('Aktarılacak kayıt yok.', 'err');
-  const wTitle = (id) => workshops.find((w) => w.id === id)?.title || '';
-  // Excel'de formül enjeksiyonunu önle (=,+,-,@ ile başlayan hücreler)
   const cell = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-  const head = ['Ad', 'Soyad', 'Telefon', 'E-posta', 'Mahalle', 'Doğum Yılı', 'Atölye', 'Durum', 'Kayıt Tarihi', 'Not'];
+  const head = ['Ad', 'Soyad', 'Telefon', 'E-posta', 'Mahalle', 'Doğum Yılı', 'Etkinlik', 'Müdürlük', 'Büro', 'Durum', 'Kayıt Tarihi', 'Not'];
   const lines = rows.map((r) => {
-    const p = r.profiles || {};
-    return [p.first_name, p.last_name, p.phone, p.email, p.neighborhood, p.birth_year, wTitle(r.workshop_id), STATUS[r.status], fmtDateTime(r.created_at), r.note].map(cell).join(';');
+    const p = r.profiles || {}, w = workshops.find((x) => x.id === r.workshop_id) || {};
+    return [p.first_name, p.last_name, p.phone, p.email, p.neighborhood, p.birth_year, w.title, deptName(w.department_id), officeName(w.office_id), STATUS[r.status], fmtDateTime(r.created_at), r.note].map(cell).join(';');
   });
   const blob = new Blob(['﻿' + [head.map(cell).join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
-  const wid = $('#fWs').value;
+  const a = document.createElement('a'); const wid = $('#fWs').value;
   a.href = URL.createObjectURL(blob);
   a.download = `kayitlar-${wid ? wTitle(+wid).replace(/[^\wçğıöşüÇĞİÖŞÜ]+/g, '-') : 'tumu'}-${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  a.click(); URL.revokeObjectURL(a.href);
 });
 
-/* ---------- SEKMELER ---------- */
+/* ---------- KATEGORİLER ---------- */
+function renderCats() {
+  $('#catBody').innerHTML = categories.length ? categories.map((c) => `<tr>
+    <td>${c.image_url ? `<span class="thumb" style="background-image:${cssUrl(c.image_url)}"></span>` : `<span class="thumb" style="background:${esc(c.color)}"></span>`}</td>
+    <td><span class="swatch" style="background:${esc(c.color)}"></span><b>${esc(c.name)}</b></td>
+    <td style="white-space:normal;max-width:280px">${esc(c.description || '')}</td>
+    <td>${c.sort}</td>
+    <td>${workshops.filter((w) => w.category_id === c.id).length}</td>
+    <td><label class="switch"><input type="checkbox" data-cact="${c.id}" ${c.is_active ? 'checked' : ''}> ${c.is_active ? 'Evet' : 'Hayır'}</label></td>
+    <td><button class="btn sm ghost" data-cedit="${c.id}">Düzenle</button><button class="btn sm danger" data-cdel="${c.id}">Sil</button></td></tr>`).join('')
+    : '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">Henüz kategori yok.</td></tr>';
+}
+$('#catBody').addEventListener('change', async (e) => {
+  const id = e.target.dataset.cact; if (!id) return;
+  const { error } = await sb.from('categories').update({ is_active: e.target.checked }).eq('id', id);
+  if (error) { toast(errMsg(error), 'err'); e.target.checked = !e.target.checked; return; }
+  toast(e.target.checked ? 'Kategori sitede gösteriliyor.' : 'Kategori ve etkinlikleri sitede gizlendi.'); loadAll();
+});
+$('#catBody').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.cedit) openCat(categories.find((c) => c.id === +b.dataset.cedit));
+  if (b.dataset.cdel) {
+    const n = workshops.filter((w) => w.category_id === +b.dataset.cdel).length;
+    if (n) return toast(`Bu kategoride ${n} etkinlik var. Önce etkinlikleri başka kategoriye taşıyın.`, 'err');
+    if (!confirmTwice(b, 'Sil')) return;
+    const { error } = await sb.from('categories').delete().eq('id', +b.dataset.cdel);
+    if (error) return toast(errMsg(error), 'err');
+    toast('Kategori silindi.'); loadAll();
+  }
+});
+const catModal = $('#catModal');
+function openCat(c = null) {
+  editingCat = c;
+  $('#catTitle').textContent = c ? 'Kategoriyi Düzenle' : 'Yeni Kategori';
+  $('#cName').value = c?.name || ''; $('#cDesc').value = c?.description || '';
+  $('#cColor').value = c?.color || '#0092a8';
+  $('#cSort').value = c?.sort ?? (Math.max(0, ...categories.map((x) => x.sort)) + 1);
+  $('#cActive').checked = c ? c.is_active : true;
+  cImg.set(c?.image_url); $('#cErr').classList.remove('show');
+  catModal.classList.add('open');
+}
+$('#newCat').addEventListener('click', () => openCat());
+$('#catForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fail = (m) => { const x = $('#cErr'); x.textContent = m; x.classList.add('show'); };
+  const row = { name: $('#cName').value.trim(), description: $('#cDesc').value.trim() || null, color: $('#cColor').value, sort: +$('#cSort').value || 0, is_active: $('#cActive').checked };
+  if (row.name.length < 2) return fail('Kategori adını girin.');
+  const btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
+  try {
+    row.image_url = await cImg.value('kategoriler');
+    const { error } = editingCat ? await sb.from('categories').update(row).eq('id', editingCat.id) : await sb.from('categories').insert(row);
+    if (error) throw error;
+    toast(editingCat ? 'Kategori güncellendi.' : 'Kategori eklendi.'); catModal.classList.remove('open'); loadAll();
+  } catch (err) { fail(errMsg(err)); } finally { btn.disabled = false; }
+});
+
+/* ---------- MÜDÜRLÜKLER VE BÜROLAR ---------- */
+function renderDepts() {
+  $('#deptList').innerHTML = departments.length ? departments.map((d) => {
+    const offs = offices.filter((o) => o.department_id === d.id);
+    const n = workshops.filter((w) => w.department_id === d.id).length;
+    return `<div class="dept-block">
+      <div class="dept-head">
+        <div><h4 data-dname="${d.id}">${esc(d.name)}</h4><span class="muted">${n} etkinlik · ${offs.length} büro</span></div>
+        <div><button class="btn sm ghost" data-drename="${d.id}">Adını değiştir</button><button class="btn sm danger" data-ddel="${d.id}">Sil</button></div>
+      </div>
+      <div class="office-list">${offs.map((o) => `<span class="office-chip">${esc(o.name)}
+        <button title="Adını değiştir" data-orename="${o.id}">✎</button><button title="Sil" data-odel="${o.id}">×</button></span>`).join('') || '<span class="muted">Henüz büro eklenmemiş.</span>'}</div>
+      <form class="inline-form" data-addoffice="${d.id}"><input placeholder="Yeni büro adı" maxlength="120"><button class="btn sm" type="submit">+ Büro Ekle</button></form>
+    </div>`;
+  }).join('') : '<div class="empty">Henüz müdürlük eklenmemiş.</div>';
+}
+$('#deptForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('#deptName').value.trim(); if (name.length < 2) return toast('Müdürlük adını girin.', 'err');
+  const { error } = await sb.from('departments').insert({ name, sort: departments.length + 1 });
+  if (error) return toast(errMsg(error), 'err');
+  $('#deptName').value = ''; toast('Müdürlük eklendi.'); loadAll();
+});
+$('#deptList').addEventListener('submit', async (e) => {
+  const f = e.target.closest('[data-addoffice]'); if (!f) return; e.preventDefault();
+  const name = f.querySelector('input').value.trim(); if (name.length < 2) return toast('Büro adını girin.', 'err');
+  const { error } = await sb.from('offices').insert({ department_id: +f.dataset.addoffice, name });
+  if (error) return toast(errMsg(error), 'err');
+  toast('Büro eklendi.'); loadAll();
+});
+/** Satır içi yeniden adlandırma */
+function inlineRename(el, current, save) {
+  const form = document.createElement('form'); form.className = 'inline-form'; form.style.marginTop = '0';
+  form.innerHTML = `<input maxlength="120"><button class="btn sm" type="submit">Kaydet</button><button class="btn sm ghost" type="button">Vazgeç</button>`;
+  form.querySelector('input').value = current;
+  el.replaceWith(form); form.querySelector('input').focus();
+  form.querySelector('[type=button]').addEventListener('click', () => renderDepts());
+  form.addEventListener('submit', async (e) => { e.preventDefault(); const v = form.querySelector('input').value.trim(); if (v.length < 2) return; await save(v); });
+}
+$('#deptList').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.drename) {
+    const d = departments.find((x) => x.id === +b.dataset.drename);
+    inlineRename($(`[data-dname="${d.id}"]`), d.name, async (name) => {
+      const { error } = await sb.from('departments').update({ name }).eq('id', d.id);
+      if (error) return toast(errMsg(error), 'err'); toast('Müdürlük adı güncellendi.'); loadAll();
+    });
+  }
+  if (b.dataset.orename) {
+    const o = offices.find((x) => x.id === +b.dataset.orename);
+    inlineRename(b.closest('.office-chip'), o.name, async (name) => {
+      const { error } = await sb.from('offices').update({ name }).eq('id', o.id);
+      if (error) return toast(errMsg(error), 'err'); toast('Büro adı güncellendi.'); loadAll();
+    });
+  }
+  if (b.dataset.ddel) {
+    const id = +b.dataset.ddel;
+    if (workshops.some((w) => w.department_id === id)) return toast('Bu müdürlüğe bağlı etkinlikler var. Önce onları taşıyın veya silin.', 'err');
+    if (!confirmTwice(b, 'Sil', 'Büroları da silinir, emin misiniz?')) return;
+    const { error } = await sb.from('departments').delete().eq('id', id);
+    if (error) return toast(errMsg(error), 'err'); toast('Müdürlük silindi.'); loadAll();
+  }
+  if (b.dataset.odel) {
+    const id = +b.dataset.odel;
+    if (workshops.some((w) => w.office_id === id)) return toast('Bu büroya bağlı etkinlikler var. Önce onları taşıyın.', 'err');
+    if (!confirmTwice(b, '×', '?')) return;
+    const { error } = await sb.from('offices').delete().eq('id', id);
+    if (error) return toast(errMsg(error), 'err'); toast('Büro silindi.'); loadAll();
+  }
+});
+
+/* ---------- BANNERLAR ---------- */
+function renderBanners() {
+  $('#bannerBody').innerHTML = banners.length ? banners.map((b) => `<tr>
+    <td><span class="thumb" style="width:150px;height:40px;background-image:${cssUrl(b.image_url)}"></span></td>
+    <td>${esc(b.title || '—')}</td>
+    <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${esc(b.link_url || '—')}</td>
+    <td>${b.sort}</td>
+    <td><label class="switch"><input type="checkbox" data-bact="${b.id}" ${b.is_active ? 'checked' : ''}> ${b.is_active ? 'Evet' : 'Hayır'}</label></td>
+    <td><button class="btn sm ghost" data-bedit="${b.id}">Düzenle</button><button class="btn sm danger" data-bdel="${b.id}">Sil</button></td></tr>`).join('')
+    : '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">Henüz banner yok. Ana sayfada varsayılan yazılı alan gösteriliyor.</td></tr>';
+}
+$('#bannerBody').addEventListener('change', async (e) => {
+  const id = e.target.dataset.bact; if (!id) return;
+  const { error } = await sb.from('banners').update({ is_active: e.target.checked }).eq('id', id);
+  if (error) { toast(errMsg(error), 'err'); e.target.checked = !e.target.checked; return; }
+  toast('Banner güncellendi.'); loadAll();
+});
+$('#bannerBody').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.bedit) openBan(banners.find((x) => x.id === +b.dataset.bedit));
+  if (b.dataset.bdel) {
+    if (!confirmTwice(b, 'Sil')) return;
+    const { error } = await sb.from('banners').delete().eq('id', +b.dataset.bdel);
+    if (error) return toast(errMsg(error), 'err'); toast('Banner silindi.'); loadAll();
+  }
+});
+const banModal = $('#banModal');
+function openBan(b = null) {
+  editingBan = b;
+  $('#banTitle').textContent = b ? 'Banner Düzenle' : 'Yeni Banner';
+  bImg.set(b?.image_url); $('#bTitle').value = b?.title || ''; $('#bLink').value = b?.link_url || '';
+  $('#bSort').value = b?.sort ?? banners.length + 1; $('#bActive').checked = b ? b.is_active : true;
+  $('#bErr').classList.remove('show'); banModal.classList.add('open');
+}
+$('#newBanner').addEventListener('click', () => openBan());
+$('#banForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fail = (m) => { const x = $('#bErr'); x.textContent = m; x.classList.add('show'); };
+  if (!bImg.has()) return fail('Bir görsel seçin.');
+  const link = $('#bLink').value.trim();
+  if (link && !/^(https?:\/\/|[a-z0-9_-]+\.html|#)/i.test(link)) return fail('Bağlantı https:// ile başlamalı ya da site içi bir sayfa olmalı (ör. index.html#etkinlikler).');
+  const btn = e.target.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Yükleniyor…';
+  try {
+    const row = { image_url: await bImg.value('bannerlar'), title: $('#bTitle').value.trim() || null, link_url: link || null, sort: +$('#bSort').value || 0, is_active: $('#bActive').checked };
+    const { error } = editingBan ? await sb.from('banners').update(row).eq('id', editingBan.id) : await sb.from('banners').insert(row);
+    if (error) throw error;
+    toast(editingBan ? 'Banner güncellendi.' : 'Banner eklendi.'); banModal.classList.remove('open'); loadAll();
+  } catch (err) { fail(errMsg(err)); } finally { btn.disabled = false; btn.textContent = 'Kaydet'; }
+});
+
+/* ---------- SİTE GÖRSELLERİ ---------- */
+function renderSite() {
+  document.querySelectorAll('[data-setting]').forEach((el) => {
+    const v = settings[el.dataset.setting];
+    el.querySelector('.img-prev').style.backgroundImage = v ? cssUrl(v) : (el.dataset.setting === 'logo_url' ? cssUrl($('header .logos img')?.src) : '');
+  });
+}
+document.querySelectorAll('[data-setting]').forEach((el) => {
+  const key = el.dataset.setting;
+  el.querySelector('input[type=file]').addEventListener('change', async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      toast('Yükleniyor…');
+      const url = await uploadImage(file, 'site');
+      const { error } = await sb.from('site_settings').upsert({ key, value: url, updated_at: new Date().toISOString() });
+      if (error) throw error;
+      toast('Görsel güncellendi.'); await loadAll(); applySettings();
+    } catch (err) { toast(errMsg(err), 'err'); } finally { e.target.value = ''; }
+  });
+  el.querySelector('[data-reset]').addEventListener('click', async (e) => {
+    if (!confirmTwice(e.target, e.target.textContent === 'Kaldır' ? 'Kaldır' : 'Varsayılana dön')) return;
+    const { error } = await sb.from('site_settings').delete().eq('key', key);
+    if (error) return toast(errMsg(error), 'err');
+    toast('Varsayılan görsele dönüldü.'); setTimeout(() => location.reload(), 600);
+  });
+});
+
+/* ---------- MODALLAR VE SEKMELER ---------- */
+[wsModal, catModal, banModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
+document.addEventListener('keydown', (e) => e.key === 'Escape' && [wsModal, catModal, banModal].forEach((m) => m.classList.remove('open')));
+
+const TABS = ['ws', 'regs', 'cats', 'depts', 'banners', 'site'];
 function switchTab(t) {
   document.querySelectorAll('#adminTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
-  $('#tab-ws').style.display = t === 'ws' ? '' : 'none';
-  $('#tab-regs').style.display = t === 'regs' ? '' : 'none';
+  TABS.forEach((x) => ($('#tab-' + x).style.display = x === t ? '' : 'none'));
+  history.replaceState(null, '', '#' + t);
 }
 $('#adminTabs').addEventListener('click', (e) => e.target.dataset.t && switchTab(e.target.dataset.t));
 
@@ -230,4 +458,8 @@ $('#adminTabs').addEventListener('click', (e) => e.target.dataset.t && switchTab
 const { session, isAdmin } = await initAccount();
 if (!session) location.replace('giris.html?next=admin.html');
 else if (!isAdmin) $('#denied').style.display = '';
-else { $('#app').style.display = ''; loadAll(); }
+else {
+  $('#app').style.display = '';
+  if (TABS.includes(location.hash.slice(1))) switchTab(location.hash.slice(1));
+  loadAll();
+}

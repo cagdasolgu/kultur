@@ -1,38 +1,97 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS } from './lib.js';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref } from './lib.js';
 
-mountChrome('atolye');
+mountChrome('etkinlik');
 
-const ICONS = {
-  sanat: '<path d="M12 2a10 10 0 0 0 0 20c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2A5.6 5.6 0 0 0 22 11c0-5-4.5-9-10-9z"/>',
-  dijital: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
-  dil: '<path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>',
-  el: '<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3 16.3a2 2 0 0 1 3-2.6L8 16"/>',
-  egitim: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
-};
-const GRADS = { sanat: '#f59e0b,#ef4444', dijital: '#0092a8,#2563eb', dil: '#10b981,#0f766e', el: '#a855f7,#ec4899', egitim: '#0092a8,#0f766e' };
+const PIN = '<svg class="i" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+const CAL = '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+const ARROW = '<span class="arrow"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>';
+const STAR = '<svg class="i" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>';
 
-let workshops = [];
-let mine = new Map();      // workshop_id -> status
+let events = [], categories = [], departments = [], offices = [];
+let mine = new Map();
 let account = { session: null, profile: null };
-let filter = 'all';
 let current = null;
 
+const shade = (hex) => {           // kategori rengine göre degrade
+  const n = parseInt(hex.slice(1), 16), d = (v) => Math.max(0, v - 40);
+  return `linear-gradient(135deg,${hex},rgb(${d(n >> 16)},${d((n >> 8) & 255)},${d(n & 255)}))`;
+};
+const catOf = (id) => categories.find((c) => c.id === id);
+
+/* ---------- Banner slider ---------- */
+function renderHero(banners) {
+  if (!banners.length) return;
+  const hero = $('#hero');
+  hero.querySelector('.hero-fallback').style.display = 'none';
+  hero.insertAdjacentHTML('beforeend', banners.map((b, i) => {
+    const tag = b.link_url ? 'a' : 'div';
+    return `<${tag} class="slide ${i ? '' : 'on'}" ${b.link_url ? `href="${esc(safeHref(b.link_url))}"` : ''}
+      style="background-image:${cssUrl(b.image_url)}" role="img" aria-label="${esc(b.title || 'Banner')}">
+      ${b.title ? `<span class="slide-title">${esc(b.title)}</span>` : ''}</${tag}>`;
+  }).join(''));
+  const dots = $('#heroDots');
+  if (banners.length < 2) return;
+  dots.innerHTML = banners.map((_, i) => `<button class="${i ? '' : 'on'}" data-i="${i}" aria-label="Banner ${i + 1}"></button>`).join('');
+  let idx = 0;
+  const go = (n) => {
+    idx = (n + banners.length) % banners.length;
+    hero.querySelectorAll('.slide').forEach((s, i) => s.classList.toggle('on', i === idx));
+    dots.querySelectorAll('button').forEach((d, i) => d.classList.toggle('on', i === idx));
+  };
+  let timer = setInterval(() => go(idx + 1), 6000);
+  dots.addEventListener('click', (e) => { if (e.target.dataset.i) { go(+e.target.dataset.i); clearInterval(timer); timer = setInterval(() => go(idx + 1), 6000); } });
+}
+
+/* ---------- Kategori kartları ---------- */
+function renderCatCards() {
+  const withEvents = categories.filter((c) => events.some((e) => e.category_id === c.id));
+  $('#catCards').innerHTML = withEvents.map((c) => {
+    const n = events.filter((e) => e.category_id === c.id).length;
+    const bg = c.image_url ? `background-image:${cssUrl(c.image_url)}` : `background:${shade(c.color)}`;
+    return `<a href="#etkinlikler" class="qcard" data-cat="${c.id}">
+      <div class="qimg" style="${bg}">${c.image_url ? '' : STAR}</div>
+      <div class="qfoot"><span>${esc(c.name)} <span class="qcount">(${n})</span></span>${ARROW}</div></a>`;
+  }).join('');
+}
+
+/* ---------- Filtreler ---------- */
+function fillFilters() {
+  $('#fCat').innerHTML = '<option value="">Tüm kategoriler</option>' + categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  const usedDepts = departments.filter((d) => events.some((e) => e.department_id === d.id));
+  $('#fDept').innerHTML = '<option value="">Tüm müdürlükler</option>' + usedDepts.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+}
+function fillOffices() {
+  const dep = +$('#fDept').value;
+  const list = offices.filter((o) => o.department_id === dep && events.some((e) => e.office_id === o.id));
+  $('#fOffice').innerHTML = '<option value="">Tüm bürolar</option>' + list.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
+  $('#fOffice').disabled = !dep || !list.length;
+}
+$('#fDept').addEventListener('change', () => { fillOffices(); render(); });
+['#fCat', '#fOffice'].forEach((s) => $(s).addEventListener('change', render));
+$('#fQ').addEventListener('input', render);
+$('#fClear').addEventListener('click', () => { $('#fQ').value = ''; $('#fCat').value = ''; $('#fDept').value = ''; fillOffices(); render(); });
+$('#catCards').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-cat]'); if (!c) return;
+  $('#fCat').value = c.dataset.cat; render();
+});
+
+/* ---------- Etkinlik kartı ---------- */
 function card(w) {
-  const left = w.capacity - w.taken;
-  const full = left <= 0;
+  const left = w.capacity - w.taken, full = left <= 0;
   const pct = Math.min(100, Math.round((w.taken / w.capacity) * 100));
+  const c = catOf(w.category_id) || { color: '#0092a8' };
   const my = mine.get(w.id);
-  const img = w.image_url
-    ? `<div class="wimg" style="background:#eee url('${encodeURI(w.image_url).replace(/'/g, '%27')}') center/cover">`
-    : `<div class="wimg" style="background:linear-gradient(135deg,${GRADS[w.category] || GRADS.egitim})"><svg class="i" viewBox="0 0 24 24">${ICONS[w.category] || ICONS.egitim}</svg>`;
+  const bg = w.image_url ? `background-image:${cssUrl(w.image_url)}` : c.image_url ? `background-image:${cssUrl(c.image_url)}` : `background:${shade(c.color)}`;
   const btn = my
     ? `<button class="btn mine" disabled>✓ ${esc(STATUS[my])}</button>`
     : `<button class="btn" data-reg="${w.id}">${full ? 'Yedek Listeye Yazıl' : 'Kayıt Ol'}</button>`;
   return `<article class="wcard">
-    ${img}<span class="badge ${full ? 'full' : ''}">${full ? 'Kontenjan doldu' : 'Ücretsiz'}</span></div>
+    <div class="wimg" style="${bg};background-size:cover;background-position:center">${!w.image_url && !c.image_url ? STAR : ''}
+      <span class="badge ${full ? 'full' : ''}">${full ? 'Kontenjan doldu' : 'Ücretsiz'}</span></div>
+    <div class="dept">${esc(w.department_name)}${w.office_name ? ' · ' + esc(w.office_name) : ''}</div>
     <h3>${esc(w.title)}</h3>
-    <div class="meta"><svg class="i" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>${esc(w.place)}</div>
-    <div class="meta"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>${esc(w.schedule)}</div>
+    <div class="meta">${PIN}${esc(w.place)}</div>
+    <div class="meta">${CAL}${esc(w.schedule)}</div>
     ${w.description ? `<p class="muted" style="margin-top:6px;font-size:12px">${esc(w.description)}</p>` : ''}
     <div class="seats"><b style="width:${pct}%"></b></div>
     <div class="seat-txt">${full ? 'Yedek listeye kaydolabilirsiniz' : left + ' kişilik yer kaldı'}</div>
@@ -41,35 +100,50 @@ function card(w) {
 }
 
 function render() {
-  const ws = workshops.filter((w) => w.kind === 'atolye' && (filter === 'all' || w.category === filter));
-  const tr = workshops.filter((w) => w.kind === 'egitim');
-  $('#workshopGrid').innerHTML = ws.length ? ws.map(card).join('') : '<div class="empty" style="grid-column:1/-1">Bu kategoride şu an açık atölye yok.</div>';
-  $('#trainingGrid').innerHTML = tr.length ? tr.map(card).join('') : '<div class="empty" style="grid-column:1/-1">Şu an açık eğitim yok.</div>';
+  const q = $('#fQ').value.toLocaleLowerCase('tr').trim();
+  const cat = +$('#fCat').value, dep = +$('#fDept').value, off = +$('#fOffice').value;
+  const list = events.filter((e) =>
+    (!cat || e.category_id === cat) && (!dep || e.department_id === dep) && (!off || e.office_id === off) &&
+    (!q || `${e.title} ${e.place} ${e.description || ''} ${e.department_name} ${e.office_name || ''}`.toLocaleLowerCase('tr').includes(q)));
+  const html = categories.map((c) => {
+    const items = list.filter((e) => e.category_id === c.id);
+    if (!items.length) return '';
+    return `<div class="cat-section" id="kategori-${c.id}">
+      <h3 class="cat-title"><i style="background:${esc(c.color)}"></i>${esc(c.name)} <small>${items.length} etkinlik</small></h3>
+      ${c.description ? `<p class="muted" style="margin:-8px 0 14px">${esc(c.description)}</p>` : ''}
+      <div class="grid">${items.map(card).join('')}</div></div>`;
+  }).join('');
+  $('#catSections').innerHTML = html || '<div class="empty" style="margin-top:20px">Aradığınız kriterlere uygun etkinlik bulunamadı.</div>';
 }
 
 async function load() {
-  const [{ data, error }, acc] = await Promise.all([sb.rpc('get_workshops'), initAccount()]);
+  const [ev, cats, deps, offs, bans, acc] = await Promise.all([
+    sb.rpc('get_workshops'),
+    sb.from('categories').select('*').eq('is_active', true).order('sort').order('name'),
+    sb.from('departments').select('*').order('sort').order('name'),
+    sb.from('offices').select('*').order('sort').order('name'),
+    sb.from('banners').select('*').eq('is_active', true).order('sort').order('id'),
+    initAccount(),
+  ]);
   account = acc;
-  if (error) {
-    $('#workshopGrid').innerHTML = `<div class="empty" style="grid-column:1/-1">Atölyeler yüklenemedi: ${esc(errMsg(error))}</div>`;
-    $('#trainingGrid').innerHTML = '';
-    return;
-  }
-  workshops = data || [];
+  const err = ev.error || cats.error;
+  if (err) { $('#catSections').innerHTML = `<div class="empty">Etkinlikler yüklenemedi: ${esc(errMsg(err))}</div>`; return false; }
+  events = ev.data || []; categories = cats.data || []; departments = deps.data || []; offices = offs.data || [];
   if (account.session) {
     const { data: regs } = await sb.from('registrations').select('workshop_id,status').neq('status', 'iptal');
     mine = new Map((regs || []).map((r) => [r.workshop_id, r.status]));
   }
-  render();
+  return bans.data || [];
 }
 
-function setFilter(f) {
-  filter = f;
-  document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.f === f));
+async function refresh() {         // kayıt sonrası sadece listeyi tazele
+  const [{ data }, { data: regs }] = await Promise.all([
+    sb.rpc('get_workshops'),
+    sb.from('registrations').select('workshop_id,status').neq('status', 'iptal'),
+  ]);
+  events = data || events; mine = new Map((regs || []).map((r) => [r.workshop_id, r.status]));
   render();
 }
-$('#chips').addEventListener('click', (e) => e.target.dataset.f && setFilter(e.target.dataset.f));
-document.querySelectorAll('.qcard').forEach((q) => q.addEventListener('click', () => setFilter(q.dataset.cat)));
 
 /* ---------- Kayıt akışı ---------- */
 const ov = $('#overlay');
@@ -93,10 +167,10 @@ document.addEventListener('keydown', (e) => e.key === 'Escape' && closeModal());
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-reg]');
   if (!b) return;
-  const w = workshops.find((x) => x.id === Number(b.dataset.reg));
+  const w = events.find((x) => x.id === Number(b.dataset.reg));
   if (!account.session) {
     sessionStorage.setItem('pendingWorkshop', String(w.id));
-    location.href = 'giris.html?next=' + encodeURIComponent('index.html#atolyeler');
+    location.href = 'giris.html?next=' + encodeURIComponent('index.html#etkinlikler');
     return;
   }
   const p = account.profile;
@@ -117,18 +191,19 @@ $('#confirmBtn').addEventListener('click', async () => {
   $('#okTitle').textContent = st === 'yedek' ? 'Yedek listeye alındınız' : 'Kaydınız alındı!';
   $('#okText').textContent = st === 'yedek'
     ? `“${current.title}” için yedek listedesiniz. Yer açılırsa otomatik olarak asıl listeye alınacaksınız.`
-    : `“${current.title}” kaydınız tamamlandı. İlk derse kimliğinizle birlikte gelmeyi unutmayın.`;
+    : `“${current.title}” kaydınız tamamlandı. İlk etkinliğe kimliğinizle birlikte gelmeyi unutmayın.`;
   $('#formView').style.display = 'none';
   $('#successView').style.display = '';
-  await load();
+  refresh();
 });
 
-await load();
-
-// Girişten dönen kullanıcı için bekleyen kaydı aç
-const pending = sessionStorage.getItem('pendingWorkshop');
-if (pending && account.session) {
-  sessionStorage.removeItem('pendingWorkshop');
-  const w = workshops.find((x) => x.id === Number(pending));
-  if (w && !mine.has(w.id)) document.querySelector(`[data-reg="${w.id}"]`)?.click();
+/* ---------- Başlat ---------- */
+const banners = await load();
+if (banners !== false) {
+  renderHero(banners); renderCatCards(); fillFilters(); fillOffices(); render();
+  const pending = sessionStorage.getItem('pendingWorkshop');
+  if (pending && account.session) {
+    sessionStorage.removeItem('pendingWorkshop');
+    if (!mine.has(+pending)) document.querySelector(`[data-reg="${+pending}"]`)?.click();
+  }
 }
