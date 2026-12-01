@@ -79,7 +79,7 @@ Yetkiyi kaldırmak için: `delete from public.admins where user_id = (select id 
 Depo → Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
 
 ## Güncelleme yayınlarken
-Tarayıcı önbelleği yüzünden eski dosyaların yüklenmemesi için HTML ve JS dosyalarındaki `?v=8` sürüm numarasını her yayında bir artırın (tüm dosyalarda aynı olmalı).
+Tarayıcı önbelleği yüzünden eski dosyaların yüklenmemesi için HTML ve JS dosyalarındaki `?v=9` sürüm numarasını her yayında bir artırın (tüm dosyalarda aynı olmalı).
 
 ## Yapılandırma
 `assets/config.js` içinde Supabase adresi ve **publishable** anahtar bulunur. Bu anahtarın tarayıcıda görünmesi normaldir.
