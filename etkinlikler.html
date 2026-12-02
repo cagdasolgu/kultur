@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kültür-Sanat Etkinlikleri | Nilüfer Belediyesi Kültür ve Sanat</title>
+<meta name="description" content="Nilüfer Belediyesi sinema, tiyatro, konser ve Pancar Deposu etkinlikleri; seans günleri ve bilet bağlantıları.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=16">
+</head>
+<body data-page="events">
+<div id="site-header"></div>
+
+<main class="page">
+  <h1 class="page-title">Kültür-Sanat Etkinlikleri</h1>
+  <p class="page-sub">Sinema, tiyatro, konser ve Pancar Deposu etkinlikleri. Biletler <b>bilet.nilufer.bel.tr</b> üzerinden alınır; program günde üç kez güncellenir.</p>
+  <div class="chips" id="chips" style="margin-top:20px"></div>
+  <div class="filters">
+    <input id="fQ" type="search" placeholder="Film, oyun, sanatçı ara…" aria-label="Ara">
+    <select id="fWhen" aria-label="Tarih">
+      <option value="">Tüm tarihler</option><option value="bugun">Bugün</option><option value="hafta">Bu hafta</option><option value="ay">Bu ay</option>
+    </select>
+    <select id="fVenue" aria-label="Mekan"></select>
+    <button class="linkbtn" id="fClear" type="button">Filtreleri temizle</button>
+  </div>
+  <div id="list"><div class="empty">Yükleniyor…</div></div>
+</main>
+
+<div id="site-footer"></div>
+<script type="module" src="assets/etkinlik.js?v=16"></script>
+</body>
+</html>
