@@ -7,7 +7,7 @@
     --line:#e6e8ea;
     --soft:#f3f4f6;
     --white:#fff;
-    --container:1040px;
+    --container:1180px;   /* üst bilgi (logo + menü), içerik ve alt bilgi aynı hizada */
     --radius:12px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -19,7 +19,7 @@
 
   /* ---------- HEADER ---------- */
   header{position:sticky;top:0;z-index:50;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.08)}
-  .header-in{max-width:1180px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+  .header-in{max-width:var(--container);margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:24px}
   .logos{display:flex;align-items:center;gap:16px}
   .logos img{height:80px;width:auto}
   .logos .sep{width:1px;height:56px;background:var(--primary)}
