@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=11';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=12';
 
 mountChrome();
 
@@ -74,6 +74,7 @@ async function loadAll() {
   renderAbsences(); fillRules();
   renderVenues();
   renderStats(); renderWs(); renderRegs(); renderCats(); renderDepts(); renderBanners(); renderSite(); fillSelects();
+  if ($('#tab-ext').style.display !== 'none') loadExt();   // kategoriler yüklendikten sonra tazele
 }
 
 function renderStats() {
@@ -953,17 +954,77 @@ $('#staffBody').addEventListener('click', async (e) => {
   toast('Yetki kaldırıldı.'); loadStaff();
 });
 
+/* ---------- DIŞ KAYNAKLAR (nilufersanatatolye.com) ---------- */
+let externals = [];
+async function loadExt() {
+  const [{ data, error }, { data: st }] = await Promise.all([
+    sb.from('external_events').select('*').order('removed_at', { nullsFirst: true }).order('title'),
+    sb.from('site_settings').select('value,updated_at').eq('key', 'sanatatolye_sync').maybeSingle(),
+  ]);
+  if (error) { $('#extBody').innerHTML = `<tr><td colspan="7" class="empty">${esc(errMsg(error))}</td></tr>`; return; }
+  externals = data || [];
+  let info = 'Henüz güncellenmedi';
+  try {
+    const r = st?.value ? JSON.parse(st.value) : null;
+    if (r) info = r.ok ? `Son güncelleme: ${fmtDateTime(r.at)} · ${r.total} atölye (${r.open} kayda açık)`
+                       : `Son deneme başarısız (${fmtDateTime(r.at)}): ${r.error}`;
+  } catch { /* bozuk kayıt */ }
+  $('#extSync').textContent = info;
+  $('#extCat').innerHTML = '<option value="">Tüm kategoriler</option>' + categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')
+    + '<option value="none">Kategorisiz</option>';
+  renderExt();
+}
+function renderExt() {
+  const q = $('#extSearch').value.toLocaleLowerCase('tr').trim(), cat = $('#extCat').value;
+  const list = externals.filter((x) => (!q || `${x.title} ${x.venue_names.join(' ')}`.toLocaleLowerCase('tr').includes(q)) &&
+    (!cat || (cat === 'none' ? !x.category_id : x.category_id === +cat)));
+  const tl = (n) => Number(n).toLocaleString('tr-TR') + '₺';
+  $('#extBody').innerHTML = list.map((x) => {
+    const fee = x.min_fee == null ? '' : x.min_fee === x.max_fee ? tl(x.min_fee) : `${tl(x.min_fee)}–${tl(x.max_fee)}`;
+    const state = x.removed_at ? '<span class="status iptal">Kaynakta kaldırıldı</span>'
+      : x.open_count ? `<span class="status kayitli">${x.open_count}/${x.groups.length} grup açık</span>` : '<span class="status yedek">Dolu</span>';
+    return `<tr>
+      <td>${x.image_url ? `<span class="thumb" style="background-image:${cssUrl(x.image_url)}"></span>` : ''}</td>
+      <td><b>${esc(x.title)}</b>${x.source_group ? `<div class="muted" style="font-size:11px">Kaynak grup: ${esc(x.source_group)}</div>` : ''}</td>
+      <td><select data-extcat="${x.id}"><option value="">— Kategorisiz —</option>${categories.map((c) => `<option value="${c.id}" ${c.id === x.category_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></td>
+      <td style="font-size:12px">${esc(x.venue_names.join(', ') || '—')}</td>
+      <td>${state}${fee ? `<div class="muted" style="font-size:11px">Aylık ${fee}</div>` : ''}</td>
+      <td><input type="checkbox" data-extvis="${x.id}" ${x.is_visible ? 'checked' : ''} aria-label="Sitede göster"></td>
+      <td><a class="btn sm ghost" href="${esc(x.url)}" target="_blank" rel="noopener">Kaynak ↗</a></td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="empty">Kayıt yok.</td></tr>';
+}
+$('#extSearch').addEventListener('input', renderExt);
+$('#extCat').addEventListener('change', renderExt);
+$('#extBody').addEventListener('change', async (e) => {
+  const t = e.target, id = +(t.dataset.extcat || t.dataset.extvis);
+  if (!id) return;
+  const patch = t.dataset.extcat !== undefined ? { category_id: t.value ? +t.value : null } : { is_visible: t.checked };
+  const { error } = await sb.from('external_events').update(patch).eq('id', id);
+  if (error) { toast(errMsg(error), 'err'); return loadExt(); }
+  Object.assign(externals.find((x) => x.id === id), patch);
+  toast('Kaydedildi.');
+});
+$('#extRun').addEventListener('click', async (e) => {
+  const b = e.currentTarget; b.disabled = true; b.textContent = 'Güncelleniyor…';
+  const { data, error } = await sb.functions.invoke('sanatatolye-sync', { body: {} });
+  b.disabled = false; b.textContent = 'Şimdi güncelle';
+  if (error || !data?.ok) toast('Güncellenemedi: ' + (data?.error || errMsg(error)), 'err');
+  else toast(`${data.total} atölye güncellendi${data.added ? `, ${data.added} yeni` : ''}${data.removed ? `, ${data.removed} kaldırıldı` : ''}.`);
+  loadExt();
+});
+
 /* ---------- MODALLAR VE SEKMELER ---------- */
 [wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
 document.addEventListener('keydown', (e) => e.key === 'Escape' && [wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.classList.remove('open')));
 
-const TABS = ['ws', 'regs', 'absences', 'rules', 'cats', 'depts', 'venues', 'staff', 'banners', 'site'];
+const TABS = ['ws', 'regs', 'absences', 'rules', 'cats', 'ext', 'depts', 'venues', 'staff', 'banners', 'site'];
 function switchTab(t) {
   document.querySelectorAll('#adminTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   $('#adminH').textContent = $(`#adminTabs [data-t="${t}"]`).textContent.trim();
   TABS.forEach((x) => ($('#tab-' + x).style.display = x === t ? '' : 'none'));
   history.replaceState(null, '', '#' + t);
   if (t === 'staff') loadStaff();
+  if (t === 'ext') loadExt();
 }
 $('#adminTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) switchTab(b.dataset.t); });
 

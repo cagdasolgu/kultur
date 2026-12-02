@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nilüfer Belediyesi | Etkinlikler ve Kayıt</title>
-<meta name="description" content="Nilüfer Belediyesi ücretsiz atölye ve eğitimlerine çevrimiçi kayıt.">
+<meta name="description" content="Nilüfer Belediyesi atölye ve eğitimlerine çevrimiçi kayıt; Nilüfer Sanat Atölyeleri kursları tek yerde.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=11">
+<link rel="stylesheet" href="assets/style.css?v=12">
 </head>
 <body>
 <div id="site-header"></div>
@@ -18,7 +18,7 @@
     <div class="hero-box" id="hero">
       <div class="hero-fallback">
         <h1>Kış Dönemi Etkinlikleri<span>Kayıtlar Başladı!</span></h1>
-        <p>Tüm atölye ve eğitimlerimiz ücretsizdir.</p>
+        <p>Belediyemizin ücretsiz atölyeleri ve Nilüfer Sanat Atölyeleri kursları tek yerde.</p>
       </div>
     </div>
     <div class="dots" id="heroDots"></div>
@@ -41,7 +41,7 @@
 
   <section class="block" id="etkinlikler">
     <div class="shead">
-      <div><h2>Etkinlikler</h2><p>Müdürlüklerimizin düzenlediği ücretsiz atölye ve eğitimler</p></div>
+      <div><h2>Etkinlikler</h2><p>Müdürlüklerimizin ücretsiz atölye ve eğitimleri ile Nilüfer Sanat Atölyeleri kursları</p></div>
     </div>
     <div class="filters">
       <input id="fQ" type="search" placeholder="Etkinlik ara…" aria-label="Etkinlik ara">
@@ -49,13 +49,14 @@
       <select id="fDept" aria-label="Müdürlük"><option value="">Tüm müdürlükler</option></select>
       <select id="fOffice" aria-label="Büro" disabled><option value="">Tüm bürolar</option></select>
       <select id="fVenue" aria-label="Tesis"><option value="">Tüm tesisler</option></select>
+      <select id="fSrc" aria-label="Kaynak" style="display:none"><option value="">Tüm etkinlikler</option><option value="nb">Belediye – ücretsiz, bu sitede kayıt</option><option value="ext">Nilüfer Sanat Atölyeleri – ücretli</option></select>
       <button class="linkbtn" id="fClear" type="button">Filtreleri temizle</button>
     </div>
     <div id="catSections"><div class="empty">Etkinlikler yükleniyor…</div></div>
   </section>
 
   <section class="block" id="nasil">
-    <div class="shead"><div><h2>Nasıl Kayıt Olurum?</h2><p>4 adımda ücretsiz kaydınızı tamamlayın</p></div></div>
+    <div class="shead"><div><h2>Nasıl Kayıt Olurum?</h2><p>4 adımda kaydınızı tamamlayın</p></div></div>
     <div class="steps">
       <div class="step"><div class="n">1</div><h3>Üye olun</h3><p>18 yaş ve üzeri kişiler ücretsiz hesap açar; çocuklar ebeveynin hesabına eklenir.</p></div>
       <div class="step"><div class="n">2</div><h3>Etkinliği seçin</h3><p>Kategori, müdürlük veya büroya göre filtreleyin.</p></div>
@@ -66,7 +67,8 @@
 
   <section class="block faq" id="sss">
     <div class="shead"><div><h2>Sıkça Sorulan Sorular</h2><p>Kayıt süreciyle ilgili merak edilenler</p></div></div>
-    <details><summary>Etkinlikler gerçekten ücretsiz mi?</summary><p>Evet. Nilüfer Belediyesi tarafından düzenlenen tüm atölye ve eğitimler ücretsizdir. Bazı atölyelerde kişisel malzeme getirmeniz istenebilir.</p></details>
+    <details><summary>Etkinlikler ücretsiz mi?</summary><p>Bu sitede kaydı alınan, müdürlüklerimizin düzenlediği atölye ve eğitimler ücretsizdir; bazılarında kişisel malzeme getirmeniz istenebilir. <b>“Nilüfer Sanat Atölyeleri”</b> etiketli kurslar ise aylık ücretlidir; ücret kartta yazar.</p></details>
+    <details><summary>“Nilüfer Sanat Atölyeleri” kurslarına nasıl kaydolurum?</summary><p>Bu kurslar nilufersanatatolye.com üzerinden yürütülür. Karttaki “Detay ve Kayıt” bağlantısı sizi kursun kendi sayfasına götürür; üyelik, kayıt ve ödeme orada yapılır. Bu sitedeki hesabınız o sitede geçerli değildir. Bilgiler günde iki kez otomatik güncellenir; güncel kontenjan için kaynak sayfaya bakın.</p></details>
     <details><summary>Çocuğumu nasıl kaydederim?</summary><p>Üyelik yalnızca 18 yaş ve üzeri içindir. Hesabım → <b>Çocuklarım</b> bölümünden çocuğunuzu ekleyin; ardından etkinlikte “Kayıt Ol”a basıp katılımcı olarak çocuğunuzu seçin.</p></details>
     <details><summary>Neden bazı etkinliklere kayıt olamıyorum?</summary><p>Etkinliklerin yaş, cinsiyet veya eğitim durumu şartları olabilir. Şartlar etkinlik kartında yazar; yaş, etkinliğin başlangıç tarihine göre hesaplanır. Kayıt ekranında, şartları karşılamayan katılımcının neden seçilemediği gösterilir.</p></details>
     <details><summary>Neden üye olmam gerekiyor?</summary><p>Üyelik sayesinde bilgilerinizi her seferinde yeniden girmezsiniz, kayıtlarınızı tek yerden görür ve iptal edebilirsiniz.</p></details>
@@ -113,6 +115,6 @@
   </div>
 </div>
 
-<script type="module" src="assets/app.js?v=11"></script>
+<script type="module" src="assets/app.js?v=12"></script>
 </body>
 </html>
