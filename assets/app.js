@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=33';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=34';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -91,6 +91,19 @@ function renderHero(banners) {
   };
   const start = () => { clearInterval(timer); timer = setInterval(() => go(idx + 1), HERO_MS); };
   dots.addEventListener('click', (e) => { if (e.target.dataset.i) { go(+e.target.dataset.i); start(); } });
+  // Elle kaydırma: kenar okları, dokunmatik kaydırma, klavye
+  hero.insertAdjacentHTML('beforeend', `<button type="button" class="hero-arrow prev" data-step="-1" aria-label="Önceki"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button type="button" class="hero-arrow next" data-step="1" aria-label="Sonraki"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>`);
+  hero.addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (!b) return; e.preventDefault(); go(idx + +b.dataset.step); start(); });
+  let x0 = null, y0 = null;
+  hero.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; clearInterval(timer); }, { passive: true });
+  hero.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(idx + (dx < 0 ? 1 : -1));
+    start();
+  });
+  hero.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { go(idx + (e.key === 'ArrowRight' ? 1 : -1)); } });
   hero.addEventListener('mouseenter', () => clearInterval(timer));
   hero.addEventListener('mouseleave', start);
   hero.addEventListener('focusin', () => clearInterval(timer));
