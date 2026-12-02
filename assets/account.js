@@ -1,5 +1,5 @@
 import { sb, $, esc, errMsg, toast, mountChrome, initAccount, NEIGHBORHOODS, normPhone, validPhone, STATUS, fmtDate,
-  GENDERS, EDUCATION, options, ageOn, profileComplete, fmtTicket, qrDataUrl } from './lib.js?v=32';
+  GENDERS, EDUCATION, options, ageOn, profileComplete, fmtTicket, qrDataUrl } from './lib.js?v=33';
 
 mountChrome('hesap');
 const { session, profile } = await initAccount();
@@ -247,4 +247,19 @@ const HS_STATUS = { alindi: ['Başvuru alındı', 'yedek'], inceleniyor: ['İnce
       <div class="muted" style="font-size:12px">${esc(a.app_no)} · ${esc(a.room_name)} — ${esc(a.venue_name)} · ${new Date(a.starts_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', ...tz })}</div>
       ${a.status === 'ek_bilgi' ? '<div style="font-size:12px;color:#c2410c">Ek bilgi istendi — yanıtlamak için “ayrıntılar”a gidin.</div>' : ''}</div></div>`;
   }).join('') : '<span class="muted">Henüz salon tahsis başvurunuz yok.</span>';
+})();
+
+/* ---------- SANATÇI BAŞVURULARI ---------- */
+const SA_STATUS = { alindi: ['Başvuru alındı', 'yedek'], inceleniyor: ['İnceleniyor', 'yedek'], ek_bilgi: ['Ek bilgi istendi', 'warn'],
+  havuzda: ['Sanatçı havuzunda', 'kayitli'], secildi: ['Etkinlik için seçildi', 'kayitli'], reddedildi: ['Olumsuz', 'iptal'], geri_cekildi: ['Geri çekildi', 'iptal'] };
+(async () => {
+  const box = $('#saList'); if (!box) return;
+  const { data } = await sb.rpc('my_artist_applications');
+  if (!(data || []).length) { $('#sanatciBox').style.display = 'none'; return; }
+  box.innerHTML = data.slice(0, 10).map((a) => {
+    const [label, cls] = SA_STATUS[a.status] || [a.status, ''];
+    return `<div class="mine-row"><div><b>${esc(a.artist_name)}</b> <span class="status ${cls}">${label}</span>
+      <div class="muted" style="font-size:12px">${esc(a.app_no)} · ${esc(a.discipline === 'Diğer' && a.discipline_other ? a.discipline_other : a.discipline)}${a.status === 'secildi' && a.selected_for ? ' · ' + esc(a.selected_for) : ''}</div>
+      ${a.status === 'ek_bilgi' ? '<div style="font-size:12px;color:#c2410c">Ek bilgi istendi — yanıtlamak için “ayrıntılar”a gidin.</div>' : ''}</div></div>`;
+  }).join('');
 })();

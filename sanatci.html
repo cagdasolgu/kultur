@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sanatçı Başvurusu | Nilüfer Belediyesi Kültür ve Sanat</title>
+<meta name="description" content="Nilüfer Belediyesi Kültür ve Sosyal İşler Müdürlüğü ile çalışmak isteyen sanatçı, grup ve topluluklar için çevrimiçi başvuru ve başvuru takibi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=33">
+</head>
+<body data-page="sanatci">
+<div id="site-header"></div>
+
+<main class="page">
+  <section class="sa-hero">
+    <div>
+      <span class="sa-kicker">Kültür ve Sosyal İşler Müdürlüğü</span>
+      <h1 class="page-title">Sanatçı Başvurusu</h1>
+      <p class="page-sub" id="saInfo"></p>
+    </div>
+    <ol class="sa-steps">
+      <li><b>1</b><span>Kendinizi ve önerdiğiniz etkinliği tanıtın</span></li>
+      <li><b>2</b><span>Başvurunuz müdürlük tarafından incelenir</span></li>
+      <li><b>3</b><span>Uygun bulunursa sanatçı havuzuna alınırsınız</span></li>
+      <li><b>4</b><span>Bayram, festival ve belediye etkinlikleri için seçilirsiniz</span></li>
+    </ol>
+  </section>
+  <div class="info warn" id="saClosed" style="display:none">Sanatçı başvuruları şu an kapalıdır.</div>
+
+  <div class="mine-wrap" id="mineWrap" style="display:none">
+    <h2 class="hs-h2">Başvurularım</h2>
+    <div id="mineApps"></div>
+  </div>
+
+  <section class="panel sa-form" id="formBox"><span class="muted">Yükleniyor…</span></section>
+</main>
+
+<div id="site-footer"></div>
+<script type="module" src="assets/sanatci.js?v=33"></script>
+</body>
+</html>

@@ -1,5 +1,6 @@
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=32';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=32';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=33';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=33';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=33';
 
 mountChrome();
 
@@ -79,6 +80,7 @@ async function loadAll() {
   loadStudioBookings();          // stüdyo: onay bekleyen sayısı
   loadHallApps();                // salon tahsisi: yeni başvuru sayısı
   trackBadge();                  // takip çizelgesi: eksik bilgili yaklaşan kayıtlar
+  artistBadge();                 // sanatçı başvuruları: yeni başvurular
 }
 
 function renderStats() {
@@ -1429,7 +1431,7 @@ $('#hsTabs').addEventListener('click', (e) => {
 [wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
 document.addEventListener('keydown', (e) => e.key === 'Escape' && [wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.classList.remove('open')));
 
-const TABS = ['ws', 'regs', 'absences', 'rules', 'cats', 'studio', 'hall', 'track', 'ext', 'depts', 'venues', 'staff', 'banners', 'site'];
+const TABS = ['ws', 'regs', 'absences', 'rules', 'cats', 'studio', 'hall', 'track', 'artist', 'ext', 'depts', 'venues', 'staff', 'banners', 'site'];
 function switchTab(t) {
   document.querySelectorAll('#adminTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   $('#adminH').textContent = $(`#adminTabs [data-t="${t}"]`).textContent.trim();
@@ -1442,6 +1444,7 @@ function switchTab(t) {
   if (t === 'studio') loadStudio();
   if (t === 'hall') loadHall();
   if (t === 'track') openTrack();
+  if (t === 'artist') openArtists();
 }
 $('#adminTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) switchTab(b.dataset.t); });
 /* Yan menüyü daralt (tercih hatırlanır; takip çizelgesinde varsayılan dar) */
