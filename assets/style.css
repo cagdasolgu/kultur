@@ -515,3 +515,10 @@ nav.main .dd-top.active{text-decoration:underline;text-underline-offset:6px}
 
 /* Bilet afişleri: diğer kartlarla aynı boyut; görsel alanı tamamen doldurur (gerekirse üstü/altı kesilir) */
 .wimg.poster{background:var(--img) center/cover no-repeat}
+
+/* Tüm etkinlik / kurs / atölye / koro kartlarında görsel alanı 1080×1440 oranında (3:4, dikey); görsel alanı doldurur */
+.wcard .wimg{height:auto;aspect-ratio:3/4}
+.wcard .wimg>.i{width:40px;height:40px}
+.koro{grid-template-columns:240px 1fr}
+.koro-img{min-height:0;aspect-ratio:3/4;align-self:start}
+@media (max-width:560px){.koro{grid-template-columns:1fr}.koro-img{min-height:0;aspect-ratio:3/4}}
