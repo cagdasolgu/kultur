@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=15';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=16';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -156,7 +156,8 @@ export function mountChrome(active = '') {
       </div>
       <div class="navrow">
         <nav class="main" id="mainNav">
-          <a href="index.html#etkinlikler" ${active === 'etkinlik' ? 'class="active"' : ''}>Etkinlikler</a>
+          <div class="dd"><a href="etkinlikler.html" class="dd-top ${active === 'etkinlik' ? 'active' : ''}" aria-haspopup="true">Etkinlikler <span class="caret">⌄</span></a>
+            <div class="dd-menu" id="ddEv"><a href="etkinlikler.html">Tümü</a><a href="index.html#etkinlikler">Bu hafta</a></div></div>
           <div class="dd"><a href="ucretsiz.html" class="dd-top ${active === 'ucretsiz' ? 'active' : ''}" aria-haspopup="true">Ücretsiz Atölye ve Kurslar <span class="caret">⌄</span></a>
             <div class="dd-menu" id="ddFree"><a href="ucretsiz.html">Tümü</a></div></div>
           <div class="dd"><a href="atolyeler.html" class="dd-top ${active === 'ucretli' ? 'active' : ''}" aria-haspopup="true">Ücretli Atölye ve Kurslar <span class="caret">⌄</span></a>
@@ -200,6 +201,8 @@ async function fillCategoryMenus() {
   if (!data) return;
   const link = (href, name) => `<a href="${href}">${esc(name)}</a>`;
   const free = data.filter((c) => (c.kind || 'kisa') === 'kisa'), paid = data.filter((c) => c.kind === 'uzun' || c.kind === 'koro');
+  const ev = data.filter((c) => c.kind === 'etkinlik');
+  if ($('#ddEv')) $('#ddEv').innerHTML = link('etkinlikler.html', 'Tümü') + link('index.html#etkinlikler', 'Bu hafta') + ev.map((c) => link(`etkinlikler.html?c=${c.id}`, c.name)).join('');
   if ($('#ddFree')) $('#ddFree').innerHTML = link('ucretsiz.html', 'Tümü') + free.map((c) => link(`ucretsiz.html?k=${c.id}`, c.name)).join('');
   if ($('#ddPaid')) $('#ddPaid').innerHTML = link('atolyeler.html', 'Tümü') + paid.map((c) => link(`atolyeler.html?b=${c.id}`, c.name)).join('');
 }
@@ -233,3 +236,44 @@ export async function initAccount() {
 
 export const fmtDate = (d) => d ? new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' }) : '';
 export const fmtDateTime = (d) => d ? new Date(d).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+
+/* ---------- Biletli kültür-sanat etkinlikleri (bilet.nilufer.bel.tr) ---------- */
+export const dayKey = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+export const fmtTime = (d) => new Date(d).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
+export const fmtDay = (d) => new Date(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'Europe/Istanbul' });
+const fmtShortDay = (d) => new Date(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', weekday: 'short', timeZone: 'Europe/Istanbul' });
+const TICKET = '<svg class="i" viewBox="0 0 24 24"><path d="M3 9a3 3 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a3 3 0 0 0 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg>';
+const PIN_I = '<svg class="i" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+const CAL_I = '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+
+/**
+ * Biletli etkinlik kartı. `day` verilirse yalnızca o günün seans saatleri öne çıkar.
+ * x: external_events satırı (sessions, details, next_at), cat: kategori ({name,color})
+ */
+export function eventCard(x, cat, day = null) {
+  const d = x.details || {};
+  const sess = x.sessions || [];
+  const today = day ? sess.filter((s) => dayKey(s.at) === day) : [];
+  const venues = [...new Set((today.length ? today : sess).map((s) => s.venue).filter(Boolean))];
+  const info = [d.format, d.yas && (/^\+?\d/.test(d.yas) ? `${d.yas} yaş` : d.yas), d.sure].filter(Boolean).join(' · ');
+  const others = day ? [...new Set(sess.filter((s) => dayKey(s.at) !== day).map((s) => dayKey(s.at)))] : [];
+  const when = today.length
+    ? `<div class="times">${today.map((s) => `<span>${fmtTime(s.at)}</span>`).join('')}</div>`
+    : sess.length
+      ? `<div class="meta">${CAL_I}<span>${[...new Set(sess.map((s) => dayKey(s.at)))].slice(0, 4).map((k) => fmtShortDay(k + 'T12:00:00+03:00')).join(', ')}${new Set(sess.map((s) => dayKey(s.at))).size > 4 ? '…' : ''}</span></div>
+         <div class="times">${sess.filter((s) => dayKey(s.at) === dayKey(sess[0].at)).map((s) => `<span>${fmtTime(s.at)}</span>`).join('')}</div>`
+      : x.next_at ? `<div class="meta">${CAL_I}<span>${fmtDay(x.next_at)}</span></div>` : `<div class="meta">${CAL_I}<span>Seans tarihleri yakında</span></div>`;
+  return `<article class="wcard ev">
+    <div class="wimg" style="${x.image_url ? `background-image:${cssUrl(x.image_url)}` : `background:${esc(cat?.color || '#0092a8')}`};background-size:cover;background-position:center top">
+      <span class="badge" style="color:${esc(cat?.color || 'var(--primary)')}">${esc(cat?.name || 'Etkinlik')}</span></div>
+    <div class="dept">Kültür-Sanat Etkinliği</div>
+    <h3>${esc(x.title)}</h3>
+    ${info ? `<div class="ev-info">${esc(info)}</div>` : ''}
+    ${venues.length ? `<div class="meta">${PIN_I}<span>${esc(venues.join(', '))}</span></div>` : ''}
+    ${when}
+    ${others.length ? `<div class="seat-txt" style="margin-top:4px">Diğer günler: ${others.slice(0, 3).map((k) => fmtShortDay(k + 'T12:00:00+03:00')).join(', ')}${others.length > 3 ? '…' : ''}</div>` : ''}
+    <a class="btn" href="${esc(safeHref(x.url))}" target="_blank" rel="noopener">${TICKET} ${sess.length ? 'Bilet Al' : 'Ayrıntılar'} ↗</a>
+  </article>`;
+}
+/** Bir etkinlik "yaklaşan" mı? (gelecekte seansı ya da duyurulmuş tarihi var) */
+export const isUpcoming = (x) => !!x.next_at && Date.parse(x.next_at) >= Date.now() - 3 * 3600e3;

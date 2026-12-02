@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn } from './lib.js?v=15';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=16';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -24,7 +24,6 @@ const shade = (hex) => {           // kategori rengine göre degrade
   return `linear-gradient(135deg,${hex},rgb(${d(n >> 16)},${d((n >> 8) & 255)},${d(n & 255)}))`;
 };
 const catOf = (id) => categories.find((c) => c.id === id);
-const EXT_SOURCE = 'Nilüfer Sanat Atölyeleri';
 const nameKey = (s) => (s || '').toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[^a-z0-9çğıöşü ]/g, ' ').split(/\s+/).filter((t) => t.length > 1).sort().join(' ');
 const venueIdsOf = (x) => x.venue_names.map((n) => venues.find((v) => nameKey(v.name) === nameKey(n))?.id).filter(Boolean);
@@ -56,6 +55,18 @@ function renderHero(banners) {
 
 /* ---------- Vitrinler (Ücretsiz Kurslar / Sanat Atölyeleri / Korolar) ---------- */
 const freeCats = () => categories.filter((c) => (c.kind || 'kisa') === 'kisa');
+const evCats = () => categories.filter((c) => c.kind === 'etkinlik');
+const shows = () => extOf('etkinlik').filter(isUpcoming);          // biletli kültür-sanat etkinlikleri (yaklaşan)
+// Bu hafta seansı olan biletli etkinlikler: [{x, day}]
+function weekShows() {
+  const now = Date.now(), out = [];
+  for (const x of shows()) {
+    const ss = (x.sessions || []).filter((s) => { const t = Date.parse(s.at); return t >= now - 3 * 3600e3 && t - now <= SOON_DAYS * DAY; });
+    for (const d of new Set(ss.map((s) => dKey(s.at)))) out.push({ x, day: d, at: ss.find((s) => dKey(s.at) === d).at });
+    if (!(x.sessions || []).length && x.next_at && Date.parse(x.next_at) - now <= SOON_DAYS * DAY) out.push({ x, day: dKey(x.next_at), at: x.next_at });
+  }
+  return out;
+}
 const extOf = (kind) => externals.filter((x) => categories.find((c) => c.id === x.category_id)?.kind === kind);
 function renderPrograms() {
   if (!$('#programs')) return;
@@ -68,7 +79,12 @@ function renderPrograms() {
       <span class="ptag">${tag}</span><div class="pbody"><h3>${title}</h3><p>${text}</p><div class="pcount">${count} ${ARROW}</div></div></a>
     ${subs.length ? `<div class="subs">${subs.join('')}</div>` : ''}</div>`;
   const sub = (href, name, n) => `<a class="chip" href="${href}">${esc(name)} <span class="qcount">(${n})</span></a>`;
+  const ev = shows(), evc = evCats().filter((c) => ev.some((x) => x.category_id === c.id));
+  $('#programs').classList.toggle('three', ev.length > 0);
   $('#programs').innerHTML =
+    (ev.length ? col('etkinlikler.html', 'Biletli', 'Kültür-Sanat Etkinlikleri', 'Sinema, tiyatro, konser ve Pancar Deposu; bilet bilet.nilufer.bel.tr üzerinden.',
+      `${ev.length} yaklaşan etkinlik`, imgOf(ev), '#1d4ed8',
+      evc.map((c) => sub(`etkinlikler.html?c=${c.id}`, c.name, ev.filter((x) => x.category_id === c.id).length))) : '') +
     col('ucretsiz.html', 'Ücretsiz', 'Ücretsiz Atölye ve Kurslar', 'Kısa dönem atölye ve kurslar; kaydınızı bu sitede yaparsınız.',
       `${events.filter((e) => e.next_session).length} etkinlik kayda açık`, events.find((e) => e.image_url)?.image_url, '#0092a8',
       free.map((c) => sub(`ucretsiz.html?k=${c.id}`, c.name, events.filter((e) => e.category_id === c.id).length))) +
@@ -99,7 +115,8 @@ function renderFacilities() {
 /* ---------- Filtreler ---------- */
 function fillFilters() {
   const pool = PAGE === 'home' ? events.filter((e) => bucketOf(e) === 'hafta') : events;
-  const used = freeCats().filter((c) => pool.some((e) => e.category_id === c.id));
+  const wk = PAGE === 'home' ? weekShows() : [];
+  const used = [...freeCats().filter((c) => pool.some((e) => e.category_id === c.id)), ...evCats().filter((c) => wk.some((w) => w.x.category_id === c.id))];
   $('#fCat').innerHTML = '<option value="">Tüm kategoriler</option>' + used.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   $('#catChips').innerHTML = used.length > 1 ? [{ id: '', name: 'Tümü' }, ...used].map((c) =>
     `<button class="chip ${String(c.id) === $('#fCat').value ? 'on' : ''}" data-cat="${c.id}">${esc(c.name)}</button>`).join('') : '';
@@ -107,7 +124,7 @@ function fillFilters() {
   multiDept = usedDepts.length > 1;
   $('#fDept').style.display = multiDept ? '' : 'none';
   $('#fDept').innerHTML = '<option value="">Tüm müdürlükler</option>' + usedDepts.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
-  const usedVenues = venues.filter((v) => events.some((e) => e.venue_id === v.id));
+  const usedVenues = venues.filter((v) => events.some((e) => e.venue_id === v.id) || wk.some((w) => w.x._venues.includes(v.id)));
   $('#fVenue').innerHTML = '<option value="">Tüm tesisler</option>' + usedVenues.map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('');
   $('#fVenue').style.display = usedVenues.length ? '' : 'none';
 }
@@ -188,19 +205,22 @@ function render() {
   let html;
   if (PAGE === 'home') {
     // Bu haftanın etkinlikleri, güne göre
-    const week = list.filter((e) => bucketOf(e) === 'hafta');
-    const dayKey = (iso) => new Date(iso).toLocaleDateString('sv-SE');
-    const today = dayKey(new Date()), tomorrow = dayKey(new Date(Date.now() + DAY));
-    const days = [...new Set(week.map((e) => dayKey(e.next_session)))];
+    // Bu haftanın programı, güne göre: ücretsiz kurslar + biletli etkinlikler
+    const week = list.filter((e) => bucketOf(e) === 'hafta').map((e) => ({ day: dKey(e.next_session), at: e.next_session, html: () => card(e) }));
+    const wk = dep || off ? [] : weekShows().filter(({ x }) => (!cat || x.category_id === cat) && (!ven || x._venues.includes(ven)) &&
+      (!q || x._search.includes(q))).map(({ x, day, at }) => ({ day, at, html: () => eventCard(x, catOf(x.category_id), day) }));
+    const all = [...week, ...wk].sort((a, b) => a.at.localeCompare(b.at));
+    const today = dKey(new Date()), tomorrow = dKey(new Date(Date.now() + DAY));
+    const days = [...new Set(all.map((e) => e.day))].sort();
     html = days.map((d) => {
-      const items = week.filter((e) => dayKey(e.next_session) === d);
-      const date = new Date(items[0].next_session).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+      const items = all.filter((e) => e.day === d);
+      const date = fDay(d + 'T12:00:00+03:00');
       const label = d === today ? `Bugün <small>${date}</small>` : d === tomorrow ? `Yarın <small>${date}</small>` : date;
       return `<div class="cat-section"><h3 class="cat-title"><i style="background:var(--primary)"></i>${label} <small>${items.length} etkinlik</small></h3>
-        <div class="grid">${items.map(card).join('')}</div></div>`;
+        <div class="grid">${items.map((e) => e.html()).join('')}</div></div>`;
     }).join('');
     if (!html) html = `<div class="empty" style="margin-top:20px">Bu hafta ${cat || q || dep || off || ven ? 'bu kriterlere uygun ' : ''}etkinlik bulunmuyor.
-      <a href="ucretsiz.html" style="color:var(--primary);font-weight:600">Tüm ücretsiz atölye ve kurslara göz atın →</a></div>`;
+      <a href="etkinlikler.html" style="color:var(--primary);font-weight:600">Tüm etkinlikler →</a> · <a href="ucretsiz.html" style="color:var(--primary);font-weight:600">Ücretsiz atölye ve kurslar →</a></div>`;
   } else {
     html = freeCats().map((c) => {
       const items = list.filter((e) => e.category_id === c.id).sort((a, b) => ORDER[bucketOf(a)] - ORDER[bucketOf(b)] || byDate(a, b));
@@ -225,13 +245,13 @@ async function load() {
     sb.from('rules').select('*').maybeSingle(),
     sb.from('venues').select('id,name,address,sort').eq('is_active', true).order('sort').order('name'),
     sb.from('venue_images').select('venue_id,image_url,sort').order('sort').order('id'),
-    sb.from('external_events').select('id,title,url,image_url,summary,category_id,department_id,groups,venue_names,min_fee,max_fee,open_count')
+    sb.from('external_events').select('id,title,url,image_url,summary,category_id,department_id,groups,venue_names,min_fee,max_fee,open_count,sessions,next_at,details')
       .is('removed_at', null).eq('is_visible', true).order('title'),
   ]);
   venues = vens.data || []; venueImages = vimgs.data || [];
   externals = (exts.data || []).map((x) => ({ ...x,      // tablo yoksa ya da hata varsa sessizce atlanır
     _venues: venueIdsOf(x),
-    _search: `${x.title} ${x.summary || ''} ${x.venue_names.join(' ')} ${x.groups.map((g) => g.teacher).join(' ')} ${EXT_SOURCE}`.toLocaleLowerCase('tr'),
+    _search: `${x.title} ${x.summary || ''} ${x.venue_names.join(' ')} ${x.groups.map((g) => g.teacher).join(' ')} ${Object.values(x.details || {}).join(' ')}`.toLocaleLowerCase('tr'),
   }));
   externals.sort((a, b) => (b.open_count > 0) - (a.open_count > 0) || a.title.localeCompare(b.title, 'tr'));
   if (rl.data) rules = rl.data;

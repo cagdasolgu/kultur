@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=15">
+<link rel="stylesheet" href="assets/style.css?v=16">
 </head>
 <body>
 <div id="site-header"></div>
@@ -78,7 +78,7 @@
     <!-- KATEGORİLER -->
     <section id="tab-cats" style="display:none">
       <div class="toolbar" style="justify-content:space-between">
-        <p class="muted">Kategoriler iki üst kategorinin alt kategorileridir: <b>Ücretsiz Atölye ve Kurslar</b> (programlar, kayıt bu sitede) ve <b>Ücretli Atölye ve Kurslar</b> (Dış Kaynaklar; korolar dahil). “Sıra” değerine göre listelenir.</p>
+        <p class="muted">Kategoriler üst kategorilerin alt kategorileridir: <b>Ücretsiz Atölye ve Kurslar</b> (programlar, kayıt bu sitede), <b>Ücretli Atölye ve Kurslar</b> (korolar dahil) ve <b>Kültür-Sanat Etkinlikleri</b> (biletli) — son ikisi Dış Kaynaklar'dan gelir. “Sıra” değerine göre listelenir.</p>
         <button class="btn lg" id="newCat">+ Yeni Kategori</button>
       </div>
       <div class="table-wrap"><table>
@@ -89,15 +89,16 @@
 
     <!-- DIŞ KAYNAKLAR -->
     <section id="tab-ext" style="display:none">
-      <p class="muted" style="margin-bottom:12px"><b>nilufersanatatolye.com</b> atölyeleri günde iki kez (07:37 ve 16:37) otomatik çekilir ve ana sayfada ilgili kategori altında listelenir. Kayıt ve ödeme kaynak sitede yapılır; kartlar oraya yönlendirir. Buradan bir atölyeyi gizleyebilir veya kategorisini değiştirebilirsiniz; değişiklikleriniz sonraki güncellemelerde korunur.</p>
+      <p class="muted" style="margin-bottom:12px"><b>nilufersanatatolye.com</b> atölyeleri günde iki kez (07:37, 16:37), <b>bilet.nilufer.bel.tr</b> etkinlikleri günde üç kez (07:41, 12:41, 17:41) otomatik çekilir ve ilgili kategori altında listelenir. Kayıt, ödeme ve bilet kaynak sitede yapılır; kartlar oraya yönlendirir. Geçmiş tarihli etkinlikler sitede gösterilmez. Buradan bir atölyeyi gizleyebilir veya kategorisini değiştirebilirsiniz; değişiklikleriniz sonraki güncellemelerde korunur.</p>
       <div class="toolbar">
         <input id="extSearch" placeholder="Atölye ara…">
+        <select id="extSrc"><option value="">Tüm kaynaklar</option><option value="biletnilufer">Nilüfer Bilet</option><option value="nilufersanatatolye">Nilüfer Sanat Atölyeleri</option></select>
         <select id="extCat"><option value="">Tüm kategoriler</option></select>
         <span class="ext-sync" id="extSync"></span>
         <button class="btn lg" id="extRun" style="margin-left:auto">Şimdi güncelle</button>
       </div>
       <div class="table-wrap"><table>
-        <thead><tr><th>Görsel</th><th>Atölye</th><th>Kategori</th><th>Mekanlar</th><th>Durum</th><th>Sitede göster</th><th></th></tr></thead>
+        <thead><tr><th>Görsel</th><th>Etkinlik / Atölye</th><th>Kategori</th><th>Mekanlar</th><th>Durum</th><th>Sitede göster</th><th></th></tr></thead>
         <tbody id="extBody"></tbody>
       </table></div>
     </section>
@@ -315,6 +316,7 @@
         <option value="kisa">Ücretsiz Atölye ve Kurslar (kayıt bu sitede)</option>
         <option value="uzun">Ücretli Atölye ve Kurslar</option>
         <option value="koro">Ücretli Atölye ve Kurslar · Koro (başvurulu, koro kartıyla listelenir)</option>
+        <option value="etkinlik">Kültür-Sanat Etkinlikleri (biletli; bilet.nilufer.bel.tr)</option>
       </select>
       <label for="cDesc">Kısa açıklama (isteğe bağlı)</label><input id="cDesc" maxlength="200">
       <div class="row">
@@ -372,6 +374,6 @@
   </div>
 </div>
 
-<script type="module" src="assets/admin.js?v=15"></script>
+<script type="module" src="assets/admin.js?v=16"></script>
 </body>
 </html>

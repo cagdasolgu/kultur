@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=15';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=16';
 
 mountChrome();
 
@@ -527,7 +527,7 @@ function renderCats() {
     <td><button class="btn sm ghost" data-cedit="${c.id}">Düzenle</button><button class="btn sm danger" data-cdel="${c.id}">Sil</button></td></tr>`).join('')
     : '<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">Henüz kategori yok.</td></tr>';
 }
-const KIND_LABEL = { kisa: 'Ücretsiz', uzun: 'Ücretli', koro: 'Ücretli · Koro' };
+const KIND_LABEL = { kisa: 'Ücretsiz', uzun: 'Ücretli', koro: 'Ücretli · Koro', etkinlik: 'Etkinlik (biletli)' };
 $('#catBody').addEventListener('change', async (e) => {
   const id = e.target.dataset.cact; if (!id) return;
   const { error } = await sb.from('categories').update({ is_active: e.target.checked }).eq('id', id);
@@ -959,43 +959,53 @@ $('#staffBody').addEventListener('click', async (e) => {
 
 /* ---------- DIŞ KAYNAKLAR (nilufersanatatolye.com) ---------- */
 let externals = [];
+const SOURCES = { nilufersanatatolye: 'Nilüfer Sanat Atölyeleri', biletnilufer: 'Nilüfer Bilet' };
 async function loadExt() {
   const [{ data, error }, { data: st }] = await Promise.all([
     sb.from('external_events').select('*').order('removed_at', { nullsFirst: true }).order('title'),
-    sb.from('site_settings').select('value,updated_at').eq('key', 'sanatatolye_sync').maybeSingle(),
+    sb.from('site_settings').select('key,value,updated_at').in('key', ['sanatatolye_sync', 'biletnilufer_sync']),
   ]);
   if (error) { $('#extBody').innerHTML = `<tr><td colspan="7" class="empty">${esc(errMsg(error))}</td></tr>`; return; }
   externals = data || [];
-  let info = 'Henüz güncellenmedi';
-  try {
-    const r = st?.value ? JSON.parse(st.value) : null;
-    if (r) info = r.ok ? `Son güncelleme: ${fmtDateTime(r.at)} · ${r.total} atölye (${r.open} kayda açık)`
-                       : `Son deneme başarısız (${fmtDateTime(r.at)}): ${r.error}`;
-  } catch { /* bozuk kayıt */ }
-  $('#extSync').textContent = info;
-  $('#extCat').innerHTML = '<option value="">Tüm kategoriler</option>' + categories.filter((c) => c.kind === 'uzun' || c.kind === 'koro').map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')
+  const line = (key, label, unit) => {
+    try {
+      const r = JSON.parse((st || []).find((x) => x.key === key)?.value || 'null');
+      if (!r) return `${label}: henüz güncellenmedi`;
+      return r.ok ? `${label}: ${fmtDateTime(r.at)} · ${r.total} ${unit} (${r.open} ${unit === 'atölye' ? 'kayda açık' : 'seanslı'})`
+                  : `${label}: son deneme başarısız (${fmtDateTime(r.at)}) — ${r.error}`;
+    } catch { return `${label}: —`; }
+  };
+  $('#extSync').innerHTML = `${esc(line('sanatatolye_sync', 'Nilüfer Sanat', 'atölye'))}<br>${esc(line('biletnilufer_sync', 'Nilüfer Bilet', 'etkinlik'))}`;
+  $('#extCat').innerHTML = '<option value="">Tüm kategoriler</option>' + categories.filter((c) => c.kind && c.kind !== 'kisa').map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')
     + '<option value="none">Kategorisiz</option>';
   renderExt();
 }
 function renderExt() {
-  const q = $('#extSearch').value.toLocaleLowerCase('tr').trim(), cat = $('#extCat').value;
+  const q = $('#extSearch').value.toLocaleLowerCase('tr').trim(), cat = $('#extCat').value, src = $('#extSrc').value;
   const list = externals.filter((x) => (!q || `${x.title} ${x.venue_names.join(' ')}`.toLocaleLowerCase('tr').includes(q)) &&
-    (!cat || (cat === 'none' ? !x.category_id : x.category_id === +cat)));
+    (!src || x.source === src) && (!cat || (cat === 'none' ? !x.category_id : x.category_id === +cat)));
   const tl = (n) => Number(n).toLocaleString('tr-TR') + '₺';
+  const now = Date.now();
   $('#extBody').innerHTML = list.map((x) => {
     const fee = x.min_fee == null ? '' : x.min_fee === x.max_fee ? tl(x.min_fee) : `${tl(x.min_fee)}–${tl(x.max_fee)}`;
-    const state = x.removed_at ? '<span class="status iptal">Kaynakta kaldırıldı</span>'
-      : x.open_count ? `<span class="status kayitli">${x.open_count}/${x.groups.length} grup açık</span>` : '<span class="status yedek">Dolu</span>';
+    let state;
+    if (x.removed_at) state = '<span class="status iptal">Kaynakta kaldırıldı</span>';
+    else if (x.source === 'biletnilufer') {
+      state = x.next_at && Date.parse(x.next_at) >= now - 3 * 3600e3
+        ? `<span class="status kayitli">${(x.sessions || []).length ? `${x.sessions.length} seans` : 'Tarihli'}</span><div class="muted" style="font-size:11px">Sıradaki: ${fmtDateTime(x.next_at)}</div>`
+        : x.next_at ? '<span class="status iptal">Geçmiş (gizli)</span>' : '<span class="status yedek">Tarih bekleniyor</span>';
+    } else state = x.open_count ? `<span class="status kayitli">${x.open_count}/${x.groups.length} grup açık</span>` : '<span class="status yedek">Dolu</span>';
     return `<tr>
       <td>${x.image_url ? `<span class="thumb" style="background-image:${cssUrl(x.image_url)}"></span>` : ''}</td>
-      <td><b>${esc(x.title)}</b>${x.source_group ? `<div class="muted" style="font-size:11px">Kaynak grup: ${esc(x.source_group)}</div>` : ''}</td>
-      <td><select data-extcat="${x.id}"><option value="">— Kategorisiz —</option>${categories.filter((c) => c.kind === 'uzun' || c.kind === 'koro' || c.id === x.category_id).map((c) => `<option value="${c.id}" ${c.id === x.category_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></td>
+      <td><b>${esc(x.title)}</b><div class="muted" style="font-size:11px">${esc(SOURCES[x.source] || x.source)}${x.source_group ? ' · ' + esc(x.source_group) : ''}</div></td>
+      <td><select data-extcat="${x.id}"><option value="">— Kategorisiz —</option>${categories.filter((c) => (c.kind && c.kind !== 'kisa') || c.id === x.category_id).map((c) => `<option value="${c.id}" ${c.id === x.category_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></td>
       <td style="font-size:12px">${esc(x.venue_names.join(', ') || '—')}</td>
       <td>${state}${fee ? `<div class="muted" style="font-size:11px">Aylık ${fee}</div>` : ''}</td>
       <td><input type="checkbox" data-extvis="${x.id}" ${x.is_visible ? 'checked' : ''} aria-label="Sitede göster"></td>
       <td><a class="btn sm ghost" href="${esc(x.url)}" target="_blank" rel="noopener">Kaynak ↗</a></td></tr>`;
   }).join('') || '<tr><td colspan="7" class="empty">Kayıt yok.</td></tr>';
 }
+$('#extSrc').addEventListener('change', renderExt);
 $('#extSearch').addEventListener('input', renderExt);
 $('#extCat').addEventListener('change', renderExt);
 $('#extBody').addEventListener('change', async (e) => {
@@ -1009,10 +1019,11 @@ $('#extBody').addEventListener('change', async (e) => {
 });
 $('#extRun').addEventListener('click', async (e) => {
   const b = e.currentTarget; b.disabled = true; b.textContent = 'Güncelleniyor…';
-  const { data, error } = await sb.functions.invoke('sanatatolye-sync', { body: {} });
+  const res = await Promise.all(['sanatatolye-sync', 'biletnilufer-sync'].map((f) => sb.functions.invoke(f, { body: {} })));
   b.disabled = false; b.textContent = 'Şimdi güncelle';
-  if (error || !data?.ok) toast('Güncellenemedi: ' + (data?.error || errMsg(error)), 'err');
-  else toast(`${data.total} atölye güncellendi${data.added ? `, ${data.added} yeni` : ''}${data.removed ? `, ${data.removed} kaldırıldı` : ''}.`);
+  const bad = res.find((r) => r.error || !r.data?.ok);
+  if (bad) toast('Güncellenemedi: ' + (bad.data?.error || errMsg(bad.error)), 'err');
+  else toast(`Güncellendi: ${res[0].data.total} atölye, ${res[1].data.total} etkinlik.`);
   loadExt();
 });
 

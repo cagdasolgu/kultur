@@ -39,9 +39,11 @@ Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de
 8. `supabase/008_dis_etkinlikler.sql` – nilufersanatatolye.com köprüsü: `external_events` tablosu, Müzik/Dans/Görsel Sanatlar/Drama kategorileri, Vault anahtarı, `pg_net` + `pg_cron` zamanlayıcısı (Edge Function `supabase/functions/sanatatolye-sync` yayınlandıktan sonra)
 
 9. `supabase/009_vitrinler.sql` – kategori vitrini (`kind`: kisa / uzun / koro), Sanat Atölyeleri branşları ve Korolar
+10. `supabase/010_bilet_etkinlikleri.sql` – bilet.nilufer.bel.tr köprüsü: `kind = 'etkinlik'`, Sinema/Tiyatro/Konser/Pancar Deposu, seans alanları, zamanlayıcı (Edge Function `supabase/functions/biletnilufer-sync`)
 
 **Sayfa yapısı:**
 - `index.html` → **Etkinlikler**: yalnızca önümüzdeki 7 gün içinde seansı olan ücretsiz etkinlikler, güne göre (Bugün / Yarın / gün adı); üstte iki üst kategori kartı ve alt kategori bağlantıları.
+- `etkinlikler.html` → **Kültür-Sanat Etkinlikleri** (bilet.nilufer.bel.tr): Sinema, Tiyatro, Konser, Pancar Deposu; güne göre program, `?c=<kategori>`. Bu haftanın seansları ana sayfadaki haftalık programa da girer.
 - `ucretsiz.html` → **Ücretsiz Atölye ve Kurslar**: tüm ücretsiz dönemler alt kategorilere göre (`?k=<kategori>`); kayıt bu sitede.
 - `atolyeler.html` → **Ücretli Atölye ve Kurslar**: Enstrüman, Dans, Güzel Sanatlar, Drama ve Sahne, Korolar (`?b=<kategori>` veya `?b=koro`); korolar başvuru kartıyla listelenir. `korolar.html` buraya yönlendirir.
 - Üst menüde iki açılır liste: Ücretsiz / Ücretli Atölye ve Kurslar → alt kategoriler.
