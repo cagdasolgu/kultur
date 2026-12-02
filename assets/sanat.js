@@ -1,9 +1,9 @@
-// Sanat Atölyeleri (uzun dönem, ücretli) ve Korolar vitrinleri.
+// Ücretli Atölye ve Kurslar: alt kategoriler (Enstrüman, Dans, Güzel Sanatlar, Drama, Korolar).
 // Veriler nilufersanatatolye.com'dan günde iki kez çekilir (external_events); kayıt kaynak sitede yapılır.
-import { sb, esc, $, errMsg, mountChrome, initAccount, cssUrl, safeHref } from './lib.js?v=13';
+import { sb, esc, $, errMsg, mountChrome, initAccount, cssUrl, safeHref } from './lib.js?v=15';
 
-const MODE = document.body.dataset.mode === 'koro' ? 'koro' : 'uzun';
-mountChrome(MODE === 'koro' ? 'koro' : 'sanat');
+const PAID = ['uzun', 'koro'];            // koro: ayrı başvuru süreci, farklı kart
+mountChrome('ucretli');
 initAccount();
 
 const PIN = '<svg class="i" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>';
@@ -44,13 +44,13 @@ const params = new URLSearchParams(location.search);
 
 async function load() {
   const [c, x] = await Promise.all([
-    sb.from('categories').select('id,name,color,description,image_url,sort,kind').eq('is_active', true).eq('kind', MODE).order('sort').order('name'),
+    sb.from('categories').select('id,name,color,description,image_url,sort,kind').eq('is_active', true).in('kind', PAID).order('sort').order('name'),
     sb.from('external_events').select('id,title,url,image_url,summary,category_id,groups,venue_names,min_fee,max_fee,open_count')
       .is('removed_at', null).eq('is_visible', true).order('title'),
   ]);
   const err = c.error || x.error;
   if (err) { $('#list').innerHTML = `<div class="empty">Yüklenemedi: ${esc(errMsg(err))}</div>`; return; }
-  cats = (c.data || []).filter((k) => k.kind === MODE && k.is_active !== false);
+  cats = (c.data || []).filter((k) => PAID.includes(k.kind) && k.is_active !== false);
   const ids = new Set(cats.map((k) => k.id));
   items = (x.data || []).filter((e) => ids.has(e.category_id)).map((e) => {
     const labels = e.groups.flatMap((g) => g.sessions.map((s) => s.label));
@@ -65,13 +65,14 @@ async function load() {
   });
   // Açık olanlar önce
   items.sort((a, b) => (b.open_count > 0) - (a.open_count > 0) || a.title.localeCompare(b.title, 'tr'));
-  if (MODE === 'koro') renderKoro(); else setupFilters();
+  setupFilters();
 }
 
 /* ---------- Sanat Atölyeleri ---------- */
 let branch = 0;
 function setupFilters() {
-  const want = +params.get('b');
+  const bp = params.get('b');
+  const want = bp === 'koro' ? cats.find((c) => c.kind === 'koro')?.id : +bp;
   branch = cats.some((c) => c.id === want) ? want : 0;
   const venues = [...new Set(items.flatMap((i) => i.venue_names))].sort((a, b) => a.localeCompare(b, 'tr'));
   $('#fAge').innerHTML = '<option value="">Tüm yaş grupları</option>' + AGE_GROUPS.map((g) => `<option value="${g.key}">${g.label}</option>`).join('');
@@ -102,15 +103,17 @@ function render() {
   const list = filtered();
   $('#branches').innerHTML = [{ id: 0, name: 'Tümü' }, ...cats].map((c) => {
     const n = c.id ? list.filter((i) => i.category_id === c.id).length : list.length;
+    if (c.id && !items.some((i) => i.category_id === c.id)) return '';
     return `<button class="chip ${branch === c.id ? 'on' : ''}" data-b="${c.id}">${esc(c.name)} <span class="qcount">(${n})</span></button>`;
   }).join('');
   const shown = cats.filter((c) => !branch || c.id === branch);
   const html = shown.map((c) => {
     const xs = list.filter((i) => i.category_id === c.id);
     if (!xs.length) return '';
-    return `<div class="cat-section"><h3 class="cat-title"><i style="background:${esc(c.color)}"></i>${esc(c.name)} <small>${xs.length} atölye</small></h3>
+    const koro = c.kind === 'koro';
+    return `<div class="cat-section" id="kategori-${c.id}"><h3 class="cat-title"><i style="background:${esc(c.color)}"></i>${esc(c.name)} <small>${xs.length} ${koro ? 'koro' : 'atölye'}</small></h3>
       ${c.description ? `<p class="muted" style="margin:-8px 0 14px">${esc(c.description)}</p>` : ''}
-      <div class="grid">${xs.map(card).join('')}</div></div>`;
+      ${koro ? `<div class="koro-list">${xs.map(koroCard).join('')}</div>` : `<div class="grid">${xs.map(card).join('')}</div>`}</div>`;
   }).join('');
   $('#list').innerHTML = html || '<div class="empty" style="margin-top:20px">Bu kriterlere uygun atölye bulunamadı.</div>';
 }
@@ -139,29 +142,25 @@ function card(i) {
   </article>`;
 }
 
-/* ---------- Korolar ---------- */
-function renderKoro() {
-  const intro = cats.map((c) => c.description).filter(Boolean)[0];
-  if (intro) $('#intro').textContent = intro;
-  $('#list').innerHTML = items.length ? `<div class="koro-list">${items.map((i) => {
-    const open = i.open_count > 0;
-    const venue = i.venue_names.join(', ');
-    return `<article class="koro">
-      <div class="koro-img" style="${i.image_url ? `background-image:${cssUrl(i.image_url)}` : 'background:#9333ea'}">${i.image_url ? '' : STAR}</div>
-      <div class="koro-body">
-        <span class="status ${open ? 'kayitli' : 'iptal'}">${open ? 'Başvuruya açık' : 'Şu an başvuru alınmıyor'}</span>
-        <h3>${esc(i.title)}</h3>
-        ${i.ages.size ? `<div class="reqs">${ageChips(i)}</div>` : ''}
-        ${venue ? `<div class="meta">${PIN}<span>${esc(venue)}</span></div>` : ''}
-        ${i.teachers.length ? `<div class="meta">${USERS}<span>Şef / eğitmen: ${esc(i.teachers.join(', '))}</span></div>` : ''}
-        ${i.labels.length ? `<div class="meta">${CAL}<span>${i.labels.map(esc).join('<br>')}</span></div>` : ''}
-        ${i.summary ? `<p class="muted" style="margin-top:8px;font-size:13px">${esc(i.summary)}</p>` : ''}
-        ${i.min_fee != null ? `<p class="muted" style="font-size:12px;margin-top:6px">Aidat: ${esc(feeText(i))}</p>` : ''}
-        <div class="koro-actions">
-          <a class="btn" href="${esc(safeHref(i.url))}" target="_blank" rel="noopener">Başvuru koşulları ve kayıt ${EXT}</a>
-        </div>
-      </div></article>`;
-  }).join('')}</div>` : '<div class="empty">Şu an listelenecek koro yok.</div>';
+/* ---------- Korolar (ayrı başvuru süreci) ---------- */
+function koroCard(i) {
+  const open = i.open_count > 0;
+  const venue = i.venue_names.join(', ');
+  return `<article class="koro">
+    <div class="koro-img" style="${i.image_url ? `background-image:${cssUrl(i.image_url)}` : 'background:#9333ea'}">${i.image_url ? '' : STAR}</div>
+    <div class="koro-body">
+      <span class="status ${open ? 'kayitli' : 'iptal'}">${open ? 'Başvuruya açık' : 'Şu an başvuru alınmıyor'}</span>
+      <h3>${esc(i.title)}</h3>
+      ${i.ages.size ? `<div class="reqs">${ageChips(i)}</div>` : ''}
+      ${venue ? `<div class="meta">${PIN}<span>${esc(venue)}</span></div>` : ''}
+      ${i.teachers.length ? `<div class="meta">${USERS}<span>Şef / eğitmen: ${esc(i.teachers.join(', '))}</span></div>` : ''}
+      ${i.labels.length ? `<div class="meta">${CAL}<span>${i.labels.map(esc).join('<br>')}</span></div>` : ''}
+      ${i.summary ? `<p class="muted" style="margin-top:8px;font-size:13px">${esc(i.summary)}</p>` : ''}
+      ${i.min_fee != null ? `<p class="muted" style="font-size:12px;margin-top:6px">Aidat: ${esc(feeText(i))}</p>` : ''}
+      <div class="koro-actions">
+        <a class="btn" href="${esc(safeHref(i.url))}" target="_blank" rel="noopener">Başvuru koşulları ve kayıt ${EXT}</a>
+      </div>
+    </div></article>`;
 }
 
 /* ---------- Ayrıntı penceresi ---------- */

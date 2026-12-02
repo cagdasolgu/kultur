@@ -1,6 +1,7 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn } from './lib.js?v=13';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn } from './lib.js?v=15';
 
-mountChrome('etkinlik');
+const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
+mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
 
 const PIN = '<svg class="i" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 const CAL = '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
@@ -31,7 +32,7 @@ const extCount = (pred) => externals.filter(pred).length;
 
 /* ---------- Banner slider ---------- */
 function renderHero(banners) {
-  if (!banners.length) return;
+  if (!banners.length || !$('#hero')) return;
   const hero = $('#hero');
   hero.querySelector('.hero-fallback').style.display = 'none';
   hero.insertAdjacentHTML('beforeend', banners.map((b, i) => {
@@ -57,36 +58,28 @@ function renderHero(banners) {
 const freeCats = () => categories.filter((c) => (c.kind || 'kisa') === 'kisa');
 const extOf = (kind) => externals.filter((x) => categories.find((c) => c.id === x.category_id)?.kind === kind);
 function renderPrograms() {
-  const art = extOf('uzun'), koro = extOf('koro');
-  const upcoming = events.filter((e) => e.next_session).length;
+  if (!$('#programs')) return;
+  const paidCats = categories.filter((c) => (c.kind === 'uzun' || c.kind === 'koro') && externals.some((x) => x.category_id === c.id));
+  const paid = externals.filter((x) => paidCats.some((c) => c.id === x.category_id));
+  const free = freeCats().filter((c) => events.some((e) => e.category_id === c.id));
   const imgOf = (list) => list.find((x) => x.image_url)?.image_url;
-  const tile = (href, tag, title, text, count, img, color) => `<a class="prog" href="${href}" style="${img ? `background-image:${cssUrl(img)}` : `background:${shade(color)}`}">
-      <span class="ptag">${tag}</span><div class="pbody"><h3>${title}</h3><p>${text}</p><div class="pcount">${count} ${ARROW}</div></div></a>`;
+  const col = (href, tag, title, text, count, img, color, subs) => `<div class="pcol">
+    <a class="prog" href="${href}" style="${img ? `background-image:${cssUrl(img)}` : `background:${shade(color)}`}">
+      <span class="ptag">${tag}</span><div class="pbody"><h3>${title}</h3><p>${text}</p><div class="pcount">${count} ${ARROW}</div></div></a>
+    ${subs.length ? `<div class="subs">${subs.join('')}</div>` : ''}</div>`;
+  const sub = (href, name, n) => `<a class="chip" href="${href}">${esc(name)} <span class="qcount">(${n})</span></a>`;
   $('#programs').innerHTML =
-    tile('#etkinlikler', 'Ücretsiz', 'Ücretsiz Kurs ve Atölyeler', 'Kısa dönem kurslar; kaydınızı bu sitede yaparsınız.',
-      `${upcoming} etkinlik kayda açık`, events.find((e) => e.image_url)?.image_url, '#0092a8') +
-    (art.length ? tile('atolyeler.html', 'Aylık ücretli', 'Sanat Atölyeleri', 'Enstrüman, dans, güzel sanatlar ve drama eğitimleri.',
-      `${art.length} atölye · ${art.filter((x) => x.open_count).length} kayda açık`, imgOf(art), '#7c3aed') : '') +
-    (koro.length ? tile('korolar.html', 'Başvuru ile', 'Korolar', 'Çocuk ve yetişkin korolarımıza başvuru bilgileri.',
-      `${koro.length} koro`, imgOf(koro), '#9333ea') : '');
-  // Sanat Atölyeleri branşları
-  const branches = categories.filter((c) => c.kind === 'uzun' && art.some((x) => x.category_id === c.id));
-  if (!branches.length && !koro.length) return;
-  $('#sanat').style.display = '';
-  $('#branchTiles').innerHTML = branches.map((c) => {
-    const xs = art.filter((x) => x.category_id === c.id);
-    const img = c.image_url || imgOf(xs);
-    return `<a href="atolyeler.html?b=${c.id}" class="qcard">
-      <div class="qimg" style="${img ? `background-image:${cssUrl(img)}` : `background:${shade(c.color)}`}">${img ? '' : STAR}</div>
-      <div class="qfoot"><span>${esc(c.name)} <span class="qcount">(${xs.length})</span></span>${ARROW}</div></a>`;
-  }).join('') + (koro.length ? `<a href="korolar.html" class="qcard">
-      <div class="qimg" style="${imgOf(koro) ? `background-image:${cssUrl(imgOf(koro))}` : 'background:#9333ea'}">${imgOf(koro) ? '' : STAR}</div>
-      <div class="qfoot"><span>Korolar <span class="qcount">(${koro.length})</span></span>${ARROW}</div></a>` : '');
+    col('ucretsiz.html', 'Ücretsiz', 'Ücretsiz Atölye ve Kurslar', 'Kısa dönem atölye ve kurslar; kaydınızı bu sitede yaparsınız.',
+      `${events.filter((e) => e.next_session).length} etkinlik kayda açık`, events.find((e) => e.image_url)?.image_url, '#0092a8',
+      free.map((c) => sub(`ucretsiz.html?k=${c.id}`, c.name, events.filter((e) => e.category_id === c.id).length))) +
+    (paid.length ? col('atolyeler.html', 'Aylık ücretli', 'Ücretli Atölye ve Kurslar', 'Uzun dönem sanat eğitimleri ve korolar; kayıt Nilüfer Sanat Atölyeleri üzerinden.',
+      `${paid.length} atölye · ${paid.filter((x) => x.open_count).length} kayda açık`, imgOf(paid), '#7c3aed',
+      paidCats.map((c) => sub(`atolyeler.html?b=${c.id}`, c.name, paid.filter((x) => x.category_id === c.id).length))) : '');
 }
 
 /* ---------- Tesisler ---------- */
 function renderFacilities() {
-  if (!venues.length) return;
+  if (!venues.length || !$('#tesisler')) return;
   $('#tesisler').style.display = '';
   $('#facilityTrack').innerHTML = venues.map((v) => {
     const img = venueImages.find((i) => i.venue_id === v.id);
@@ -105,7 +98,8 @@ function renderFacilities() {
 
 /* ---------- Filtreler ---------- */
 function fillFilters() {
-  const used = freeCats().filter((c) => events.some((e) => e.category_id === c.id));
+  const pool = PAGE === 'home' ? events.filter((e) => bucketOf(e) === 'hafta') : events;
+  const used = freeCats().filter((c) => pool.some((e) => e.category_id === c.id));
   $('#fCat').innerHTML = '<option value="">Tüm kategoriler</option>' + used.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   $('#catChips').innerHTML = used.length > 1 ? [{ id: '', name: 'Tümü' }, ...used].map((c) =>
     `<button class="chip ${String(c.id) === $('#fCat').value ? 'on' : ''}" data-cat="${c.id}">${esc(c.name)}</button>`).join('') : '';
@@ -136,6 +130,7 @@ $('#fClear').addEventListener('click', () => { $('#fQ').value = ''; $('#fCat').v
 $('#catChips').addEventListener('click', (e) => {
   const c = e.target.closest('[data-cat]'); if (!c) return;
   $('#fCat').value = c.dataset.cat; render();
+  if (PAGE === 'free') { const u = new URL(location.href); c.dataset.cat ? u.searchParams.set('k', c.dataset.cat) : u.searchParams.delete('k'); history.replaceState(null, '', u); }
 });
 
 /* ---------- Etkinlik kartı ---------- */
@@ -170,14 +165,17 @@ function card(w) {
   </article>`;
 }
 
-/* ---------- Liste: yaklaşan tarihe göre ---------- */
+/* ---------- Liste ---------- */
 const DAY = 864e5;
+const SOON_DAYS = 7;                       // ana sayfa "Etkinlikler": yalnızca bu hafta (7 gün) olanlar
 function bucketOf(e) {
   if (!e.next_session) return e.session_count ? 'bitti' : 'yakinda';
   const d = (new Date(e.next_session) - Date.now()) / DAY;
-  return d <= 7 ? 'hafta' : d <= 31 ? 'ay' : 'sonra';
+  return d <= 7 ? 'hafta' : d <= SOON_DAYS ? 'ay' : 'sonra';
 }
-const BUCKETS = [['hafta', 'Bu hafta'], ['ay', 'Önümüzdeki 30 gün'], ['sonra', 'Daha sonra'], ['yakinda', 'Tarihleri yakında açıklanacak'], ['bitti', 'Kaydı kapananlar']];
+
+const byDate = (a, b) => (a.next_session || '9999').localeCompare(b.next_session || '9999') || a.title.localeCompare(b.title, 'tr');
+const ORDER = { hafta: 0, ay: 0, sonra: 0, yakinda: 1, bitti: 2 };
 
 function render() {
   const q = $('#fQ').value.toLocaleLowerCase('tr').trim();
@@ -186,14 +184,34 @@ function render() {
   const list = events.filter((e) =>
     (!cat || e.category_id === cat) && (!dep || e.department_id === dep) && (!off || e.office_id === off) && (!ven || e.venue_id === ven) &&
     (!q || `${e.title} ${e.term_label || ''} ${e.place} ${e.description || ''} ${e.department_name} ${e.office_name || ''} ${catOf(e.category_id)?.name || ''}`.toLocaleLowerCase('tr').includes(q)))
-    .sort((a, b) => (a.next_session || '9999').localeCompare(b.next_session || '9999') || a.title.localeCompare(b.title, 'tr'));
-  const html = BUCKETS.map(([k, label]) => {
-    const items = list.filter((e) => bucketOf(e) === k);
-    if (!items.length) return '';
-    return `<div class="cat-section"><h3 class="cat-title"><i style="background:${k === 'bitti' ? '#9ca3af' : 'var(--primary)'}"></i>${label} <small>${items.length} etkinlik</small></h3>
-      <div class="grid">${items.map(card).join('')}</div></div>`;
-  }).join('');
-  $('#catSections').innerHTML = html || '<div class="empty" style="margin-top:20px">Aradığınız kriterlere uygun etkinlik bulunamadı.</div>';
+    .sort(byDate);
+  let html;
+  if (PAGE === 'home') {
+    // Bu haftanın etkinlikleri, güne göre
+    const week = list.filter((e) => bucketOf(e) === 'hafta');
+    const dayKey = (iso) => new Date(iso).toLocaleDateString('sv-SE');
+    const today = dayKey(new Date()), tomorrow = dayKey(new Date(Date.now() + DAY));
+    const days = [...new Set(week.map((e) => dayKey(e.next_session)))];
+    html = days.map((d) => {
+      const items = week.filter((e) => dayKey(e.next_session) === d);
+      const date = new Date(items[0].next_session).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+      const label = d === today ? `Bugün <small>${date}</small>` : d === tomorrow ? `Yarın <small>${date}</small>` : date;
+      return `<div class="cat-section"><h3 class="cat-title"><i style="background:var(--primary)"></i>${label} <small>${items.length} etkinlik</small></h3>
+        <div class="grid">${items.map(card).join('')}</div></div>`;
+    }).join('');
+    if (!html) html = `<div class="empty" style="margin-top:20px">Bu hafta ${cat || q || dep || off || ven ? 'bu kriterlere uygun ' : ''}etkinlik bulunmuyor.
+      <a href="ucretsiz.html" style="color:var(--primary);font-weight:600">Tüm ücretsiz atölye ve kurslara göz atın →</a></div>`;
+  } else {
+    html = freeCats().map((c) => {
+      const items = list.filter((e) => e.category_id === c.id).sort((a, b) => ORDER[bucketOf(a)] - ORDER[bucketOf(b)] || byDate(a, b));
+      if (!items.length) return '';
+      return `<div class="cat-section" id="kategori-${c.id}">
+        <h3 class="cat-title"><i style="background:${esc(c.color)}"></i>${esc(c.name)} <small>${items.length} etkinlik</small></h3>
+        ${c.description ? `<p class="muted" style="margin:-8px 0 14px">${esc(c.description)}</p>` : ''}
+        <div class="grid">${items.map(card).join('')}</div></div>`;
+    }).join('') || '<div class="empty" style="margin-top:20px">Aradığınız kriterlere uygun etkinlik bulunamadı.</div>';
+  }
+  $('#catSections').innerHTML = html;
 }
 
 async function load() {
@@ -311,7 +329,7 @@ document.addEventListener('click', (e) => {
   const w = events.find((x) => x.id === Number(b.dataset.reg));
   if (!account.session) {
     sessionStorage.setItem('pendingWorkshop', String(w.id));
-    location.href = 'giris.html?next=' + encodeURIComponent('index.html#etkinlikler');
+    location.href = 'giris.html?next=' + encodeURIComponent(PAGE === 'free' ? 'ucretsiz.html' : 'index.html#etkinlikler');
     return;
   }
   const p = account.profile;
@@ -355,10 +373,11 @@ $('#confirmBtn').addEventListener('click', async () => {
 const banners = await load();
 if (banners !== false) {
   renderHero(banners); renderPrograms(); renderFacilities(); fillFilters(); fillOffices();
-  const qv = new URLSearchParams(location.search).get('tesis');
+  const sp = new URLSearchParams(location.search), qv = sp.get('tesis'), kv = sp.get('k');
   if (qv && venues.some((v) => v.id === +qv)) $('#fVenue').value = qv;
+  if (kv && [...$('#fCat').options].some((o) => o.value === kv)) $('#fCat').value = kv;
   render();
-  if (qv) $('#etkinlikler').scrollIntoView();
+  if (qv && PAGE === 'home') $('#etkinlikler').scrollIntoView();
   const pending = sessionStorage.getItem('pendingWorkshop');
   if (pending && account.session) {
     sessionStorage.removeItem('pendingWorkshop');

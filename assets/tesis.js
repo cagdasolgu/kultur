@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, mountChrome, initAccount, cssUrl, fmtDate, requirementParts } from './lib.js?v=13';
+import { sb, $, esc, errMsg, mountChrome, initAccount, cssUrl, fmtDate, requirementParts } from './lib.js?v=15';
 
 mountChrome('tesis');
 initAccount();
@@ -37,7 +37,7 @@ if (v.error || !v.data) {
     </div>
     <section class="block">
       <div class="shead"><div><h2>Bu Tesisteki Etkinlikler</h2><p>${events.length} etkinlik</p></div>
-        ${events.length ? `<a class="btn" href="index.html?tesis=${id}#etkinlikler">Kayıt için etkinliklere git</a>` : ''}</div>
+        ${events.length ? `<a class="btn" href="ucretsiz.html?tesis=${id}">Bu tesisteki ücretsiz kurslar</a>` : ''}</div>
       ${events.length ? events.map((e) => `
         <div class="reg-item">
           <div><h4>${esc(e.title)}${e.term_label ? ` <span class="term-chip">${esc(e.term_label)}</span>` : ''}</h4>
