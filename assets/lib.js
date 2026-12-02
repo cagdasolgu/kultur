@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=24';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=25';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -158,10 +158,11 @@ export function mountChrome(active = '') {
         <nav class="main" id="mainNav">
           <div class="dd"><a href="etkinlikler.html" class="dd-top ${active === 'etkinlik' ? 'active' : ''}" aria-haspopup="true"><span data-group-menu="etkinlik">Etkinlikler</span> <span class="caret">⌄</span></a>
             <div class="dd-menu" id="ddEv"><a href="etkinlikler.html">Tümü</a><a href="index.html#etkinlikler">Önümüzdeki 30 gün</a></div></div>
-          <div class="dd"><a href="ucretsiz.html" class="dd-top ${active === 'ucretsiz' ? 'active' : ''}" aria-haspopup="true"><span data-group-menu="kisa">Ücretsiz Atölye ve Kurslar</span> <span class="caret">⌄</span></a>
-            <div class="dd-menu" id="ddFree"><a href="ucretsiz.html">Tümü</a></div></div>
-          <div class="dd"><a href="atolyeler.html" class="dd-top ${active === 'ucretli' ? 'active' : ''}" aria-haspopup="true"><span data-group-menu="uzun">Ücretli Atölye ve Kurslar</span> <span class="caret">⌄</span></a>
-            <div class="dd-menu" id="ddPaid"><a href="atolyeler.html">Tümü</a></div></div>
+          <div class="dd"><a href="ucretsiz.html" class="dd-top ${active === 'ucretsiz' || active === 'ucretli' ? 'active' : ''}" aria-haspopup="true"><span data-group-menu="egitim">Atölye ve Eğitimler</span> <span class="caret">⌄</span></a>
+            <div class="dd-menu mega">
+              <div class="mcol"><a href="ucretsiz.html" class="mhead"><span data-group-name="kisa">Kısa Dönem Atölyeler</span><small>Ücretsiz · kayıt bu sitede</small></a><div id="ddFree"></div></div>
+              <div class="mcol"><a href="atolyeler.html" class="mhead"><span data-group-name="uzun">Uzun Dönem Sanat Eğitimleri</span><small>Aylık ücretli · Nilüfer Sanat Atölyeleri</small></a><div id="ddPaid"></div></div>
+            </div></div>
           <a href="index.html#tesisler" ${active === 'tesis' ? 'class="active"' : ''}>Tesisler</a>
           <a href="hesabim.html" ${active === 'hesap' ? 'class="active"' : ''}>Kayıtlarım</a>
           <a href="index.html#sss">S.S.S.</a>
@@ -201,6 +202,7 @@ export const GROUP_DEFAULTS = {
   etkinlik: { name: 'Kültür-Sanat Etkinlikleri', menu: 'Etkinlikler', desc: 'Sinema, tiyatro, konser ve Pancar Deposu. Biletler bilet.nilufer.bel.tr üzerinden.' },
   kisa: { name: 'Ücretsiz Atölye ve Kurslar', menu: 'Ücretsiz Atölye ve Kurslar', desc: 'Kısa dönem atölye ve kurslar; kaydınızı bu sitede yaparsınız.' },
   uzun: { name: 'Ücretli Atölye ve Kurslar', menu: 'Ücretli Atölye ve Kurslar', desc: 'Enstrüman, dans, güzel sanatlar, drama ve korolar; kayıt Nilüfer Sanat Atölyeleri üzerinden.' },
+  egitim: { name: 'Atölye ve Eğitimler', menu: 'Atölye ve Eğitimler', desc: '' },   // üst menüde kısa + uzun dönemin birleşik başlığı
 };
 let groupsPromise = null;
 /** Üst kategori adlarını döndürür: { etkinlik, kisa, uzun } → { name, menu, desc } */
@@ -239,8 +241,8 @@ async function fillCategoryMenus() {
   const free = data.filter((c) => (c.kind || 'kisa') === 'kisa'), paid = data.filter((c) => c.kind === 'uzun' || c.kind === 'koro');
   const ev = data.filter((c) => c.kind === 'etkinlik');
   if ($('#ddEv')) $('#ddEv').innerHTML = link('etkinlikler.html', 'Tümü') + link('index.html#etkinlikler', 'Önümüzdeki 30 gün') + ev.map((c) => link(`etkinlikler.html?c=${c.id}`, c.name)).join('');
-  if ($('#ddFree')) $('#ddFree').innerHTML = link('ucretsiz.html', 'Tümü') + free.map((c) => link(`ucretsiz.html?k=${c.id}`, c.name)).join('');
-  if ($('#ddPaid')) $('#ddPaid').innerHTML = link('atolyeler.html', 'Tümü') + paid.map((c) => link(`atolyeler.html?b=${c.id}`, c.name)).join('');
+  if ($('#ddFree')) $('#ddFree').innerHTML = free.map((c) => link(`ucretsiz.html?k=${c.id}`, c.name)).join('');
+  if ($('#ddPaid')) $('#ddPaid').innerHTML = paid.map((c) => link(`atolyeler.html?b=${c.id}`, c.name)).join('');
 }
 
 /** Oturum durumuna göre sağ üstteki hesap menüsünü günceller. Profil ve admin bilgisini döndürür. */

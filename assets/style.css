@@ -586,3 +586,16 @@ nav.main a,nav.main .dd-top{white-space:nowrap}
 .daybar-wrap .day{flex:0 0 112px;scroll-snap-align:start}
 .daybar-wrap .day-nav{flex:0 0 auto;width:32px;height:32px}
 @media (max-width:560px){.daybar-wrap .day-nav{display:none}.daybar-wrap .day{flex-basis:96px}}
+
+/* Üst menü: Atölye ve Eğitimler — iki sütunlu açılır menü */
+.dd-menu.mega{min-width:540px;padding:10px;gap:6px}
+.dd:hover .dd-menu.mega,.dd:focus-within .dd-menu.mega{display:grid;grid-template-columns:1fr 1fr}
+.dd-menu.mega .mcol{display:flex;flex-direction:column}
+.dd-menu.mega a.mhead{display:flex !important;flex-direction:column;gap:2px;border-bottom:1px solid var(--line);border-radius:6px 6px 0 0;margin-bottom:4px}
+.dd-menu.mega a.mhead small{font-size:11px;font-weight:500;color:var(--muted);white-space:normal}
+.dd-menu.mega .mcol div a:first-child{font-weight:500 !important;color:var(--text) !important}
+@media (max-width:960px){
+  nav.main.open .dd-menu.mega{display:block;min-width:0}
+  nav.main.open .dd-menu.mega .mcol{margin-bottom:6px}
+}
+.dd-menu.mega{left:auto;right:-60px}.dd-menu.mega a.mhead{align-items:flex-start;text-align:left}
