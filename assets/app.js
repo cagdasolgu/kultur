@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=19';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=20';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -29,28 +29,64 @@ const nameKey = (s) => (s || '').toLocaleLowerCase('tr').normalize('NFD').replac
 const venueIdsOf = (x) => x.venue_names.map((n) => venues.find((v) => nameKey(v.name) === nameKey(n))?.id).filter(Boolean);
 const extCount = (pred) => externals.filter(pred).length;
 
-/* ---------- Banner slider ---------- */
+/* ---------- Ana banner: tanıtım + üst kategoriler + yönetici bannerları, 5 sn'de bir değişir ---------- */
+const HERO_MS = 5000;
 function renderHero(banners) {
-  if (!banners.length || !$('#hero')) return;
   const hero = $('#hero');
-  hero.querySelector('.hero-fallback').style.display = 'none';
-  hero.insertAdjacentHTML('beforeend', banners.map((b, i) => {
+  if (!hero) return;
+  const imgOf = (list) => list.filter((x) => x.image_url).map((x) => x.image_url);
+  const sub = (href, name, n) => `<a class="chip" href="${href}">${esc(name)} <span class="qcount">(${n})</span></a>`;
+  const slides = [];
+  // 1) Tanıtım
+  slides.push(`<div class="slide intro">
+      <div class="hero-fallback"><h1>Kış Dönemi Etkinlikleri<span>Kayıtlar Başladı!</span></h1>
+      <p>Sinema, tiyatro, konser; ücretsiz kurslar ve sanat atölyeleri tek yerde.</p></div></div>`);
+  // 2) Üst kategoriler
+  const prog = (href, tag, title, text, count, imgs, color, subs) => slides.push(`<div class="slide prog-slide" style="${imgs[0] ? `--img:${cssUrl(imgs[0])}` : ''};--c:${esc(color)}">
+      <div class="ps-bg"></div>
+      <div class="ps-body"><span class="ptag">${tag}</span><h2>${title}</h2><p>${text}</p>
+        <div class="pcount">${count}</div>
+        ${subs.length ? `<div class="subs">${subs.join('')}</div>` : ''}
+        <a class="btn lg" href="${href}">Tümünü gör →</a></div>
+      ${imgs.length > 1 ? `<div class="ps-thumbs">${imgs.slice(0, 3).map((u) => `<span style="background-image:${cssUrl(u)}"></span>`).join('')}</div>` : ''}
+    </div>`);
+  const ev = shows(), evc = evCats().filter((c) => ev.some((x) => x.category_id === c.id));
+  if (ev.length) prog('etkinlikler.html', 'Biletli', 'Kültür-Sanat Etkinlikleri', 'Sinema, tiyatro, konser ve Pancar Deposu. Biletler bilet.nilufer.bel.tr üzerinden.',
+    `${ev.length} yaklaşan etkinlik`, imgOf(ev), '#1d4ed8', evc.map((c) => sub(`etkinlikler.html?c=${c.id}`, c.name, ev.filter((x) => x.category_id === c.id).length)));
+  const free = freeCats().filter((c) => events.some((e) => e.category_id === c.id));
+  prog('ucretsiz.html', 'Ücretsiz', 'Ücretsiz Atölye ve Kurslar', 'Kısa dönem atölye ve kurslar; kaydınızı bu sitede yaparsınız.',
+    `${events.filter((e) => e.next_session).length} etkinlik kayda açık`, imgOf(events), '#0092a8',
+    free.map((c) => sub(`ucretsiz.html?k=${c.id}`, c.name, events.filter((e) => e.category_id === c.id).length)));
+  const paidCats = categories.filter((c) => (c.kind === 'uzun' || c.kind === 'koro') && externals.some((x) => x.category_id === c.id));
+  const paid = externals.filter((x) => paidCats.some((c) => c.id === x.category_id));
+  if (paid.length) prog('atolyeler.html', 'Aylık ücretli', 'Ücretli Atölye ve Kurslar', 'Enstrüman, dans, güzel sanatlar, drama ve korolar; kayıt Nilüfer Sanat Atölyeleri üzerinden.',
+    `${paid.length} atölye · ${paid.filter((x) => x.open_count).length} kayda açık`, imgOf(paid), '#7c3aed',
+    paidCats.map((c) => sub(`atolyeler.html?b=${c.id}`, c.name, paid.filter((x) => x.category_id === c.id).length)));
+  // 3) Yönetici bannerları
+  banners.forEach((b) => {
     const tag = b.link_url ? 'a' : 'div';
-    return `<${tag} class="slide ${i ? '' : 'on'}" ${b.link_url ? `href="${esc(safeHref(b.link_url))}"` : ''}
+    slides.push(`<${tag} class="slide" ${b.link_url ? `href="${esc(safeHref(b.link_url))}"` : ''}
       style="background-image:${cssUrl(b.image_url)}" role="img" aria-label="${esc(b.title || 'Banner')}">
-      ${b.title ? `<span class="slide-title">${esc(b.title)}</span>` : ''}</${tag}>`;
-  }).join(''));
+      ${b.title ? `<span class="slide-title">${esc(b.title)}</span>` : ''}</${tag}>`);
+  });
+  hero.innerHTML = slides.join('');
+  const all = [...hero.querySelectorAll('.slide')];
+  all[0].classList.add('on');
   const dots = $('#heroDots');
-  if (banners.length < 2) return;
-  dots.innerHTML = banners.map((_, i) => `<button class="${i ? '' : 'on'}" data-i="${i}" aria-label="Banner ${i + 1}"></button>`).join('');
-  let idx = 0;
+  if (all.length < 2) return;
+  dots.innerHTML = all.map((_, i) => `<button class="${i ? '' : 'on'}" data-i="${i}" aria-label="${i + 1}. görsel"></button>`).join('');
+  let idx = 0, timer = null;
   const go = (n) => {
-    idx = (n + banners.length) % banners.length;
-    hero.querySelectorAll('.slide').forEach((s, i) => s.classList.toggle('on', i === idx));
+    idx = (n + all.length) % all.length;
+    all.forEach((s, i) => s.classList.toggle('on', i === idx));
     dots.querySelectorAll('button').forEach((d, i) => d.classList.toggle('on', i === idx));
   };
-  let timer = setInterval(() => go(idx + 1), 6000);
-  dots.addEventListener('click', (e) => { if (e.target.dataset.i) { go(+e.target.dataset.i); clearInterval(timer); timer = setInterval(() => go(idx + 1), 6000); } });
+  const start = () => { clearInterval(timer); timer = setInterval(() => go(idx + 1), HERO_MS); };
+  dots.addEventListener('click', (e) => { if (e.target.dataset.i) { go(+e.target.dataset.i); start(); } });
+  hero.addEventListener('mouseenter', () => clearInterval(timer));
+  hero.addEventListener('mouseleave', start);
+  hero.addEventListener('focusin', () => clearInterval(timer));
+  start();
 }
 
 /* ---------- Vitrinler (Ücretsiz Kurslar / Sanat Atölyeleri / Korolar) ---------- */
@@ -68,31 +104,6 @@ function weekShows() {
   return out;
 }
 const extOf = (kind) => externals.filter((x) => categories.find((c) => c.id === x.category_id)?.kind === kind);
-function renderPrograms() {
-  if (!$('#programs')) return;
-  const paidCats = categories.filter((c) => (c.kind === 'uzun' || c.kind === 'koro') && externals.some((x) => x.category_id === c.id));
-  const paid = externals.filter((x) => paidCats.some((c) => c.id === x.category_id));
-  const free = freeCats().filter((c) => events.some((e) => e.category_id === c.id));
-  const imgOf = (list) => list.find((x) => x.image_url)?.image_url;
-  const col = (href, tag, title, text, count, img, color, subs) => `<div class="pcol">
-    <a class="prog" href="${href}" style="${img ? `background-image:${cssUrl(img)}` : `background:${shade(color)}`}">
-      <span class="ptag">${tag}</span><div class="pbody"><h3>${title}</h3><p>${text}</p><div class="pcount">${count} ${ARROW}</div></div></a>
-    ${subs.length ? `<div class="subs">${subs.join('')}</div>` : ''}</div>`;
-  const sub = (href, name, n) => `<a class="chip" href="${href}">${esc(name)} <span class="qcount">(${n})</span></a>`;
-  const ev = shows(), evc = evCats().filter((c) => ev.some((x) => x.category_id === c.id));
-  $('#programs').classList.toggle('three', ev.length > 0);
-  $('#programs').innerHTML =
-    (ev.length ? col('etkinlikler.html', 'Biletli', 'Kültür-Sanat Etkinlikleri', 'Sinema, tiyatro, konser ve Pancar Deposu; bilet bilet.nilufer.bel.tr üzerinden.',
-      `${ev.length} yaklaşan etkinlik`, imgOf(ev), '#1d4ed8',
-      evc.map((c) => sub(`etkinlikler.html?c=${c.id}`, c.name, ev.filter((x) => x.category_id === c.id).length))) : '') +
-    col('ucretsiz.html', 'Ücretsiz', 'Ücretsiz Atölye ve Kurslar', 'Kısa dönem atölye ve kurslar; kaydınızı bu sitede yaparsınız.',
-      `${events.filter((e) => e.next_session).length} etkinlik kayda açık`, events.find((e) => e.image_url)?.image_url, '#0092a8',
-      free.map((c) => sub(`ucretsiz.html?k=${c.id}`, c.name, events.filter((e) => e.category_id === c.id).length))) +
-    (paid.length ? col('atolyeler.html', 'Aylık ücretli', 'Ücretli Atölye ve Kurslar', 'Uzun dönem sanat eğitimleri ve korolar; kayıt Nilüfer Sanat Atölyeleri üzerinden.',
-      `${paid.length} atölye · ${paid.filter((x) => x.open_count).length} kayda açık`, imgOf(paid), '#7c3aed',
-      paidCats.map((c) => sub(`atolyeler.html?b=${c.id}`, c.name, paid.filter((x) => x.category_id === c.id).length))) : '');
-}
-
 /* ---------- Tesisler ---------- */
 function renderFacilities() {
   if (!venues.length || !$('#tesisler')) return;
@@ -392,7 +403,7 @@ $('#confirmBtn').addEventListener('click', async () => {
 /* ---------- Başlat ---------- */
 const banners = await load();
 if (banners !== false) {
-  renderHero(banners); renderPrograms(); renderFacilities(); fillFilters(); fillOffices();
+  renderHero(banners); renderFacilities(); fillFilters(); fillOffices();
   const sp = new URLSearchParams(location.search), qv = sp.get('tesis'), kv = sp.get('k');
   if (qv && venues.some((v) => v.id === +qv)) $('#fVenue').value = qv;
   if (kv && [...$('#fCat').options].some((o) => o.value === kv)) $('#fCat').value = kv;

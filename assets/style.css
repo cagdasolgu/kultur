@@ -522,3 +522,29 @@ nav.main .dd-top.active{text-decoration:underline;text-underline-offset:6px}
 .koro{grid-template-columns:240px 1fr}
 .koro-img{min-height:0;aspect-ratio:3/4;align-self:start}
 @media (max-width:560px){.koro{grid-template-columns:1fr}.koro-img{min-height:0;aspect-ratio:3/4}}
+
+/* Ana banner: üst kategori slaytları */
+.hero-box{height:320px}
+.hero-box .slide.intro{display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+.prog-slide{display:flex !important;align-items:stretch;text-align:left;color:#fff;overflow:hidden;background:var(--c,#0092a8)}
+.prog-slide .ps-bg{position:absolute;inset:0;background:var(--img) center/cover no-repeat;filter:blur(2px);transform:scale(1.04)}
+.prog-slide::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 92%,#000) 0%,color-mix(in srgb,var(--c) 75%,transparent) 55%,rgba(0,0,0,.15) 100%)}
+.prog-slide>.ps-body,.prog-slide>.ps-thumbs{position:relative;z-index:1}
+.ps-body{flex:1;padding:28px 36px;display:flex;flex-direction:column;justify-content:center;gap:8px;max-width:640px}
+.ps-body .ptag{align-self:flex-start;background:#fff;color:var(--c);font-size:11px;font-weight:700;border-radius:999px;padding:3px 10px}
+.ps-body h2{font-size:32px;font-weight:800;line-height:1.1}
+.ps-body p{font-size:14px;opacity:.95}
+.ps-body .pcount{font-size:13px;font-weight:700}
+.ps-body .subs{display:flex;flex-wrap:wrap;gap:6px}
+.ps-body .subs .chip{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:#fff;text-decoration:none;font-size:12px;padding:4px 11px}
+.ps-body .subs .chip:hover{background:#fff;color:var(--c)}
+.ps-body .subs .qcount{color:inherit;opacity:.8}
+.ps-body .btn{align-self:flex-start;background:#fff;color:var(--c);text-decoration:none;margin-top:4px}
+.ps-body .btn .arrow{display:none}
+.ps-thumbs{display:flex;gap:10px;align-items:center;padding:24px 28px 24px 0}
+.ps-thumbs span{width:150px;aspect-ratio:3/4;border-radius:10px;background:center/cover no-repeat;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.ps-thumbs span:nth-child(2){transform:translateY(-12px)}
+@media (max-width:960px){.ps-thumbs{display:none}.hero-box{height:340px}.ps-body{padding:22px}.ps-body h2{font-size:26px}}
+@media (max-width:560px){.hero-box{height:400px}.ps-body p{font-size:13px}}
+.hero-box .slide{pointer-events:none}.hero-box .slide.on{pointer-events:auto}
+.ps-body p,.ps-body h2{color:#fff;margin:0}.ps-body h2{text-transform:none;font-style:normal}
