@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=21';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=23';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -194,9 +194,26 @@ function card(w) {
   </article>`;
 }
 
+$('#catSections').addEventListener('click', (e) => {
+  const d = e.target.closest('[data-day]');
+  if (d) {
+    const x = document.querySelector('.daybar')?.scrollLeft || 0;
+    selDay = d.dataset.day; daySetByUser = true; render();
+    const bar = document.querySelector('.daybar'); if (bar) bar.scrollLeft = x;
+    return;
+  }
+  const sl = e.target.closest('[data-slide]');
+  if (sl) {
+    const t = $('#dayTrack'); if (!t) return;
+    const w = t.querySelector('.wcard')?.getBoundingClientRect().width + 14 || 260;
+    t.scrollBy({ left: +sl.dataset.slide * w, behavior: 'smooth' });
+  }
+});
+
 /* ---------- Liste ---------- */
 const DAY = 864e5;
-const SOON_DAYS = 7;                       // ana sayfa "Etkinlikler": yalnızca bu hafta (7 gün) olanlar
+const SOON_DAYS = 7;
+let selDay = null, daySetByUser = false;   // ana sayfa: seçili gün                       // ana sayfa "Etkinlikler": yalnızca bu hafta (7 gün) olanlar
 function bucketOf(e) {
   if (!e.next_session) return e.session_count ? 'bitti' : 'yakinda';
   const d = (new Date(e.next_session) - Date.now()) / DAY;
@@ -222,17 +239,24 @@ function render() {
     const wk = dep || off ? [] : weekShows().filter(({ x }) => (!cat || x.category_id === cat) && (!ven || x._venues.includes(ven)) &&
       (!q || x._search.includes(q))).map(({ x, day, at }) => ({ day, at, html: () => eventCard(x, catOf(x.category_id), day) }));
     const all = [...week, ...wk].sort((a, b) => a.at.localeCompare(b.at));
+    // Haftanın 7 günü üstte kaydırılabilir sekme; seçilen günün etkinlikleri yatay kayan tek sıra
     const today = dKey(new Date()), tomorrow = dKey(new Date(Date.now() + DAY));
-    const days = [...new Set(all.map((e) => e.day))].sort();
-    html = days.map((d) => {
-      const items = all.filter((e) => e.day === d);
-      const date = fDay(d + 'T12:00:00+03:00');
-      const label = d === today ? `Bugün <small>${date}</small>` : d === tomorrow ? `Yarın <small>${date}</small>` : date;
-      return `<div class="cat-section"><h3 class="cat-title"><i style="background:var(--primary)"></i>${label} <small>${items.length} etkinlik</small></h3>
-        <div class="grid">${items.map((e) => e.html()).join('')}</div></div>`;
-    }).join('');
-    if (!html) html = `<div class="empty" style="margin-top:20px">Bu hafta ${cat || q || dep || off || ven ? 'bu kriterlere uygun ' : ''}etkinlik bulunmuyor.
-      <a href="etkinlikler.html" style="color:var(--primary);font-weight:600">Tüm etkinlikler →</a> · <a href="ucretsiz.html" style="color:var(--primary);font-weight:600">Ücretsiz atölye ve kurslar →</a></div>`;
+    const days = Array.from({ length: SOON_DAYS }, (_, i) => dKey(new Date(Date.now() + i * DAY)));
+    const count = (d) => all.filter((e) => e.day === d).length;
+    if (!days.includes(selDay) || (!count(selDay) && !daySetByUser)) selDay = days.find((d) => count(d)) || today;
+    const items = all.filter((e) => e.day === selDay);
+    const tab = (d) => {
+      const dt = new Date(d + 'T12:00:00+03:00');
+      const name = d === today ? 'Bugün' : d === tomorrow ? 'Yarın' : dt.toLocaleDateString('tr-TR', { weekday: 'long' });
+      const n = count(d);
+      return `<button class="day ${d === selDay ? 'on' : ''} ${n ? '' : 'empty'}" data-day="${d}" aria-pressed="${d === selDay}">
+        <b>${name}</b><small>${dt.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</small><span class="cnt">${n ? `${n} etkinlik` : '—'}</span></button>`;
+    };
+    html = all.length ? `<div class="cat-section"><div class="daybar" role="tablist" aria-label="Haftanın günleri">${days.map(tab).join('')}</div>
+      <div class="day-head"><h3 class="cat-title"><i style="background:var(--primary)"></i>${fDay(selDay + 'T12:00:00+03:00')} <small>${items.length} etkinlik</small></h3>
+        ${items.length > 1 ? `<div class="ctrl"><button class="nav-btn" data-slide="-1" aria-label="Önceki"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button class="nav-btn" data-slide="1" aria-label="Sonraki"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>` : ''}</div>
+      ${items.length ? `<div class="day-track" id="dayTrack">${items.map((e) => e.html()).join('')}</div>`
+        : '<div class="empty">Bu gün için etkinlik yok; üstten başka bir gün seçin.</div>'}</div>` : '';
   } else {
     html = freeCats().map((c) => {
       const items = list.filter((e) => e.category_id === c.id).sort((a, b) => ORDER[bucketOf(a)] - ORDER[bucketOf(b)] || byDate(a, b));

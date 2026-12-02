@@ -556,3 +556,26 @@ nav.main .dd-top.active{text-decoration:underline;text-underline-offset:6px}
 .group-grid b{font-size:12px;color:var(--muted)}
 .group-grid span{font-size:13px;font-weight:600}
 @media (max-width:900px){.group-grid{grid-template-columns:1fr}.group-grid b{display:none}}
+
+/* Uzun üst kategori adları: menü tek satırda kalsın */
+nav.main a,nav.main .dd-top{white-space:nowrap}
+@media (max-width:1180px) and (min-width:961px){nav.main{gap:16px}nav.main a{font-size:13px}}
+@media (max-width:1080px) and (min-width:961px){.topbar .hide-m{display:none}nav.main{gap:12px}nav.main a{font-size:12.5px}}
+
+/* Ana sayfa: haftanın günleri sekmeleri + yatay kayan etkinlikler */
+.daybar{display:grid;grid-template-columns:repeat(7,minmax(108px,1fr));gap:8px;overflow-x:auto;scrollbar-width:thin;padding:2px 2px 8px;margin-top:6px}
+.day{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 12px;cursor:pointer;font:inherit;color:var(--text);text-align:left;transition:background .15s,border-color .15s}
+.day b{font-size:14px;font-weight:700;text-transform:capitalize}
+.day small{font-size:12px;color:var(--muted)}
+.day .cnt{font-size:11px;font-weight:700;color:var(--primary);margin-top:3px}
+.day:hover{border-color:var(--primary)}
+.day.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.day.on small,.day.on .cnt{color:#fff}
+.day.empty{opacity:.55}
+.day-head{display:flex;align-items:center;justify-content:space-between;margin:16px 0 10px}
+.day-head .cat-title{margin:0}
+.day-head .ctrl{display:flex;gap:6px}
+.day-track{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 42px)/4);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;padding-bottom:8px}
+.day-track>.wcard{scroll-snap-align:start}
+@media (max-width:960px){.day-track{grid-auto-columns:calc((100% - 14px)/2)}}
+@media (max-width:560px){.day-track{grid-auto-columns:78%}.daybar{grid-template-columns:repeat(7,96px)}}
