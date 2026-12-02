@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=25';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=26';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -155,6 +155,18 @@ function fillOffices() {
 $('#fDept').addEventListener('change', () => { fillOffices(); render(); });
 ['#fCat', '#fOffice', '#fVenue'].forEach((s) => $(s).addEventListener('change', render));
 $('#fQ').addEventListener('input', render);
+/* Filtre paneli (tesis / müdürlük / büro) */
+const fBtn = $('#fBtn'), fPanel = $('#fPanel');
+fBtn?.addEventListener('click', (e) => { e.stopPropagation(); fPanel.classList.toggle('open'); fBtn.setAttribute('aria-expanded', fPanel.classList.contains('open')); });
+fPanel?.addEventListener('click', (e) => e.stopPropagation());
+document.addEventListener('click', () => fPanel?.classList.remove('open'));
+function updateBadge() {
+  const n = ['#fDept', '#fOffice', '#fVenue'].filter((s) => $(s) && $(s).value).length;
+  if ($('#fBadge')) { $('#fBadge').textContent = n || ''; $('#fBadge').style.display = n ? '' : 'none'; }
+  // Panelde gösterilecek seçenek yoksa düğmeyi gizle
+  const any = ['#fDept', '#fOffice', '#fVenue'].some((s) => $(s) && $(s).style.display !== 'none' && $(s).options.length > 1);
+  if (fBtn) fBtn.closest('.fpop').style.display = any ? '' : 'none';
+}
 $('#fClear').addEventListener('click', () => { $('#fQ').value = ''; $('#fCat').value = ''; $('#fDept').value = ''; $('#fVenue').value = ''; fillOffices(); render(); });
 $('#catChips').addEventListener('click', (e) => {
   const c = e.target.closest('[data-cat]'); if (!c) return;
@@ -194,7 +206,7 @@ function card(w) {
   </article>`;
 }
 
-$('#catSections').addEventListener('click', (e) => {
+($('#etkinlikler') || $('#catSections')).addEventListener('click', (e) => {
   const d = e.target.closest('[data-day]');
   if (d) {
     const x = document.querySelector('.daybar')?.scrollLeft || 0;
@@ -226,6 +238,7 @@ const byDate = (a, b) => (a.next_session || '9999').localeCompare(b.next_session
 const ORDER = { hafta: 0, ay: 0, sonra: 0, yakinda: 1, bitti: 2 };
 
 function render() {
+  updateBadge?.();
   const q = $('#fQ').value.toLocaleLowerCase('tr').trim();
   const cat = +$('#fCat').value, dep = +$('#fDept').value, off = +$('#fOffice').value, ven = +$('#fVenue').value;
   document.querySelectorAll('#catChips .chip').forEach((b) => b.classList.toggle('on', b.dataset.cat === $('#fCat').value));
@@ -253,10 +266,12 @@ function render() {
       return `<button class="day ${d === selDay ? 'on' : ''} ${n ? '' : 'empty'}" data-day="${d}" aria-pressed="${d === selDay}">
         <b>${name}</b><small>${dt.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</small><span class="cnt">${n ? `${n} etkinlik` : '—'}</span></button>`;
     };
-    html = all.length ? `<div class="cat-section"><div class="daybar-wrap">
+    const barHtml = `<div class="daybar-wrap">
         <button class="nav-btn day-nav" data-dayscroll="-1" aria-label="Önceki günler"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
         <div class="daybar" role="tablist" aria-label="Önümüzdeki 30 gün">${days.map(tab).join('')}</div>
-        <button class="nav-btn day-nav" data-dayscroll="1" aria-label="Sonraki günler"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+        <button class="nav-btn day-nav" data-dayscroll="1" aria-label="Sonraki günler"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>`;
+    if ($('#dayBar')) { const x = document.querySelector('.daybar')?.scrollLeft || 0; $('#dayBar').innerHTML = barHtml; const b2 = document.querySelector('.daybar'); if (b2) b2.scrollLeft = x; }
+    html = all.length ? `<div class="cat-section">
       <div class="day-head"><h3 class="cat-title"><i style="background:var(--primary)"></i>${fDay(selDay + 'T12:00:00+03:00')} <small>${items.length} etkinlik</small></h3>
         ${items.length > 1 ? `<div class="ctrl"><button class="nav-btn" data-slide="-1" aria-label="Önceki"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button class="nav-btn" data-slide="1" aria-label="Sonraki"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>` : ''}</div>
       ${items.length ? `<div class="day-track" id="dayTrack">${items.map((e) => e.html()).join('')}</div>`

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=25">
+<link rel="stylesheet" href="assets/style.css?v=26">
 </head>
 <body data-page="free">
 <div id="site-header"></div>
@@ -19,14 +19,19 @@
       <div><h2 data-group-name="kisa" data-group-title="kisa">Ücretsiz Atölye ve Kurslar</h2><p>Kısa dönem, ücretsiz atölye ve kurslarımız; kaydınızı bu sitede yaparsınız.</p></div>
       <a class="linkbtn" href="atolyeler.html">Ücretli atölye ve kurslar →</a>
     </div>
-    <div class="chips" id="catChips"></div>
-    <div class="filters">
-      <input id="fQ" type="search" placeholder="Etkinlik ara…" aria-label="Etkinlik ara">
-      <select id="fCat" aria-label="Kategori" style="display:none"><option value="">Tüm kategoriler</option></select>
-      <select id="fDept" aria-label="Müdürlük"><option value="">Tüm müdürlükler</option></select>
-      <select id="fOffice" aria-label="Büro" disabled><option value="">Tüm bürolar</option></select>
-      <select id="fVenue" aria-label="Tesis"><option value="">Tüm tesisler</option></select>
-      <button class="linkbtn" id="fClear" type="button">Filtreleri temizle</button>
+    <div class="toolbar2">
+      <div class="chips" id="catChips"></div>
+      <div class="tb-right">
+        <label class="search-sm"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="fQ" type="search" placeholder="Ara…" aria-label="Etkinlik ara"></label>
+        <div class="fpop"><button class="btn ghost" id="fBtn" type="button" aria-haspopup="true" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"/></svg>Filtre <span class="fbadge" id="fBadge" style="display:none"></span></button>
+          <div class="fpanel" id="fPanel">
+            <label for="fVenue">Tesis</label><select id="fVenue"><option value="">Tüm tesisler</option></select>
+            <label for="fDept">Müdürlük</label><select id="fDept"><option value="">Tüm müdürlükler</option></select>
+            <label for="fOffice">Büro</label><select id="fOffice" disabled><option value="">Tüm bürolar</option></select>
+            <select id="fCat" aria-label="Kategori" style="display:none"><option value="">Tüm kategoriler</option></select>
+            <button class="linkbtn" id="fClear" type="button">Filtreleri temizle</button>
+          </div></div>
+      </div>
     </div>
     <div id="catSections"><div class="empty">Etkinlikler yükleniyor…</div></div>
   </section>
@@ -80,6 +85,6 @@
   </div>
 </div>
 
-<script type="module" src="assets/app.js?v=25"></script>
+<script type="module" src="assets/app.js?v=26"></script>
 </body>
 </html>

@@ -599,3 +599,30 @@ nav.main a,nav.main .dd-top{white-space:nowrap}
   nav.main.open .dd-menu.mega .mcol{margin-bottom:6px}
 }
 .dd-menu.mega{left:auto;right:-60px}.dd-menu.mega a.mhead{align-items:flex-start;text-align:left}
+
+/* Takvim / liste araç çubuğu: kategori çipleri + arama + filtre paneli tek satırda */
+#dayBar{margin-bottom:6px}
+.toolbar2{display:flex;align-items:center;gap:12px;margin:6px 0 4px}
+.toolbar2 .chips{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;margin:0;padding:2px 0;scrollbar-width:none}
+.toolbar2 .chips::-webkit-scrollbar{display:none}
+.toolbar2 .chip{white-space:nowrap;padding:5px 12px;font-size:12px}
+.tb-right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.search-sm{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:0 12px;height:34px;margin:0;background:#fff;color:var(--muted)}
+.search-sm .i{width:15px;height:15px;flex:0 0 auto}
+.search-sm input{border:0;padding:0;width:150px;font-size:13px;outline:none;background:transparent}
+.search-sm:focus-within{border-color:var(--primary)}
+.fpop{position:relative}
+.fpop #fBtn{height:34px;padding:0 14px;font-size:12px;gap:6px}
+.fpop #fBtn .i{width:15px;height:15px}
+.fbadge{background:var(--primary);color:#fff;border-radius:999px;font-size:10px;min-width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px}
+.fpanel{display:none;position:absolute;right:0;top:calc(100% + 6px);width:260px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.12);padding:6px 14px 12px;z-index:40}
+.fpanel.open{display:block}
+.fpanel label{margin:10px 0 4px;font-size:12px}
+.fpanel select{font-size:13px;padding:8px 10px}
+.fpanel #fClear{margin-top:10px}
+.fpanel label:has(+select[style*="display: none"]){display:none}
+@media (max-width:640px){
+  .toolbar2{flex-wrap:wrap}
+  .toolbar2 .chips{flex-basis:100%}
+  .tb-right{flex:1}.search-sm{flex:1}.search-sm input{width:100%}
+}
