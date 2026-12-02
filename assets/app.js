@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=23';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=24';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -94,7 +94,7 @@ function renderHero(banners) {
 const freeCats = () => categories.filter((c) => (c.kind || 'kisa') === 'kisa');
 const evCats = () => categories.filter((c) => c.kind === 'etkinlik');
 const shows = () => extOf('etkinlik').filter(isUpcoming);          // biletli kültür-sanat etkinlikleri (yaklaşan)
-// Bu hafta seansı olan biletli etkinlikler: [{x, day}]
+// Önümüzdeki SOON_DAYS gün içinde seansı olan biletli etkinlikler: [{x, day}]
 function weekShows() {
   const now = Date.now(), out = [];
   for (const x of shows()) {
@@ -126,7 +126,7 @@ function renderFacilities() {
 
 /* ---------- Filtreler ---------- */
 function fillFilters() {
-  const pool = PAGE === 'home' ? events.filter((e) => bucketOf(e) === 'hafta') : events;
+  const pool = PAGE === 'home' ? events.filter((e) => ['hafta', 'ay'].includes(bucketOf(e))) : events;
   const wk = PAGE === 'home' ? weekShows() : [];
   const used = [...freeCats().filter((c) => pool.some((e) => e.category_id === c.id)), ...evCats().filter((c) => wk.some((w) => w.x.category_id === c.id))];
   $('#fCat').innerHTML = '<option value="">Tüm kategoriler</option>' + used.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
@@ -202,6 +202,8 @@ $('#catSections').addEventListener('click', (e) => {
     const bar = document.querySelector('.daybar'); if (bar) bar.scrollLeft = x;
     return;
   }
+  const ds = e.target.closest('[data-dayscroll]');
+  if (ds) { const bar = document.querySelector('.daybar'); bar?.scrollBy({ left: +ds.dataset.dayscroll * bar.clientWidth * 0.8, behavior: 'smooth' }); return; }
   const sl = e.target.closest('[data-slide]');
   if (sl) {
     const t = $('#dayTrack'); if (!t) return;
@@ -212,7 +214,7 @@ $('#catSections').addEventListener('click', (e) => {
 
 /* ---------- Liste ---------- */
 const DAY = 864e5;
-const SOON_DAYS = 7;
+const SOON_DAYS = 30;                      // ana sayfa takvimi: önümüzdeki 30 gün
 let selDay = null, daySetByUser = false;   // ana sayfa: seçili gün                       // ana sayfa "Etkinlikler": yalnızca bu hafta (7 gün) olanlar
 function bucketOf(e) {
   if (!e.next_session) return e.session_count ? 'bitti' : 'yakinda';
@@ -233,13 +235,12 @@ function render() {
     .sort(byDate);
   let html;
   if (PAGE === 'home') {
-    // Bu haftanın etkinlikleri, güne göre
     // Bu haftanın programı, güne göre: ücretsiz kurslar + biletli etkinlikler
-    const week = list.filter((e) => bucketOf(e) === 'hafta').map((e) => ({ day: dKey(e.next_session), at: e.next_session, html: () => card(e) }));
+    const week = list.filter((e) => ['hafta', 'ay'].includes(bucketOf(e))).map((e) => ({ day: dKey(e.next_session), at: e.next_session, html: () => card(e) }));
     const wk = dep || off ? [] : weekShows().filter(({ x }) => (!cat || x.category_id === cat) && (!ven || x._venues.includes(ven)) &&
       (!q || x._search.includes(q))).map(({ x, day, at }) => ({ day, at, html: () => eventCard(x, catOf(x.category_id), day) }));
     const all = [...week, ...wk].sort((a, b) => a.at.localeCompare(b.at));
-    // Haftanın 7 günü üstte kaydırılabilir sekme; seçilen günün etkinlikleri yatay kayan tek sıra
+    // Önümüzdeki 30 gün üstte yatay kayan sekmeler; seçilen günün etkinlikleri yatay kayan tek sıra
     const today = dKey(new Date()), tomorrow = dKey(new Date(Date.now() + DAY));
     const days = Array.from({ length: SOON_DAYS }, (_, i) => dKey(new Date(Date.now() + i * DAY)));
     const count = (d) => all.filter((e) => e.day === d).length;
@@ -247,16 +248,21 @@ function render() {
     const items = all.filter((e) => e.day === selDay);
     const tab = (d) => {
       const dt = new Date(d + 'T12:00:00+03:00');
-      const name = d === today ? 'Bugün' : d === tomorrow ? 'Yarın' : dt.toLocaleDateString('tr-TR', { weekday: 'long' });
+      const name = d === today ? 'Bugün' : d === tomorrow ? 'Yarın' : dt.toLocaleDateString('tr-TR', { weekday: 'long', timeZone: 'Europe/Istanbul' });
       const n = count(d);
       return `<button class="day ${d === selDay ? 'on' : ''} ${n ? '' : 'empty'}" data-day="${d}" aria-pressed="${d === selDay}">
         <b>${name}</b><small>${dt.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</small><span class="cnt">${n ? `${n} etkinlik` : '—'}</span></button>`;
     };
-    html = all.length ? `<div class="cat-section"><div class="daybar" role="tablist" aria-label="Haftanın günleri">${days.map(tab).join('')}</div>
+    html = all.length ? `<div class="cat-section"><div class="daybar-wrap">
+        <button class="nav-btn day-nav" data-dayscroll="-1" aria-label="Önceki günler"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="daybar" role="tablist" aria-label="Önümüzdeki 30 gün">${days.map(tab).join('')}</div>
+        <button class="nav-btn day-nav" data-dayscroll="1" aria-label="Sonraki günler"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
       <div class="day-head"><h3 class="cat-title"><i style="background:var(--primary)"></i>${fDay(selDay + 'T12:00:00+03:00')} <small>${items.length} etkinlik</small></h3>
         ${items.length > 1 ? `<div class="ctrl"><button class="nav-btn" data-slide="-1" aria-label="Önceki"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button class="nav-btn" data-slide="1" aria-label="Sonraki"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>` : ''}</div>
       ${items.length ? `<div class="day-track" id="dayTrack">${items.map((e) => e.html()).join('')}</div>`
         : '<div class="empty">Bu gün için etkinlik yok; üstten başka bir gün seçin.</div>'}</div>` : '';
+    if (!html) html = `<div class="empty" style="margin-top:20px">Önümüzdeki ${SOON_DAYS} gün içinde ${cat || q || dep || off || ven ? 'bu kriterlere uygun ' : ''}etkinlik bulunmuyor.
+      <a href="etkinlikler.html" style="color:var(--primary);font-weight:600">Tüm etkinlikler →</a> · <a href="ucretsiz.html" style="color:var(--primary);font-weight:600">Kısa dönem atölyeler →</a></div>`;
   } else {
     html = freeCats().map((c) => {
       const items = list.filter((e) => e.category_id === c.id).sort((a, b) => ORDER[bucketOf(a)] - ORDER[bucketOf(b)] || byDate(a, b));
