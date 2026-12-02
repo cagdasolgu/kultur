@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=26';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=27';
 
 mountChrome();
 
@@ -75,6 +75,7 @@ async function loadAll() {
   renderVenues();
   renderStats(); renderWs(); renderRegs(); renderCats(); renderDepts(); renderBanners(); renderSite(); fillSelects();
   loadExt().then(renderCats);   // dış kaynak listesi ve kategori sayıları
+  loadStudioBookings();          // stüdyo: onay bekleyen sayısı
 }
 
 function renderStats() {
@@ -1063,11 +1064,178 @@ $('#extRun').addEventListener('click', async (e) => {
   loadExt();
 });
 
+/* ---------- MÜZİK STÜDYOSU ---------- */
+const ST_LABEL = { bekliyor: ['Onay bekliyor', 'yedek'], onaylandi: ['Onaylandı', 'kayitli'], reddedildi: ['Reddedildi', 'iptal'],
+  iptal: ['İptal', 'iptal'], geldi: ['Kullanıldı', 'kayitli'], gelmedi: ['Gelinmedi', 'iptal'] };
+const DOW = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+const trDay = (d) => new Date(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', weekday: 'short', timeZone: 'Europe/Istanbul' });
+const trTime = (d) => new Date(d).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
+const isoLocal = (ms) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+let stBookings = [], stServices = [], stLoaded = false;
+$('#sbFrom').value = isoLocal(Date.now()); $('#sbTo').value = isoLocal(Date.now() + 30 * 864e5);
+
+async function loadStudio() {
+  await loadStudioBookings();
+  if (stLoaded) return;
+  stLoaded = true;
+  await Promise.all([loadStudioHours(), loadStudioServices(), loadStudioSettings()]);
+}
+async function loadStudioBookings() {
+  const { data, error } = await sb.rpc('admin_studio_bookings', { p_from: $('#sbFrom').value, p_to: $('#sbTo').value });
+  if (error) { $('#sbBody').innerHTML = `<tr><td colspan="6" class="empty">${esc(errMsg(error))}</td></tr>`; return; }
+  stBookings = data || [];
+  renderStudioBookings();
+}
+function renderStudioBookings() {
+  const f = $('#sbStatus').value;
+  const list = stBookings.filter((b) => !f || b.status === f);
+  const pend = stBookings.filter((b) => b.status === 'bekliyor' && Date.parse(b.ends_at) > Date.now()).length;
+  $('#stBadge').textContent = pend; $('#stBadge').style.display = pend ? '' : 'none';
+  $('#sbBody').innerHTML = list.map((b) => {
+    const [label, cls] = ST_LABEL[b.status] || [b.status, ''];
+    const past = Date.parse(b.ends_at) < Date.now();
+    const act = [];
+    if (b.status === 'bekliyor') act.push(['onaylandi', 'Onayla', ''], ['reddedildi', 'Reddet', 'ghost']);
+    if (b.status === 'onaylandi' && past) act.push(['geldi', 'Geldi', ''], ['gelmedi', 'Gelmedi', 'ghost']);
+    if (b.status === 'onaylandi' && !past) act.push(['iptal', 'İptal et', 'ghost']);
+    return `<tr>
+      <td><b>${trDay(b.starts_at)}</b><div class="muted" style="font-size:12px">${trTime(b.starts_at)}–${trTime(b.ends_at)}</div></td>
+      <td>${esc(b.service_name)}${b.price != null ? `<div class="muted" style="font-size:12px">${Number(b.price).toLocaleString('tr-TR')}₺</div>` : ''}</td>
+      <td><b>${esc(b.full_name || '—')}</b><div class="muted" style="font-size:12px">${esc(b.phone || '')}<br>${esc(b.email || '')}</div></td>
+      <td style="font-size:12px;white-space:normal;max-width:240px">${b.people} kişi${b.instruments?.length ? ` · ${esc(b.instruments.join(', '))}` : ''}${b.note ? `<div class="muted">“${esc(b.note)}”</div>` : ''}${b.admin_note ? `<div class="muted">Görevli notu: ${esc(b.admin_note)}</div>` : ''}</td>
+      <td><span class="status ${cls}">${label}</span></td>
+      <td style="white-space:nowrap">${act.map(([s, t, c]) => `<button class="btn sm ${c}" data-stset="${s}" data-id="${b.id}">${t}</button>`).join(' ')}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="empty">Bu aralıkta randevu yok.</td></tr>';
+}
+['#sbFrom', '#sbTo'].forEach((s) => $(s).addEventListener('change', loadStudioBookings));
+$('#sbStatus').addEventListener('change', renderStudioBookings);
+$('#sbBody').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-stset]'); if (!b) return;
+  const s = b.dataset.stset;
+  if ((s === 'reddedildi' || s === 'iptal') && b.dataset.sure !== '1') {
+    b.dataset.sure = '1'; b.textContent = 'Emin misiniz?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = s === 'iptal' ? 'İptal et' : 'Reddet'; }, 4000); return;
+  }
+  b.disabled = true;
+  const patch = { status: s, decided_at: new Date().toISOString() };
+  const { error } = await sb.from('studio_bookings').update(patch).eq('id', +b.dataset.id);
+  if (error) { toast(errMsg(error), 'err'); b.disabled = false; return; }
+  toast({ onaylandi: 'Randevu onaylandı.', reddedildi: 'Randevu reddedildi; saat yeniden boşa çıktı.', iptal: 'Randevu iptal edildi; saat boşa çıktı.', geldi: 'Kullanıldı olarak işaretlendi.', gelmedi: 'Gelinmedi olarak işaretlendi.' }[s]);
+  loadStudioBookings();
+});
+
+/* Çalışma saatleri ve kapalı günler */
+async function loadStudioHours() {
+  const [{ data: h }, { data: c }] = await Promise.all([
+    sb.from('studio_hours').select('*').order('weekday'),
+    sb.from('studio_closures').select('*').gte('day', isoLocal(Date.now())).order('day'),
+  ]);
+  $('#hoursRows').innerHTML = (h || []).map((x) => `<div class="hours-row" data-wd="${x.weekday}">
+      <label class="check" style="margin:0"><input type="checkbox" ${x.is_open ? 'checked' : ''} data-f="open"> ${DOW[x.weekday - 1]}</label>
+      <input type="time" step="1800" value="${x.opens.slice(0, 5)}" data-f="opens" aria-label="${DOW[x.weekday - 1]} açılış">
+      <span class="muted">–</span>
+      <input type="time" step="1800" value="${x.closes.slice(0, 5)}" data-f="closes" aria-label="${DOW[x.weekday - 1]} kapanış"></div>`).join('');
+  $('#closList').innerHTML = (c || []).length ? (c || []).map((x) => `<div class="mine-row"><div><b>${new Date(x.day + 'T12:00:00+03:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })}</b>
+      <span class="muted"> · ${x.starts ? `${x.starts.slice(0, 5)}–${x.ends.slice(0, 5)}` : 'Tüm gün'}${x.reason ? ` · ${esc(x.reason)}` : ''}</span></div>
+      <button class="btn sm ghost" type="button" data-cldel="${x.id}">Kaldır</button></div>`).join('') : '<p class="muted" style="font-size:12px">Planlanmış kapalı gün yok.</p>';
+}
+$('#hoursForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const rows = [...document.querySelectorAll('.hours-row')].map((r) => ({
+    weekday: +r.dataset.wd, is_open: r.querySelector('[data-f=open]').checked,
+    opens: r.querySelector('[data-f=opens]').value, closes: r.querySelector('[data-f=closes]').value }));
+  if (rows.some((r) => r.closes <= r.opens)) return toast('Kapanış saati açılıştan sonra olmalı.', 'err');
+  for (const r of rows) {
+    const { error } = await sb.from('studio_hours').update({ is_open: r.is_open, opens: r.opens, closes: r.closes }).eq('weekday', r.weekday);
+    if (error) return toast(errMsg(error), 'err');
+  }
+  toast('Çalışma saatleri kaydedildi.');
+});
+$('#closForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const day = $('#clDay').value, a = $('#clFrom').value, b = $('#clTo').value;
+  if (!day) return ($('#clErr').textContent = 'Tarih seçin.');
+  if ((a && !b) || (!a && b) || (a && b && b <= a)) return ($('#clErr').textContent = 'Saat aralığı eksik ya da hatalı; tüm gün için iki alanı da boş bırakın.');
+  $('#clErr').textContent = '';
+  const { error } = await sb.from('studio_closures').insert({ day, starts: a || null, ends: b || null, reason: $('#clReason').value.trim() || null });
+  if (error) return toast(errMsg(error), 'err');
+  $('#clFrom').value = ''; $('#clTo').value = ''; $('#clReason').value = '';
+  toast('Kapalı gün eklendi.'); loadStudioHours();
+});
+$('#closList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-cldel]'); if (!b) return;
+  const { error } = await sb.from('studio_closures').delete().eq('id', +b.dataset.cldel);
+  if (error) return toast(errMsg(error), 'err');
+  loadStudioHours();
+});
+
+/* Hizmetler */
+async function loadStudioServices() {
+  const { data } = await sb.from('studio_services').select('*').order('sort').order('id');
+  stServices = data || [];
+  $('#svcBody').innerHTML = stServices.map((s) => `<tr data-sid="${s.id}">
+    <td><input data-f="name" value="${esc(s.name)}" maxlength="60"></td>
+    <td><select data-f="kind"><option value="prova" ${s.kind === 'prova' ? 'selected' : ''}>Prova</option><option value="kayit" ${s.kind === 'kayit' ? 'selected' : ''}>Kayıt</option></select></td>
+    <td><input data-f="duration_min" type="number" min="30" max="480" step="30" value="${s.duration_min}" style="width:90px"></td>
+    <td><input data-f="price" type="number" min="0" value="${s.price ?? ''}" style="width:100px"></td>
+    <td><input data-f="sort" type="number" value="${s.sort}" style="width:70px"></td>
+    <td><input data-f="is_active" type="checkbox" ${s.is_active ? 'checked' : ''}></td>
+    <td><button class="btn sm" data-svsave="${s.id}">Kaydet</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Hizmet yok.</td></tr>';
+}
+$('#svcBody').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-svsave]'); if (!b) return;
+  const tr = b.closest('tr'), v = (f) => tr.querySelector(`[data-f=${f}]`);
+  const patch = { name: v('name').value.trim(), kind: v('kind').value, duration_min: +v('duration_min').value,
+    price: v('price').value === '' ? null : +v('price').value, sort: +v('sort').value || 0, is_active: v('is_active').checked };
+  if (!patch.name || patch.duration_min < 30 || patch.duration_min % 30) return toast('Ad gerekli; süre 30 dakikanın katı olmalı.', 'err');
+  const { error } = await sb.from('studio_services').update(patch).eq('id', +b.dataset.svsave);
+  if (error) return toast(errMsg(error), 'err');
+  toast('Hizmet kaydedildi.');
+});
+$('#svcAdd').addEventListener('click', async () => {
+  const { error } = await sb.from('studio_services').insert({ name: 'Yeni hizmet', kind: 'prova', duration_min: 60, price: null, sort: 99, is_active: false });
+  if (error) return toast(errMsg(error), 'err');
+  toast('Hizmet eklendi (pasif). Düzenleyip “Aktif”i işaretleyin.'); loadStudioServices();
+});
+
+/* Ayarlar */
+async function loadStudioSettings() {
+  const { data: s } = await sb.from('studio_settings').select('*').eq('id', 1).maybeSingle();
+  if (!s) return;
+  $('#ssOpen').checked = s.is_open; $('#ssTitle').value = s.title; $('#ssInfo').value = s.info || '';
+  $('#ssSlot').value = String(s.slot_minutes); $('#ssLead').value = s.lead_hours; $('#ssDays').value = s.max_days_ahead;
+  $('#ssActive').value = s.max_active; $('#ssCancel').value = s.cancel_hours; $('#ssPeople').value = s.max_people;
+  $('#ssShared').checked = s.shared_rooms; $('#ssInst').value = s.instruments.join(', ');
+  $('#ssTerms').value = s.terms_url || ''; $('#ssKvkk').value = s.kvkk_url || ''; $('#ssTaah').value = s.taahhut_url || '';
+}
+$('#stSetForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const url = (s) => { const v = $(s).value.trim(); return v || null; };
+  const urls = ['#ssTerms', '#ssKvkk', '#ssTaah'].map(url);
+  if (urls.some((u) => u && !/^https:\/\//.test(u))) return ($('#ssErr').textContent = 'Bağlantılar https:// ile başlamalı.');
+  $('#ssErr').textContent = '';
+  const patch = {
+    is_open: $('#ssOpen').checked, title: $('#ssTitle').value.trim() || '23 Nisan Müzik Stüdyosu', info: $('#ssInfo').value.trim() || null,
+    slot_minutes: +$('#ssSlot').value, lead_hours: +$('#ssLead').value, max_days_ahead: +$('#ssDays').value,
+    max_active: +$('#ssActive').value, cancel_hours: +$('#ssCancel').value, max_people: +$('#ssPeople').value,
+    shared_rooms: $('#ssShared').checked,
+    instruments: $('#ssInst').value.split(',').map((x) => x.trim()).filter(Boolean),
+    terms_url: urls[0], kvkk_url: urls[1], taahhut_url: urls[2], updated_at: new Date().toISOString(),
+  };
+  const { error } = await sb.from('studio_settings').update(patch).eq('id', 1);
+  if (error) return ($('#ssErr').textContent = errMsg(error));
+  toast('Stüdyo ayarları kaydedildi.');
+});
+$('#stTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-st]'); if (!b) return;
+  document.querySelectorAll('#stTabs button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('[data-stp]').forEach((p) => (p.style.display = p.dataset.stp === b.dataset.st ? '' : 'none'));
+});
+
 /* ---------- MODALLAR VE SEKMELER ---------- */
 [wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
 document.addEventListener('keydown', (e) => e.key === 'Escape' && [wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.classList.remove('open')));
 
-const TABS = ['ws', 'regs', 'absences', 'rules', 'cats', 'ext', 'depts', 'venues', 'staff', 'banners', 'site'];
+const TABS = ['ws', 'regs', 'absences', 'rules', 'cats', 'studio', 'ext', 'depts', 'venues', 'staff', 'banners', 'site'];
 function switchTab(t) {
   document.querySelectorAll('#adminTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   $('#adminH').textContent = $(`#adminTabs [data-t="${t}"]`).textContent.trim();
@@ -1075,6 +1243,7 @@ function switchTab(t) {
   history.replaceState(null, '', '#' + t);
   if (t === 'staff') loadStaff();
   if (t === 'ext') loadExt();
+  if (t === 'studio') loadStudio();
 }
 $('#adminTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) switchTab(b.dataset.t); });
 

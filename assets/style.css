@@ -626,3 +626,52 @@ nav.main a,nav.main .dd-top{white-space:nowrap}
   .toolbar2 .chips{flex-basis:100%}
   .tb-right{flex:1}.search-sm{flex:1}.search-sm input{width:100%}
 }
+
+/* 23 Nisan Müzik Stüdyosu */
+.studio{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;margin-top:22px;align-items:start}
+.st-step{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;margin:0 0 12px}
+.st-step span{width:26px;height:26px;border-radius:50%;background:var(--primary);color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+.svc-list{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px}
+.svc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;cursor:pointer;font:inherit;color:var(--text)}
+.svc b{font-size:14px}.svc span{font-size:12px;color:var(--muted)}.svc em{font-style:normal;font-weight:700;color:var(--primary);margin-top:4px}
+.svc:hover{border-color:var(--primary)}
+.svc.on{border-color:var(--primary);background:var(--primary);color:#fff}.svc.on span,.svc.on em{color:#fff}
+.cal{border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-head b{font-size:15px;text-transform:capitalize}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-dow span{font-size:11px;font-weight:700;color:var(--muted);text-align:center;padding-bottom:4px}
+.cal-day{aspect-ratio:1/1;border:1px solid var(--line);border-radius:10px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;font:inherit;color:var(--text);padding:2px}
+.cal-day b{font-size:14px}.cal-day small{font-size:9.5px;font-weight:700}
+.cal-day.free{background:#ecfdf5;border-color:#a7f3d0}.cal-day.free small{color:#047857}
+.cal-day.full{background:#fef2f2;border-color:#fecaca}.cal-day.full small{color:#b91c1c}
+.cal-day.off{background:#f3f4f6;color:#9ca3af}
+.cal-day.out{background:transparent;border-color:transparent;color:#d1d5db;cursor:default}
+.cal-day.today b{text-decoration:underline;text-underline-offset:3px}
+.cal-day.on{outline:2px solid var(--primary);outline-offset:1px}
+.cal-day:not(:disabled):hover{border-color:var(--primary)}
+.cal-legend,.slot-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:10px}
+.lgd{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.lgd.free{background:#a7f3d0}.lgd.full{background:#fecaca}.lgd.off{background:#e5e7eb}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.slot{display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--line);border-radius:10px;padding:10px 6px;background:#fff;font:inherit;cursor:pointer}
+.slot b{font-size:14px}.slot small{font-size:11px;font-weight:600}
+.slot.free{border-color:#6ee7b7;background:#ecfdf5;color:#065f46}
+.slot.free:hover{background:var(--primary);border-color:var(--primary);color:#fff}
+.slot.full{background:#fef2f2;border-color:#fecaca;color:#b91c1c;cursor:not-allowed}
+.slot.past,.slot.off{background:#f3f4f6;color:#9ca3af;cursor:not-allowed}
+.st-mine{margin-top:24px}
+.st-mine h3{font-size:15px;font-weight:700;color:var(--primary);margin-bottom:8px}
+.mine-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.inst{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:4px}
+@media (max-width:900px){.studio{grid-template-columns:minmax(0,1fr)}.svc-list{grid-template-columns:1fr 1fr 1fr}}
+@media (max-width:520px){.svc-list{grid-template-columns:1fr}.svc{flex-direction:row;align-items:center;gap:8px}.svc em{margin:0 0 0 auto}.cal-day small{font-size:8.5px}}
+
+/* Yönetim: müzik stüdyosu */
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:#f3f4f6;border-radius:10px;padding:4px;margin-bottom:16px}
+.seg button{border:0;background:transparent;border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.on{background:#fff;color:var(--primary);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.hours-rows{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.hours-row{display:grid;grid-template-columns:160px 130px 14px 130px;align-items:center;gap:8px}
+.hours-row input[type=time]{padding:7px 10px}
+.tab-badge{background:#dc2626;color:#fff;border-radius:999px;font-size:10px;font-weight:700;min-width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;margin-left:auto}
