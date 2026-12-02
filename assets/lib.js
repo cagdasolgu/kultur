@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=16';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=17';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -264,7 +264,7 @@ export function eventCard(x, cat, day = null) {
          <div class="times">${sess.filter((s) => dayKey(s.at) === dayKey(sess[0].at)).map((s) => `<span>${fmtTime(s.at)}</span>`).join('')}</div>`
       : x.next_at ? `<div class="meta">${CAL_I}<span>${fmtDay(x.next_at)}</span></div>` : `<div class="meta">${CAL_I}<span>Seans tarihleri yakında</span></div>`;
   return `<article class="wcard ev">
-    <div class="wimg" style="${x.image_url ? `background-image:${cssUrl(x.image_url)}` : `background:${esc(cat?.color || '#0092a8')}`};background-size:cover;background-position:center top">
+    <div class="wimg ${x.image_url ? 'poster' : ''}" style="${x.image_url ? `--img:${cssUrl(x.image_url)}` : `background:${esc(cat?.color || '#0092a8')}`}">
       <span class="badge" style="color:${esc(cat?.color || 'var(--primary)')}">${esc(cat?.name || 'Etkinlik')}</span></div>
     <div class="dept">Kültür-Sanat Etkinliği</div>
     <h3>${esc(x.title)}</h3>

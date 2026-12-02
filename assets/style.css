@@ -503,7 +503,6 @@ nav.main .dd-top.active{text-decoration:underline;text-underline-offset:6px}
 }
 
 /* Biletli etkinlik kartları */
-.wcard.ev .wimg{height:170px}
 .ev-info{font-size:12px;color:var(--muted);margin-bottom:4px}
 .times{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .times span{font-size:12px;font-weight:700;color:var(--primary);background:rgba(0,146,168,.08);border-radius:6px;padding:4px 9px}
@@ -513,3 +512,9 @@ nav.main .dd-top.active{text-decoration:underline;text-underline-offset:6px}
 .programs.three{grid-template-columns:repeat(3,1fr)}
 @media (max-width:900px){.programs.three{grid-template-columns:1fr}}
 .wcard.ev .times,.wcard.ev>.seat-txt,.wcard.ev>.meta:last-of-type{margin-bottom:12px}
+
+/* Bilet afişleri: diğer kartlarla aynı boyut; afiş kırpılmadan ortada, arkası afişin bulanık hali */
+.wimg.poster{overflow:hidden;background:#1f2937}
+.wimg.poster::before{content:"";position:absolute;inset:-16px;background:var(--img) center/cover no-repeat;filter:blur(14px) brightness(.75);transform:scale(1.05)}
+.wimg.poster::after{content:"";position:absolute;inset:0;background:var(--img) center/contain no-repeat}
+.wimg.poster .badge{z-index:1}
