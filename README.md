@@ -36,6 +36,12 @@ Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de
 5. `supabase/005_bilet_yoklama.sql` – QR bilet kodları, yoklama, bilet kontrol personeli, personel yetki yönetimi
 6. `supabase/006_seans_devamsizlik.sql` – seanslar, kayıt onayı, devamsızlık kuralları, uyarı puanları, `pg_cron` zamanlayıcısı
 7. `supabase/007_programlar_donemler.sql` – programlar (kurs şablonu) ve dönemler/gruplar
+8. `supabase/008_dis_etkinlikler.sql` – nilufersanatatolye.com köprüsü: `external_events` tablosu, Müzik/Dans/Görsel Sanatlar/Drama kategorileri, Vault anahtarı, `pg_net` + `pg_cron` zamanlayıcısı (Edge Function `supabase/functions/sanatatolye-sync` yayınlandıktan sonra)
+
+**Nilüfer Sanat Atölyeleri köprüsü:**
+- `sanatatolye-sync` Edge Function'ı nilufersanatatolye.com'daki atölyeleri (ad, görsel, kısa özet, mekan/öğretmen grupları, seans etiketleri, aylık ücret, doluluk) günde iki kez (07:37 ve 16:37) çeker. Kaynakta kaldırılan atölyeler gizlenir.
+- Ana sayfada kategori bölümlerinde “Nilüfer Sanat Atölyeleri” etiketli, ücretli kartlar olarak listelenir; “Detay ve Kayıt” bağlantısı kaynak sayfayı yeni sekmede açar. Kayıt ve ödeme kaynak sitede yapılır.
+- Yönetim Paneli → **Dış Kaynaklar**: gizle/göster, kategori değiştir (sonraki eşitlemelerde korunur), son eşitleme durumu ve “Şimdi güncelle”.
 
 **Programlar ve dönemler:**
 - **Program**: kursun değişmeyen bilgileri — ad, açıklama, kategori, müdürlük/büro, görsel ve katılım şartları (yaş, cinsiyet, eğitim; tüm dönemlerde sabit).
