@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=27';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=28';
 
 mountChrome();
 
@@ -76,6 +76,7 @@ async function loadAll() {
   renderStats(); renderWs(); renderRegs(); renderCats(); renderDepts(); renderBanners(); renderSite(); fillSelects();
   loadExt().then(renderCats);   // dış kaynak listesi ve kategori sayıları
   loadStudioBookings();          // stüdyo: onay bekleyen sayısı
+  loadHallApps();                // salon tahsisi: yeni başvuru sayısı
 }
 
 function renderStats() {
@@ -1231,11 +1232,225 @@ $('#stTabs').addEventListener('click', (e) => {
   document.querySelectorAll('[data-stp]').forEach((p) => (p.style.display = p.dataset.stp === b.dataset.st ? '' : 'none'));
 });
 
+/* ---------- SALON TAHSİSİ ---------- */
+const HS_LABEL = { alindi: ['Yeni', 'yedek'], inceleniyor: ['İnceleniyor', 'yedek'], ek_bilgi: ['Ek bilgi istendi', 'warn'],
+  onaylandi: ['Onaylandı', 'kayitli'], reddedildi: ['Reddedildi', 'iptal'], iptal: ['İptal', 'iptal'], yanit: ['Başvuran yanıtladı', 'yedek'] };
+const HS_ACTIVE = ['alindi', 'inceleniyor', 'ek_bilgi'];
+let hallApps = [], hallRooms = [], hallLoaded = false;
+const tzo = { timeZone: 'Europe/Istanbul' };
+const hDate = (d) => new Date(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', weekday: 'short', ...tzo });
+const hTime = (d) => new Date(d).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', ...tzo });
+const hallModal = $('#hallModal'), mailModal = $('#mailModal');
+[hallModal, mailModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
+
+async function loadHall() {
+  await loadHallApps();
+  if (hallLoaded) return;
+  hallLoaded = true;
+  await Promise.all([loadHallRooms(), loadHallSettings()]);
+  loadHallBlocks(); loadMail();
+}
+async function loadHallApps() {
+  const { data, error } = await sb.from('hall_applications').select('*, rooms(name, capacity, venues(name))').order('created_at', { ascending: false }).limit(500);
+  if (error) { $('#haBody').innerHTML = `<tr><td colspan="6" class="empty">${esc(errMsg(error))}</td></tr>`; return; }
+  hallApps = data || [];
+  const n = hallApps.filter((a) => a.status === 'alindi').length;
+  $('#hsBadge').textContent = n; $('#hsBadge').style.display = n ? '' : 'none';
+  renderHallApps();
+}
+function renderHallApps() {
+  const f = $('#haStatus').value, r = +$('#haRoom').value, q = $('#haQ').value.toLocaleLowerCase('tr').trim();
+  const list = hallApps.filter((a) => (f === 'aktif' ? HS_ACTIVE.includes(a.status) : !f || a.status === f) && (!r || a.room_id === r) &&
+    (!q || `${a.app_no} ${a.org_name || ''} ${a.contact_name} ${a.event_title}`.toLocaleLowerCase('tr').includes(q)));
+  $('#haBody').innerHTML = list.map((a) => {
+    const [label, cls] = HS_LABEL[a.status] || [a.status, ''];
+    return `<tr>
+      <td><b>${esc(a.app_no)}</b><div class="muted" style="font-size:12px">${new Date(a.created_at).toLocaleDateString('tr-TR', tzo)}</div></td>
+      <td>${a.org_name ? `<b>${esc(a.org_name)}</b><br>` : ''}<span style="font-size:12px">${esc(a.contact_name)}</span></td>
+      <td style="white-space:normal;max-width:220px">${esc(a.event_title)}<div class="muted" style="font-size:12px">${esc(a.event_type === 'Diğer' && a.event_type_other ? a.event_type_other : a.event_type)} · ${a.audience} kişi${a.ticketed ? ' · ücretli' : ''}</div></td>
+      <td style="font-size:12px"><b>${esc(a.rooms?.name || '')}</b> — ${esc(a.rooms?.venues?.name || '')}<br>${hDate(a.starts_at)} ${hTime(a.starts_at)}–${hTime(a.ends_at)}</td>
+      <td><span class="status ${cls}">${label}</span></td>
+      <td><button class="btn sm" data-hopen="${a.id}">İncele</button></td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="empty">Kayıt yok.</td></tr>';
+}
+['#haStatus', '#haRoom'].forEach((s) => $(s).addEventListener('change', renderHallApps));
+$('#haQ').addEventListener('input', renderHallApps);
+$('#haBody').addEventListener('click', (e) => { const b = e.target.closest('[data-hopen]'); if (b) openHall(+b.dataset.hopen); });
+
+async function openHall(id) {
+  const a = hallApps.find((x) => x.id === id); if (!a) return;
+  const [{ data: ev }, links] = await Promise.all([
+    sb.from('hall_app_events').select('*').eq('app_id', id).order('created_at'),
+    Promise.all((a.files || []).map(async (f) => {
+      const { data } = await sb.storage.from('tahsis').createSignedUrl(f.path, 600);
+      return `<a href="${esc(data?.signedUrl || '#')}" target="_blank" rel="noopener">${esc(f.name)}</a> <span class="muted">(${Math.round((f.size || 0) / 1024)} KB)</span>`;
+    })),
+  ]);
+  const from = Date.parse(a.setup_at || a.starts_at), to = Date.parse(a.ends_at);
+  const clash = hallApps.filter((x) => x.id !== a.id && x.room_id === a.room_id && ['onaylandi', ...HS_ACTIVE].includes(x.status) &&
+    Date.parse(x.setup_at || x.starts_at) < to && Date.parse(x.ends_at) > from);
+  const [label, cls] = HS_LABEL[a.status] || [a.status, ''];
+  const row = (k, v) => v ? `<tr><th>${k}</th><td>${v}</td></tr>` : '';
+  $('#hmTitle').textContent = a.event_title;
+  $('#hmSub').innerHTML = `${esc(a.app_no)} · <span class="status ${cls}">${label}</span>`;
+  $('#hmBody').innerHTML = `
+    ${clash.length ? `<div class="info warn" style="margin-top:12px"><b>Çakışma:</b> ${clash.map((x) => `${esc(x.app_no)} (${esc((HS_LABEL[x.status] || [x.status])[0])}, ${hTime(x.setup_at || x.starts_at)}–${hTime(x.ends_at)})`).join(', ')}</div>` : ''}
+    <table class="kv">
+      ${row('Başvuran', `${a.applicant_type === 'kurum' ? `<b>${esc(a.org_name || '')}</b>${a.org_activity ? ` · ${esc(a.org_activity)}` : ''}<br>` : 'Kişi başvurusu<br>'}${esc(a.contact_name)} · <a href="tel:${esc(a.contact_phone)}">${esc(a.contact_phone)}</a> · <a href="mailto:${esc(a.contact_email)}">${esc(a.contact_email)}</a>`)}
+      ${row('Salon', `${esc(a.rooms?.name || '')} — ${esc(a.rooms?.venues?.name || '')}${a.rooms?.capacity ? ` (${a.rooms.capacity} kişilik)` : ''}`)}
+      ${row('Tarih', `${hDate(a.starts_at)} · ${hTime(a.starts_at)}–${hTime(a.ends_at)}${a.setup_at ? ` · kurulum ${hTime(a.setup_at)}` : ''}`)}
+      ${row('Alternatif tarih', a.alt_starts_at ? hDate(a.alt_starts_at) : '')}
+      ${row('Tür', esc(a.event_type === 'Diğer' && a.event_type_other ? `Diğer: ${a.event_type_other}` : a.event_type))}
+      ${row('Katılımcı', `${a.audience} kişi · ${a.ticketed ? 'Ücretli etkinlik' : 'Ücretsiz etkinlik'}`)}
+      ${row('Amaç', esc(a.event_purpose))}
+      ${row('Açıklamalar', esc(a.description).replace(/\n/g, '<br>'))}
+      ${row('Teknik ihtiyaçlar', esc([...(a.tech || []), a.extra_needs].filter(Boolean).join(', ')))}
+      ${row('Belgeler', links.join('<br>'))}
+    </table>
+    <label>Geçmiş</label>
+    <ol class="hist">${(ev || []).map((h) => `<li><b>${(HS_LABEL[h.status] || [h.status])[0]}</b>${h.by_staff ? ' <span class="muted">(birim)</span>' : ''} <span class="muted">${new Date(h.created_at).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short', ...tzo })}</span>${h.note ? `<div class="muted">${esc(h.note)}</div>` : ''}</li>`).join('')}</ol>
+    <label for="hmNote">Başvurana iletilecek açıklama <span class="muted" style="font-weight:400">(e-postaya ve başvuranın ekranına eklenir; “Ek bilgi iste” ve “Reddet” için zorunlu)</span></label>
+    <textarea id="hmNote" rows="3" maxlength="2000"></textarea>
+    <div class="hm-actions">
+      ${a.status === 'alindi' ? '<button class="btn ghost" data-hset="inceleniyor">İncelemeye al</button>' : ''}
+      ${HS_ACTIVE.includes(a.status) ? '<button class="btn ghost" data-hset="ek_bilgi">Ek bilgi iste</button><button class="btn" data-hset="onaylandi">Onayla</button><button class="btn danger" data-hset="reddedildi">Reddet</button>' : ''}
+      ${a.status === 'onaylandi' ? '<button class="btn danger" data-hset="iptal">Tahsisi iptal et</button>' : ''}
+    </div>
+    <p class="err" id="hmErr"></p>
+    <label for="hmInternal">İç not <span class="muted" style="font-weight:400">(yalnız yönetim görür)</span></label>
+    <textarea id="hmInternal" rows="2" maxlength="2000">${esc(a.internal_note || '')}</textarea>
+    <div style="text-align:right;margin-top:8px"><button class="btn sm ghost" data-hint="1">İç notu kaydet</button></div>`;
+  hallModal.dataset.id = id;
+  hallModal.classList.add('open');
+}
+$('#hmBody').addEventListener('click', async (e) => {
+  const id = +hallModal.dataset.id;
+  const b = e.target.closest('[data-hset]');
+  if (b) {
+    const s = b.dataset.hset, note = $('#hmNote').value;
+    if (['reddedildi', 'iptal'].includes(s) && b.dataset.sure !== '1') { b.dataset.sure = '1'; const t = b.textContent; b.textContent = 'Emin misiniz?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = t; }, 4000); return; }
+    b.disabled = true;
+    const { error } = await sb.rpc('admin_set_hall_status', { p_id: id, p_status: s, p_note: note });
+    if (error) { $('#hmErr').textContent = errMsg(error); b.disabled = false; return; }
+    toast({ inceleniyor: 'İncelemeye alındı.', ek_bilgi: 'Ek bilgi istendi; başvurana e-posta sıraya alındı.', onaylandi: 'Başvuru onaylandı; salon takvimde kapatıldı.', reddedildi: 'Başvuru reddedildi.', iptal: 'Tahsis iptal edildi.' }[s]);
+    await loadHallApps(); loadMail(); openHall(id);
+    return;
+  }
+  if (e.target.closest('[data-hint]')) {
+    const { error } = await sb.rpc('admin_set_hall_internal_note', { p_id: id, p_note: $('#hmInternal').value });
+    if (error) return toast(errMsg(error), 'err');
+    toast('İç not kaydedildi.'); loadHallApps();
+  }
+});
+
+/* Salonlar */
+async function loadHallRooms() {
+  const { data } = await sb.from('rooms').select('id,name,capacity,features,tahsis_info,tahsis_open,venue_id,venues(name)').order('name');
+  hallRooms = (data || []).sort((x, y) => (x.venues?.name || '').localeCompare(y.venues?.name || '', 'tr') || x.name.localeCompare(y.name, 'tr'));
+  const opts = hallRooms.map((r) => `<option value="${r.id}">${esc(r.venues?.name || '')} — ${esc(r.name)}</option>`).join('');
+  $('#haRoom').innerHTML = '<option value="">Tüm salonlar</option>' + opts;
+  $('#hbRoom').innerHTML = hallRooms.filter((r) => r.tahsis_open).map((r) => `<option value="${r.id}">${esc(r.venues?.name || '')} — ${esc(r.name)}</option>`).join('');
+  $('#hrBody').innerHTML = hallRooms.map((r) => `<tr data-rid="${r.id}">
+    <td><span class="muted" style="font-size:12px">${esc(r.venues?.name || '')}</span><br><b>${esc(r.name)}</b></td>
+    <td><input data-f="capacity" type="number" min="1" value="${r.capacity ?? ''}" style="width:90px"></td>
+    <td><input data-f="features" value="${esc((r.features || []).join(', '))}" placeholder="Sahne, ses sistemi…"></td>
+    <td><input data-f="tahsis_info" value="${esc(r.tahsis_info || '')}" maxlength="200"></td>
+    <td><input data-f="tahsis_open" type="checkbox" ${r.tahsis_open ? 'checked' : ''}></td>
+    <td><button class="btn sm" data-rsave="${r.id}">Kaydet</button></td></tr>`).join('');
+}
+$('#hrBody').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-rsave]'); if (!b) return;
+  const tr = b.closest('tr'), v = (f) => tr.querySelector(`[data-f=${f}]`);
+  const patch = { capacity: v('capacity').value ? +v('capacity').value : null, tahsis_open: v('tahsis_open').checked,
+    features: v('features').value.split(',').map((x) => x.trim()).filter(Boolean), tahsis_info: v('tahsis_info').value.trim() || null };
+  const { error } = await sb.from('rooms').update(patch).eq('id', +b.dataset.rsave);
+  if (error) return toast(errMsg(error), 'err');
+  toast('Salon kaydedildi.'); loadHallRooms();
+});
+
+/* Kapalı zamanlar */
+async function loadHallBlocks() {
+  const { data } = await sb.from('hall_blocks').select('*, rooms(name, venues(name))').gte('ends_at', new Date().toISOString()).order('starts_at');
+  $('#hbList').innerHTML = (data || []).length ? data.map((k) => `<div class="mine-row"><div><b>${esc(k.rooms?.name || '')}</b> <span class="muted">— ${esc(k.rooms?.venues?.name || '')}</span>
+      <div class="muted" style="font-size:12px">${hDate(k.starts_at)} · ${hTime(k.starts_at)}–${hTime(k.ends_at)}${k.reason ? ` · ${esc(k.reason)}` : ''}</div></div>
+      <button class="btn sm ghost" type="button" data-hbdel="${k.id}">Kaldır</button></div>`).join('') : '<p class="muted" style="font-size:12px">Planlanmış kapalı zaman yok.</p>';
+}
+$('#hbForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const day = $('#hbDay').value, a = $('#hbFrom').value, b = $('#hbTo').value;
+  if (!day || !a || !b || b <= a) return ($('#hbErr').textContent = 'Tarih ve geçerli bir saat aralığı girin.');
+  $('#hbErr').textContent = '';
+  const { error } = await sb.from('hall_blocks').insert({ room_id: +$('#hbRoom').value, starts_at: new Date(`${day}T${a}:00+03:00`).toISOString(),
+    ends_at: new Date(`${day}T${b}:00+03:00`).toISOString(), reason: $('#hbReason').value.trim() || null });
+  if (error) return toast(errMsg(error), 'err');
+  $('#hbReason').value = ''; toast('Kapalı zaman eklendi.'); loadHallBlocks();
+});
+$('#hbList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-hbdel]'); if (!b) return;
+  const { error } = await sb.from('hall_blocks').delete().eq('id', +b.dataset.hbdel);
+  if (error) return toast(errMsg(error), 'err');
+  loadHallBlocks();
+});
+
+/* Ayarlar */
+async function loadHallSettings() {
+  const { data: s } = await sb.from('hall_settings').select('*').eq('id', 1).maybeSingle();
+  if (!s) return;
+  $('#hsOpen').checked = s.is_open; $('#hsInfoT').value = s.info || '';
+  $('#hsMin').value = s.min_days_before; $('#hsMax').value = s.max_days_ahead; $('#hsHours').value = s.max_hours;
+  $('#hsTypes').value = s.event_types.join(', '); $('#hsTech').value = s.tech_options.join(', ');
+  $('#hsRules').value = s.rules_url || ''; $('#hsKvkk').value = s.kvkk_url || ''; $('#hsNotify').value = s.notify_email || '';
+}
+$('#hsSetForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const val = (s) => $(s).value.trim() || null;
+  const urls = [val('#hsRules'), val('#hsKvkk')];
+  if (urls.some((u) => u && !/^https:\/\//.test(u))) return ($('#hsErr').textContent = 'Bağlantılar https:// ile başlamalı.');
+  const mail = val('#hsNotify');
+  if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return ($('#hsErr').textContent = 'Birim e-postası geçersiz.');
+  const types = $('#hsTypes').value.split(',').map((x) => x.trim()).filter(Boolean);
+  if (!types.length) return ($('#hsErr').textContent = 'En az bir etkinlik türü girin.');
+  $('#hsErr').textContent = '';
+  const { error } = await sb.from('hall_settings').update({
+    is_open: $('#hsOpen').checked, info: val('#hsInfoT'), min_days_before: +$('#hsMin').value, max_days_ahead: +$('#hsMax').value,
+    max_hours: +$('#hsHours').value, event_types: types, tech_options: $('#hsTech').value.split(',').map((x) => x.trim()).filter(Boolean),
+    rules_url: urls[0], kvkk_url: urls[1], notify_email: mail, updated_at: new Date().toISOString() }).eq('id', 1);
+  if (error) return ($('#hsErr').textContent = errMsg(error));
+  toast('Salon tahsis ayarları kaydedildi.');
+});
+
+/* E-posta kuyruğu */
+let mails = [];
+const MAIL_ST = { bekliyor: ['Bekliyor', 'yedek'], gonderildi: ['Gönderildi', 'kayitli'], hata: ['Hata', 'iptal'], iptal: ['İptal', 'iptal'] };
+async function loadMail() {
+  const { data } = await sb.from('email_outbox').select('*').order('created_at', { ascending: false }).limit(100);
+  mails = data || [];
+  $('#mailBody').innerHTML = mails.map((m) => {
+    const [l, c] = MAIL_ST[m.status] || [m.status, ''];
+    return `<tr><td style="font-size:12px">${new Date(m.created_at).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', ...tzo })}</td>
+      <td style="font-size:12px">${esc(m.to_email)}</td><td style="white-space:normal;max-width:320px">${esc(m.subject)}</td>
+      <td><span class="status ${c}">${l}</span>${m.error ? `<div class="muted" style="font-size:11px">${esc(m.error)}</div>` : ''}</td>
+      <td><button class="btn sm ghost" data-mail="${m.id}">Göster</button></td></tr>`;
+  }).join('') || '<tr><td colspan="5" class="empty">Henüz e-posta yok.</td></tr>';
+}
+$('#mailBody').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mail]'); if (!b) return;
+  const m = mails.find((x) => x.id === +b.dataset.mail);
+  $('#mmTitle').textContent = m.subject; $('#mmSub').textContent = `Alıcı: ${m.to_email}`; $('#mmBody').textContent = m.body;
+  mailModal.classList.add('open');
+});
+$('#hsTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-hs]'); if (!b) return;
+  document.querySelectorAll('#hsTabs button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('[data-hsp]').forEach((p) => (p.style.display = p.dataset.hsp === b.dataset.hs ? '' : 'none'));
+  if (b.dataset.hs === 'mail') loadMail();
+});
+
 /* ---------- MODALLAR VE SEKMELER ---------- */
 [wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
 document.addEventListener('keydown', (e) => e.key === 'Escape' && [wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.classList.remove('open')));
 
-const TABS = ['ws', 'regs', 'absences', 'rules', 'cats', 'studio', 'ext', 'depts', 'venues', 'staff', 'banners', 'site'];
+const TABS = ['ws', 'regs', 'absences', 'rules', 'cats', 'studio', 'hall', 'ext', 'depts', 'venues', 'staff', 'banners', 'site'];
 function switchTab(t) {
   document.querySelectorAll('#adminTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   $('#adminH').textContent = $(`#adminTabs [data-t="${t}"]`).textContent.trim();
@@ -1244,6 +1459,7 @@ function switchTab(t) {
   if (t === 'staff') loadStaff();
   if (t === 'ext') loadExt();
   if (t === 'studio') loadStudio();
+  if (t === 'hall') loadHall();
 }
 $('#adminTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) switchTab(b.dataset.t); });
 
