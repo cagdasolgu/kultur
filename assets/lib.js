@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=26';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=27';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -163,6 +163,7 @@ export function mountChrome(active = '') {
               <div class="mcol"><a href="ucretsiz.html" class="mhead"><span data-group-name="kisa">Kısa Dönem Atölyeler</span><small>Ücretsiz · kayıt bu sitede</small></a><div id="ddFree"></div></div>
               <div class="mcol"><a href="atolyeler.html" class="mhead"><span data-group-name="uzun">Uzun Dönem Sanat Eğitimleri</span><small>Aylık ücretli · Nilüfer Sanat Atölyeleri</small></a><div id="ddPaid"></div></div>
             </div></div>
+          <a href="studyo.html" ${active === 'studyo' ? 'class="active"' : ''}>Müzik Stüdyosu</a>
           <a href="index.html#tesisler" ${active === 'tesis' ? 'class="active"' : ''}>Tesisler</a>
           <a href="hesabim.html" ${active === 'hesap' ? 'class="active"' : ''}>Kayıtlarım</a>
           <a href="index.html#sss">S.S.S.</a>

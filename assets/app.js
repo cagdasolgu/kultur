@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=26';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=27';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -63,6 +63,13 @@ function renderHero(banners) {
   if (paid.length) prog('atolyeler.html', 'Aylık ücretli', esc(G.uzun.name), esc(G.uzun.desc),
     `${paid.length} atölye · ${paid.filter((x) => x.open_count).length} kayda açık`, imgOf(paid), '#7c3aed',
     paidCats.map((c) => sub(`atolyeler.html?b=${c.id}`, c.name, paid.filter((x) => x.category_id === c.id).length)));
+  // Müzik stüdyosu randevusu
+  slides.push(`<div class="slide prog-slide" style="--c:#0f766e">
+      <div class="ps-bg" style="background:linear-gradient(120deg,#0f766e,#134e4a)"></div>
+      <div class="ps-body"><span class="ptag">Randevu</span><h2>23 Nisan Müzik Stüdyosu</h2>
+        <p>Prova ve kayıt için boş saatleri takvimden görün, çevrimiçi randevu alın.</p>
+        <a class="btn lg" href="studyo.html">Boş saatleri gör →</a></div>
+    </div>`);
   // 3) Yönetici bannerları
   banners.forEach((b) => {
     const tag = b.link_url ? 'a' : 'div';

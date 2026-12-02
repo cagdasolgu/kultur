@@ -40,10 +40,12 @@ Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de
 
 9. `supabase/009_vitrinler.sql` – kategori vitrini (`kind`: kisa / uzun / koro), Sanat Atölyeleri branşları ve Korolar
 10. `supabase/010_bilet_etkinlikleri.sql` – bilet.nilufer.bel.tr köprüsü: `kind = 'etkinlik'`, Sinema/Tiyatro/Konser/Pancar Deposu, seans alanları, zamanlayıcı (Edge Function `supabase/functions/biletnilufer-sync`)
+11. `supabase/011_muzik_studyosu.sql` – 23 Nisan Müzik Stüdyosu randevu sistemi: hizmetler, çalışma saatleri, kapalı günler, randevular (çakışma veritabanında engellenir), `studio_busy`, `book_studio`, `cancel_studio_booking`, `admin_studio_bookings`
 
 **Sayfa yapısı:**
 - `index.html` → **Etkinlikler**: yalnızca önümüzdeki 7 gün içinde seansı olan ücretsiz etkinlikler, güne göre (Bugün / Yarın / gün adı); üstte iki üst kategori kartı ve alt kategori bağlantıları.
 - `etkinlikler.html` → **Kültür-Sanat Etkinlikleri** (bilet.nilufer.bel.tr): Sinema, Tiyatro, Konser, Pancar Deposu; güne göre program, `?c=<kategori>`. Bu haftanın seansları ana sayfadaki haftalık programa da girer.
+- `studyo.html` → **23 Nisan Müzik Stüdyosu**: hizmet seçimi, aylık takvimde boş günler, saat seçimi ve randevu talebi (onayla kesinleşir). Yönetim → Müzik Stüdyosu: randevu onay/ret, çalışma saatleri, kapalı günler, hizmet ve ücretler, ayarlar.
 - `ucretsiz.html` → **Ücretsiz Atölye ve Kurslar**: tüm ücretsiz dönemler alt kategorilere göre (`?k=<kategori>`); kayıt bu sitede.
 - `atolyeler.html` → **Ücretli Atölye ve Kurslar**: Enstrüman, Dans, Güzel Sanatlar, Drama ve Sahne, Korolar (`?b=<kategori>` veya `?b=koro`); korolar başvuru kartıyla listelenir. `korolar.html` buraya yönlendirir.
 - Üst menüde iki açılır liste: Ücretsiz / Ücretli Atölye ve Kurslar → alt kategoriler.

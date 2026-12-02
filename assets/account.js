@@ -1,5 +1,5 @@
 import { sb, $, esc, errMsg, toast, mountChrome, initAccount, NEIGHBORHOODS, normPhone, validPhone, STATUS, fmtDate,
-  GENDERS, EDUCATION, options, ageOn, profileComplete, fmtTicket, qrDataUrl } from './lib.js?v=26';
+  GENDERS, EDUCATION, options, ageOn, profileComplete, fmtTicket, qrDataUrl } from './lib.js?v=27';
 
 mountChrome('hesap');
 const { session, profile } = await initAccount();
@@ -203,3 +203,33 @@ document.addEventListener('keydown', (e) => e.key === 'Escape' && closeTicket())
 $('#tPrint').addEventListener('click', () => window.print());
 
 if (session) { loadChildren().then(loadPenalties).then(loadRegs); if (location.hash === '#cocuklarim') $('#cocuklarim').scrollIntoView(); }
+
+/* ---------- MÜZİK STÜDYOSU RANDEVULARI ---------- */
+const ST_STATUS = {
+  bekliyor: ['Onay bekliyor', 'yedek'], onaylandi: ['Onaylandı', 'kayitli'], reddedildi: ['Reddedildi', 'iptal'],
+  iptal: ['İptal edildi', 'iptal'], geldi: ['Kullanıldı', 'kayitli'], gelmedi: ['Gelinmedi', 'iptal'],
+};
+async function loadStudio() {
+  const box = $('#stList'); if (!box) return;
+  const { data } = await sb.from('studio_bookings').select('id,service_name,starts_at,ends_at,people,price,status,admin_note')
+    .eq('user_id', session.user.id).order('starts_at', { ascending: false }).limit(20);
+  const tz = { timeZone: 'Europe/Istanbul' };
+  const t = (d) => new Date(d).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', ...tz });
+  box.innerHTML = (data || []).length ? data.map((b) => {
+    const [label, cls] = ST_STATUS[b.status] || [b.status, ''];
+    const can = ['bekliyor', 'onaylandi'].includes(b.status) && Date.parse(b.starts_at) > Date.now();
+    return `<div class="mine-row"><div><b>${esc(b.service_name)}</b> <span class="status ${cls}">${label}</span>
+      <div class="muted" style="font-size:12px">${new Date(b.starts_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', ...tz })} · ${t(b.starts_at)}–${t(b.ends_at)} · ${b.people} kişi</div>
+      ${b.admin_note ? `<div class="muted" style="font-size:12px">Not: ${esc(b.admin_note)}</div>` : ''}</div>
+      ${can ? `<button class="btn sm ghost" data-stcancel="${b.id}">İptal et</button>` : ''}</div>`;
+  }).join('') : '<span class="muted">Henüz stüdyo randevunuz yok.</span>';
+}
+$('#stList')?.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-stcancel]'); if (!b) return;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Emin misiniz?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'İptal et'; }, 4000); return; }
+  b.disabled = true;
+  const { error } = await sb.rpc('cancel_studio_booking', { p_id: +b.dataset.stcancel });
+  if (error) { toast(errMsg(error), 'err'); b.disabled = false; return; }
+  toast('Stüdyo randevunuz iptal edildi.'); loadStudio();
+});
+loadStudio();

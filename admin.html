@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=26">
+<link rel="stylesheet" href="assets/style.css?v=27">
 </head>
 <body>
 <div id="site-header"></div>
@@ -30,6 +30,7 @@
       <button class="on" data-t="ws"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Programlar ve Dönemler</button>
       <button data-t="regs"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>Kayıtlar</button>
       <button data-t="cats"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Kategoriler</button>
+      <button data-t="studio"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Müzik Stüdyosu <span class="tab-badge" id="stBadge" style="display:none"></span></button>
       <button data-t="ext"><svg class="i" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Dış Kaynaklar</button>
       <span class="side-group">Kurum ve Mekanlar</span>
       <button data-t="depts"><svg class="i" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>Müdürlükler ve Bürolar</button>
@@ -182,6 +183,82 @@
         <thead><tr><th>Katılımcı</th><th>Etkinlik</th><th>Seans</th><th>Toplam</th><th>Durum</th><th></th></tr></thead>
         <tbody id="absBody"></tbody>
       </table></div>
+    </section>
+
+    <!-- MÜZİK STÜDYOSU -->
+    <section id="tab-studio" style="display:none">
+      <div class="seg" id="stTabs">
+        <button class="on" data-st="list">Randevular</button><button data-st="hours">Çalışma saatleri ve kapalı günler</button>
+        <button data-st="svc">Hizmetler</button><button data-st="set">Ayarlar</button>
+      </div>
+
+      <div data-stp="list">
+        <div class="toolbar">
+          <label style="margin:0">Başlangıç <input type="date" id="sbFrom"></label>
+          <label style="margin:0">Bitiş <input type="date" id="sbTo"></label>
+          <select id="sbStatus"><option value="">Tüm durumlar</option><option value="bekliyor">Onay bekleyenler</option><option value="onaylandi">Onaylananlar</option>
+            <option value="geldi">Kullanıldı</option><option value="gelmedi">Gelinmedi</option><option value="reddedildi">Reddedilenler</option><option value="iptal">İptaller</option></select>
+          <a class="btn ghost" href="studyo.html" target="_blank" rel="noopener" style="margin-left:auto">Randevu sayfası ↗</a>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Tarih ve saat</th><th>Hizmet</th><th>Kişi</th><th>Ayrıntı</th><th>Durum</th><th>İşlem</th></tr></thead>
+          <tbody id="sbBody"></tbody>
+        </table></div>
+      </div>
+
+      <div data-stp="hours" style="display:none">
+        <form id="hoursForm" class="panel" style="max-width:720px" novalidate>
+          <h3 style="font-size:16px">Haftalık çalışma saatleri</h3>
+          <div id="hoursRows" class="hours-rows"></div>
+          <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit">Saatleri Kaydet</button></div>
+        </form>
+        <form id="closForm" class="panel" style="max-width:720px;margin-top:18px" novalidate>
+          <h3 style="font-size:16px">Kapalı gün / saat ekle</h3>
+          <p class="muted" style="font-size:12px">Bakım, tatil ya da etkinlik için. Saat girilmezse tüm gün kapalı olur. Bu aralıktaki mevcut randevular otomatik iptal edilmez; listeden kontrol edin.</p>
+          <div class="row">
+            <div><label for="clDay">Tarih</label><input id="clDay" type="date" required></div>
+            <div><label for="clFrom">Başlangıç (isteğe bağlı)</label><input id="clFrom" type="time" step="1800"></div>
+            <div><label for="clTo">Bitiş</label><input id="clTo" type="time" step="1800"></div>
+          </div>
+          <label for="clReason">Açıklama (takvimde görünür)</label><input id="clReason" maxlength="80" placeholder="Örn. Bakım çalışması">
+          <p class="err" id="clErr"></p>
+          <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit">Ekle</button></div>
+          <div id="closList" style="margin-top:12px"></div>
+        </form>
+      </div>
+
+      <div data-stp="svc" style="display:none">
+        <div class="table-wrap"><table>
+          <thead><tr><th>Ad</th><th>Tür</th><th>Süre (dk)</th><th>Ücret (₺)</th><th>Sıra</th><th>Aktif</th><th></th></tr></thead>
+          <tbody id="svcBody"></tbody>
+        </table></div>
+        <button class="btn" id="svcAdd" type="button" style="margin-top:12px">+ Hizmet ekle</button>
+      </div>
+
+      <div data-stp="set" style="display:none">
+        <form id="stSetForm" class="panel" style="max-width:720px" novalidate>
+          <label class="check" style="margin-top:0"><input type="checkbox" id="ssOpen"> Randevu alımı açık</label>
+          <label for="ssTitle">Sayfa başlığı</label><input id="ssTitle" maxlength="80">
+          <label for="ssInfo">Bilgi metni</label><textarea id="ssInfo" rows="3" maxlength="600"></textarea>
+          <div class="row">
+            <div><label for="ssSlot">Saat aralığı (dk)</label><select id="ssSlot"><option value="60">60</option><option value="30">30</option></select></div>
+            <div><label for="ssLead">En az kaç saat önceden</label><input id="ssLead" type="number" min="0" max="168"></div>
+            <div><label for="ssDays">En fazla kaç gün sonrası</label><input id="ssDays" type="number" min="1" max="120"></div>
+          </div>
+          <div class="row">
+            <div><label for="ssActive">Kişi başı aktif randevu</label><input id="ssActive" type="number" min="1" max="20"></div>
+            <div><label for="ssCancel">Onaylı randevu iptali: kaç saat önceye kadar</label><input id="ssCancel" type="number" min="0" max="168"></div>
+            <div><label for="ssPeople">En fazla kişi</label><input id="ssPeople" type="number" min="1" max="50"></div>
+          </div>
+          <label class="check"><input type="checkbox" id="ssShared"> Prova ve kayıt aynı takvimi paylaşır (aynı anda tek randevu)</label>
+          <label for="ssInst">Enstrüman seçenekleri (virgülle)</label><input id="ssInst">
+          <label for="ssTerms">Stüdyo Kullanım Sözleşmesi bağlantısı</label><input id="ssTerms" type="url" placeholder="https://">
+          <label for="ssKvkk">KVKK Açık Rıza Beyan Formu bağlantısı</label><input id="ssKvkk" type="url" placeholder="https://">
+          <label for="ssTaah">KVKK Taahhütnamesi bağlantısı</label><input id="ssTaah" type="url" placeholder="https://">
+          <p class="err" id="ssErr"></p>
+          <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit">Ayarları Kaydet</button></div>
+        </form>
+      </div>
     </section>
 
     <!-- KURALLAR -->
@@ -386,6 +463,6 @@
   </div>
 </div>
 
-<script type="module" src="assets/admin.js?v=26"></script>
+<script type="module" src="assets/admin.js?v=27"></script>
 </body>
 </html>
