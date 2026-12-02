@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=36';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=37';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -31,6 +31,7 @@ const extCount = (pred) => externals.filter(pred).length;
 
 /* ---------- Ana banner: tanıtım + üst kategoriler + yönetici bannerları, 5 sn'de bir değişir ---------- */
 const HERO_MS = 5000;
+const wdIdx = (d) => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
 let G = null;                              // üst kategori adları (Yönetim → Kategoriler)
 function renderHero(banners) {
   const hero = $('#hero');
@@ -275,21 +276,22 @@ function render() {
     const count = (d) => all.filter((e) => e.day === d).length;
     if (!days.includes(selDay) || (!count(selDay) && !daySetByUser)) selDay = days.find((d) => count(d)) || today;
     const items = all.filter((e) => e.day === selDay);
-    const tab = (d) => {
+    const tab = (d, i) => {
       const dt = new Date(d + 'T12:00:00+03:00');
-      const name = d === today ? 'Bugün' : d === tomorrow ? 'Yarın' : dt.toLocaleDateString('tr-TR', { weekday: 'long', timeZone: 'Europe/Istanbul' });
-      const n = count(d);
-      return `<button class="day ${d === selDay ? 'on' : ''} ${n ? '' : 'empty'}" data-day="${d}" aria-pressed="${d === selDay}">
-        <b>${name}</b><small>${dt.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</small><span class="cnt">${n ? `${n} etkinlik` : '—'}</span></button>`;
+      const wd = d === today ? 'Bugün' : d === tomorrow ? 'Yarın' : dt.toLocaleDateString('tr-TR', { weekday: 'short', timeZone: 'Europe/Istanbul' });
+      const n = count(d), first = i === 0 || d.endsWith('-01');
+      return `${first ? `<span class="dmon">${dt.toLocaleDateString('tr-TR', { month: 'short', timeZone: 'Europe/Istanbul' })}</span>` : ''}<button class="dchip ${d === selDay ? 'on' : ''} ${n ? 'has' : 'off'} ${wdIdx(d) >= 5 ? 'we' : ''}" data-day="${d}" aria-pressed="${d === selDay}"
+        title="${esc(dt.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'Europe/Istanbul' }))} — ${n ? `${n} etkinlik` : 'etkinlik yok'}">
+        <small>${wd}</small><b>${dt.getUTCDate()}</b><i>${n || ''}</i></button>`;
     };
     const barHtml = `<div class="daybar-wrap">
         <button class="nav-btn day-nav" data-dayscroll="-1" aria-label="Önceki günler"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
-        <div class="daybar" role="tablist" aria-label="Önümüzdeki 30 gün">${days.map(tab).join('')}</div>
+        <div class="daybar" role="tablist" aria-label="Önümüzdeki 30 gün">${days.map((d, i) => tab(d, i)).join('')}</div>
         <button class="nav-btn day-nav" data-dayscroll="1" aria-label="Sonraki günler"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>`;
     if ($('#dayBar')) { const x = document.querySelector('.daybar')?.scrollLeft || 0; $('#dayBar').innerHTML = barHtml; const b2 = document.querySelector('.daybar'); if (b2) b2.scrollLeft = x; }
     html = all.length ? `<div class="cat-section">
       <div class="day-head"><h3 class="cat-title"><i style="background:var(--primary)"></i>${fDay(selDay + 'T12:00:00+03:00')} <small>${items.length} etkinlik</small></h3>
-        ${items.length > 1 ? `<div class="ctrl"><button class="nav-btn" data-slide="-1" aria-label="Önceki"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button class="nav-btn" data-slide="1" aria-label="Sonraki"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>` : ''}</div>
+</div>
       ${items.length ? `<div class="day-track" id="dayTrack">${items.map((e) => e.html()).join('')}</div>`
         : '<div class="empty">Bu gün için etkinlik yok; üstten başka bir gün seçin.</div>'}</div>` : '';
     if (!html) html = `<div class="empty" style="margin-top:20px">Önümüzdeki ${SOON_DAYS} gün içinde ${cat || q || dep || off || ven ? 'bu kriterlere uygun ' : ''}etkinlik bulunmuyor.
