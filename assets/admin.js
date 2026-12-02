@@ -1,5 +1,5 @@
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=30';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=30';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=31';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=31';
 
 mountChrome();
 
