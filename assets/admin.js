@@ -1,5 +1,5 @@
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=29';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=29';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=30';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=30';
 
 mountChrome();
 
@@ -1347,7 +1347,7 @@ $('#hmBody').addEventListener('click', async (e) => {
 
 /* Salonlar */
 async function loadHallRooms() {
-  const { data } = await sb.from('rooms').select('id,name,capacity,features,tahsis_info,tahsis_open,in_tracker,venue_id,venues(name)').order('name');
+  const { data } = await sb.from('rooms').select('id,name,capacity,features,tahsis_info,tahsis_open,in_tracker,tracker_label,tracker_sort,venue_id,venues(name)').order('name');
   hallRooms = (data || []).sort((x, y) => (x.venues?.name || '').localeCompare(y.venues?.name || '', 'tr') || x.name.localeCompare(y.name, 'tr'));
   const opts = hallRooms.map((r) => `<option value="${r.id}">${esc(r.venues?.name || '')} — ${esc(r.name)}</option>`).join('');
   $('#haRoom').innerHTML = '<option value="">Tüm salonlar</option>' + opts;
@@ -1358,12 +1358,13 @@ async function loadHallRooms() {
     <td><input data-f="tahsis_info" value="${esc(r.tahsis_info || '')}" maxlength="200"></td>
     <td><input data-f="tahsis_open" type="checkbox" ${r.tahsis_open ? 'checked' : ''}></td>
     <td><input data-f="in_tracker" type="checkbox" ${r.in_tracker ? 'checked' : ''}></td>
+    <td><input data-f="tracker_label" value="${esc(r.tracker_label || '')}" maxlength="40" placeholder="${esc((r.venues?.name || '').toLocaleUpperCase('tr'))}" style="width:150px"> <input data-f="tracker_sort" type="number" value="${r.tracker_sort ?? 0}" style="width:64px"></td>
     <td><button class="btn sm" data-rsave="${r.id}">Kaydet</button></td></tr>`).join('');
 }
 $('#hrBody').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-rsave]'); if (!b) return;
   const tr = b.closest('tr'), v = (f) => tr.querySelector(`[data-f=${f}]`);
-  const patch = { capacity: v('capacity').value ? +v('capacity').value : null, tahsis_open: v('tahsis_open').checked, in_tracker: v('in_tracker').checked,
+  const patch = { capacity: v('capacity').value ? +v('capacity').value : null, tahsis_open: v('tahsis_open').checked, in_tracker: v('in_tracker').checked, tracker_label: v('tracker_label').value.trim() || null, tracker_sort: +v('tracker_sort').value || 0,
     features: v('features').value.split(',').map((x) => x.trim()).filter(Boolean), tahsis_info: v('tahsis_info').value.trim() || null };
   const { error } = await sb.from('rooms').update(patch).eq('id', +b.dataset.rsave);
   if (error) return toast(errMsg(error), 'err');
@@ -1434,6 +1435,8 @@ function switchTab(t) {
   $('#adminH').textContent = $(`#adminTabs [data-t="${t}"]`).textContent.trim();
   TABS.forEach((x) => ($('#tab-' + x).style.display = x === t ? '' : 'none'));
   history.replaceState(null, '', '#' + t);
+  document.body.classList.toggle('trk', t === 'track');
+  applyRail();
   if (t === 'staff') loadStaff();
   if (t === 'ext') loadExt();
   if (t === 'studio') loadStudio();
@@ -1441,6 +1444,15 @@ function switchTab(t) {
   if (t === 'track') openTrack();
 }
 $('#adminTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) switchTab(b.dataset.t); });
+/* Yan menüyü daralt (tercih hatırlanır; takip çizelgesinde varsayılan dar) */
+const railPref = () => { try { return localStorage.getItem('adminRail'); } catch { return null; } };
+function applyRail() {
+  const p = railPref(), on = p ? p === '1' : document.body.classList.contains('trk');
+  document.body.classList.toggle('rail', on);
+  $('#railBtn').lastChild.textContent = on ? 'Menüyü genişlet' : 'Menüyü daralt';
+}
+$('#railBtn').addEventListener('click', () => { const on = !document.body.classList.contains('rail'); try { localStorage.setItem('adminRail', on ? '1' : '0'); } catch {} applyRail(); });
+applyRail();
 
 /* ---------- BAŞLAT ---------- */
 const { session, isAdmin } = await initAccount();

@@ -1,5 +1,5 @@
 // Yönetim paneli: Salon Takip Çizelgesi (birim içi salon tahsis listesi)
-import { sb, $, esc, errMsg, toast } from './lib.js?v=29';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=30';
 
 const TZ = { timeZone: 'Europe/Istanbul' };
 const GRP = { belediye: 'Belediye', dis: 'Dış kurum', kapali: 'Kapalı / rezerve' };
@@ -26,7 +26,7 @@ const modal = $('#allocModal');
 const typeOf = (a) => types.find((t) => t.id === a.type_id) || { name: '?', grp: 'dis', color: '#64748b' };
 const roomOf = (id) => rooms.find((r) => r.id === id);
 const roomName = (a) => (a.room_id ? (() => { const r = roomOf(a.room_id); return r ? `${r.name} — ${r.venues?.name || ''}` : 'Salon'; })() : a.place || 'Dış mekân');
-const trackRooms = () => rooms.filter((r) => r.in_tracker);
+const trackRooms = () => rooms.filter((r) => r.in_tracker).sort((x, y) => x.tracker_sort - y.tracker_sort);
 const timeText = (a) => (a.all_day ? 'Tüm gün' : `${hm(a.starts_at)}–${hm(a.ends_at)}`);
 
 /** Eksik bilgiler: yalnız iptal olmayan kayıtlar için */
@@ -74,7 +74,7 @@ const dbErr = (e) => (e?.code === '23P01' ? 'Bu salonda aynı saatlerde başka b
 /* ---------- yükleme ---------- */
 async function loadBase() {
   const [r, t] = await Promise.all([
-    sb.from('rooms').select('id,name,capacity,in_tracker,tahsis_open,sort,venue_id,venues(name,sort)'),
+    sb.from('rooms').select('id,name,capacity,in_tracker,tracker_label,tracker_sort,tahsis_open,sort,venue_id,venues(name,sort)'),
     sb.from('hall_alloc_types').select('*').order('sort').order('name'),
   ]);
   rooms = (r.data || []).sort((x, y) => (x.venues?.sort ?? 0) - (y.venues?.sort ?? 0) || (x.venues?.name || '').localeCompare(y.venues?.name || '', 'tr') || x.sort - y.sort || x.name.localeCompare(y.name, 'tr'));
@@ -115,42 +115,146 @@ export async function trackBadge() {
 function render() {
   const [y, m] = ym.split('-').map(Number);
   $('#trMonth').textContent = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  $('#trFilters').style.display = view === 'types' ? 'none' : '';
-  ({ grid: renderGrid, list: renderList, sum: renderSum, types: renderTypes })[view]();
+  $('#trFilters').style.display = ['list', 'sum'].includes(view) ? '' : 'none';
+  ({ grid: renderSheet, list: renderList, sum: renderSum, types: renderTypes })[view]();
 }
 
-function itemHtml(a) {
-  const t = typeOf(a), miss = missing(a, t);
-  const who = a.title || a.org_name || '';
-  return `<button type="button" class="tr-it ${a.status}" style="--c:${t.color}" data-a="${a.id}" title="${esc(`${t.name} · ${timeText(a)}${who ? ' · ' + who : ''}${a.org_name && a.title ? ' · ' + a.org_name : ''}${miss.length ? '\nEksik: ' + miss.join(', ') : ''}`)}">
-    <span class="tr-t">${timeText(a)}${a.status === 'opsiyon' ? ' · <u>Opsiyon</u>' : ''}${a.status === 'iptal' ? ' · İptal' : ''}${miss.length ? ' <i class="tr-warn">!</i>' : ''}</span>
-    <b>${esc(t.name)}</b>${who ? `<span class="tr-w">${esc(who)}</span>` : ''}</button>`;
+/* ---------- Çizelge: eski tablodaki gibi gün blokları × salon sütunları, hücreden düzenleme ---------- */
+const ROWS = [
+  ['type', 'ETKİNLİK TÜRÜ'], ['title', 'ETKİNLİĞİN ADI'], ['org', 'KURUMUN TAM ADI'], ['contact', 'YETKİLİ KİŞİ - İLETİŞİM'],
+  ['time', 'GİRİŞ - ÇIKIŞ SAATİ'], ['tech', 'TEKNİK - SÖZLEŞME'], ['paid', 'ÜCRET BİLGİSİ'], ['pay', 'TAHSİLAT BİLGİSİ'], ['notes', 'NOTLAR'],
+];
+const DIS = 'dis';
+const pick = new Map();                         // "gün|sütun" → gösterilen kaydın sırası (aynı hücrede birden çok kayıt varsa)
+function sheetCols() {
+  return [{ key: DIS, label: 'DIŞ İŞLER', sub: 'Salon dışı etkinlikler', room: null },
+    ...trackRooms().map((r) => ({ key: String(r.id), label: r.tracker_label || r.venues?.name || r.name, sub: `${r.name} — ${r.venues?.name || ''}`, room: r.id }))];
 }
-function renderGrid() {
-  const { days } = monthBounds();
-  const cols = trackRooms(), list = filtered(), colIds = new Set(cols.map((r) => r.id));
-  const showSess = $('#trShowSess').checked, today = ymd(Date.now());
-  if (!cols.length) {
-    $('#trBody').innerHTML = '<p class="empty">Takip çizelgesinde gösterilecek salon seçilmemiş. “Salon Tahsisi → Salonlar” bölümünden “Takip çizelgesinde” kutusunu işaretleyin.</p>';
+function blockAllocs(day, col) {
+  const ids = new Set(trackRooms().map((r) => r.id));
+  return allocs.filter((a) => a.status !== 'iptal' && overlapsDay(a, day) && (col.room ? a.room_id === col.room : !a.room_id || !ids.has(a.room_id)))
+    .sort((x, y) => Date.parse(x.starts_at) - Date.parse(y.starts_at));
+}
+function blockAlloc(day, col) {
+  const list = blockAllocs(day, col), k = `${day}|${col.key}`;
+  let i = pick.get(k) || 0; if (i >= list.length) i = 0;
+  return { a: list[i] || null, i, n: list.length };
+}
+const opt = (v, label, cur) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${label}</option>`;
+const triOpt = (cur, y, n) => opt('', 'Seçiniz', triSel(cur)) + opt('1', y, triSel(cur)) + opt('0', n, triSel(cur));
+function typeOptions(cur) {
+  return (cur ? '' : '<option value="">Seçiniz</option>') + Object.entries(GRP).map(([g, l]) => {
+    const list = types.filter((t) => t.grp === g && (t.is_active || t.id === cur));
+    return list.length ? `<optgroup label="${l}">${list.map((t) => opt(t.id, esc(t.name), cur)).join('')}</optgroup>` : '';
+  }).join('');
+}
+function cellInner(row, day, col, b) {
+  const { a, i, n } = b, k = `${day}|${col.key}`, dis = a ? '' : ' disabled';
+  const inp = (f, v, ph = '', extra = '') => `<input data-k="${k}" data-f="${f}" value="${esc(v ?? '')}" placeholder="${ph}"${dis}${extra}>`;
+  switch (row) {
+    case 'type': {
+      const t = a ? typeOf(a) : null, miss = a ? missing(a, t) : [];
+      const sc = col.room ? sess.filter((s) => s.room === col.room && overlapsDay(s, day)) : [];
+      return `<div class="sh-two"><select data-k="${k}" data-f="type_id" class="sh-type">${typeOptions(a?.type_id)}</select>
+        ${a ? `<select data-k="${k}" data-f="status" class="sh-st" title="Durum">${opt('kesin', 'Kesin', a.status)}${opt('opsiyon', 'Opsiyon', a.status)}${opt('iptal', 'İptal', a.status)}</select>` : ''}
+        <span class="sh-tools">${n > 1 ? `<button type="button" data-nav="${k}" data-d="-1" title="Önceki kayıt">‹</button><span>${i + 1}/${n}</span><button type="button" data-nav="${k}" data-d="1" title="Sonraki kayıt">›</button>` : ''}
+        ${miss.length ? `<i class="tr-warn" title="Eksik: ${esc(miss.join(', '))}">!</i>` : ''}
+        ${sc.length ? `<i class="sh-k" title="${esc(sc.map((s) => `Kurs: ${hm(s.starts_at)}–${hm(s.ends_at)} ${s.title}`).join('\n'))}">K</i>` : ''}
+        ${a ? `<button type="button" data-plus="${k}" title="Bu salona aynı gün başka kayıt ekle">+</button><button type="button" data-more="${a.id}" title="Ayrıntılar, e-posta, tekrar, geçmiş, silme">⋯</button>` : ''}</span></div>`;
+    }
+    case 'title':
+      return col.room ? inp('title', a?.title) : `<div class="sh-two">${a && a.room_id ? `<span class="sh-ro" title="${esc(roomName(a))}">${esc(roomName(a))}</span>` : inp('place', a?.place, 'Yer')}${inp('title', a?.title, 'Etkinlik adı')}</div>`;
+    case 'org': return inp('org_name', a?.org_name);
+    case 'contact': return `<div class="sh-two">${inp('contact_name', a?.contact_name, 'Ad soyad')}${inp('contact_phone', a?.contact_phone, 'Telefon', ' inputmode="tel"')}</div>`;
+    case 'time': {
+      const f = a && !a.all_day ? hm(a.starts_at) : '', t = a && !a.all_day ? hm(a.ends_at) : '';
+      return `<div class="sh-two"><input type="time" step="900" data-k="${k}" data-f="from" value="${f}" title="Giriş"${dis}><input type="time" step="900" data-k="${k}" data-f="to" value="${t}" title="Çıkış (boşsa tüm gün)"${dis}></div>`;
+    }
+    case 'tech': return `<div class="sh-two"><select data-k="${k}" data-f="tech_needed"${dis}>${triOpt(a?.tech_needed ?? null, 'Teknik isteniyor', 'Teknik istenmiyor')}</select>
+      <select data-k="${k}" data-f="contract_done"${dis}>${opt('0', 'Sözleşme alınmadı', a?.contract_done ? 1 : 0)}${opt('1', 'Sözleşme alındı', a?.contract_done ? 1 : 0)}</select></div>`;
+    case 'paid': return `<div class="sh-two"><select data-k="${k}" data-f="event_paid"${dis}>${triOpt(a?.event_paid ?? null, 'Etkinlik ücretli', 'Etkinlik ücretsiz')}</select>
+      <select data-k="${k}" data-f="hall_paid"${dis}>${triOpt(a?.hall_paid ?? null, 'Salon ücretli', 'Salon ücretsiz')}</select></div>`;
+    case 'pay': return `<div class="sh-two"><input type="number" min="0" step="0.01" data-k="${k}" data-f="fee" value="${a?.fee ?? ''}" placeholder="Ücret ₺"${dis}>
+      <select data-k="${k}" data-f="payment_done"${dis}>${opt('0', 'Ödeme alınmadı', a?.payment_done ? 1 : 0)}${opt('1', 'Ödeme alındı', a?.payment_done ? 1 : 0)}</select></div>`;
+    case 'notes': return `<textarea data-k="${k}" data-f="notes" rows="1"${dis}>${esc(a?.notes || '')}</textarea>`;
+  }
+  return '';
+}
+function cellAttrs(row, day, col, b) {
+  const a = b.a, t = a ? typeOf(a) : null;
+  const cls = ['sh-c', `r-${row}`, a ? `g-${t.grp}` : 'blank', a?.status === 'opsiyon' ? 'ops' : ''].filter(Boolean).join(' ');
+  return `class="${cls}" data-cell="${day}|${col.key}|${row}"${a ? ` style="--c:${t.color}"` : ''}`;
+}
+function renderSheet() {
+  const { days } = monthBounds(), cols = sheetCols(), today = ymd(Date.now());
+  const head = `<tr><th class="sh-day sh-corner"></th><th class="sh-lbl sh-corner">${esc(new Date(`${ym}-15T12:00:00Z`).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }))}</th>
+    ${cols.map((c) => `<th class="sh-col" title="${esc(c.sub)}">${esc(c.label)}</th>`).join('')}</tr>`;
+  const body = days.map((d) => {
+    const bs = cols.map((c) => blockAlloc(d, c)), we = wdIdx(d) >= 5;
+    return ROWS.map(([row, label], ri) => `<tr class="${ri === 0 ? 'sh-first' : ''}${ri === ROWS.length - 1 ? ' sh-last' : ''}${we ? ' we' : ''}${d === today ? ' today' : ''}"${ri === 0 ? ` id="sh-${d}"` : ''}>
+      ${ri === 0 ? `<th class="sh-day" rowspan="${ROWS.length}"><span>${esc(longDay(d).replace(/ \d{4}/, ''))}</span></th>` : ''}
+      <th class="sh-lbl">${label}</th>
+      ${cols.map((c, ci) => `<td ${cellAttrs(row, d, c, bs[ci])}>${cellInner(row, d, c, bs[ci])}</td>`).join('')}</tr>`).join('');
+  }).join('');
+  $('#trBody').innerHTML = `<div class="sh-wrap" id="shWrap"><table class="sh"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+    <p class="muted sh-help">Boş bir salona kayıt açmak için “Etkinlik türü”nü seçin; diğer hücreler yazdıkça kaydedilir. Giriş-çıkış boş bırakılırsa tüm gün sayılır. İptal edilen kayıtlar Liste görünümünde (İptalleri göster) bulunur.</p>`;
+  if (ym === today.slice(0, 7)) requestAnimationFrame(() => { const r = document.getElementById(`sh-${today}`), w = $('#shWrap'); if (r && w) w.scrollTop = r.offsetTop - w.querySelector('thead').offsetHeight; });
+}
+function refreshBlock(k) {
+  const [day, key] = k.split('|'), col = sheetCols().find((c) => c.key === key); if (!col) return;
+  const focus = document.activeElement?.dataset?.k === k ? document.activeElement.dataset.f : null;
+  const b = blockAlloc(day, col);
+  ROWS.forEach(([row]) => {
+    const td = document.querySelector(`[data-cell="${day}|${key}|${row}"]`); if (!td) return;
+    const tmp = document.createElement('tbody'); tmp.innerHTML = `<tr><td ${cellAttrs(row, day, col, b)}></td></tr>`;
+    const n = tmp.querySelector('td'); td.className = n.className; td.style.cssText = n.style.cssText;
+    td.innerHTML = cellInner(row, day, col, b);
+  });
+  if (focus) document.querySelector(`[data-k="${k}"][data-f="${focus}"]`)?.focus();
+}
+function flash(el, ok) {
+  const td = el.closest('td'); if (!td) return;
+  td.classList.remove('sv-ok', 'sv-err'); void td.offsetWidth; td.classList.add(ok ? 'sv-ok' : 'sv-err');
+}
+async function sheetChange(el) {
+  const k = el.dataset.k, f = el.dataset.f, [day, key] = k.split('|');
+  const col = sheetCols().find((c) => c.key === key), { a } = blockAlloc(day, col);
+  const v = el.value;
+  if (!a) {                                                                  // boş hücre: tür seçilince kayıt açılır
+    if (f !== 'type_id' || !v) return;
+    const row = { room_id: col.room, place: col.room ? null : 'Dış İşler', type_id: +v, status: 'kesin', all_day: true,
+      starts_at: ts(day, '00:00').toISOString(), ends_at: ts(addDays(day, 1), '00:00').toISOString() };
+    const { data, error } = await sb.from('hall_allocs').insert(row).select().single();
+    if (error) { toast(dbErr(error), 'err'); el.value = ''; return; }
+    allocs.push(data); pick.set(k, blockAllocs(day, col).findIndex((x) => x.id === data.id));
+    refreshBlock(k); flash(document.querySelector(`[data-k="${k}"][data-f="type_id"]`), true); trackBadge();
     return;
   }
-  const head = `<tr><th class="tr-day">Gün</th>${cols.map((r) => `<th><b>${esc(r.name)}</b><small>${esc(r.venues?.name || '')}</small></th>`).join('')}<th><b>Diğer salonlar</b><small>ve dış mekân</small></th></tr>`;
-  const rows = days.map((d) => {
-    const wd = wdIdx(d), we = wd >= 5;
-    const dayAllocs = list.filter((a) => overlapsDay(a, d));
-    const cell = (rid) => {
-      const items = dayAllocs.filter((a) => (rid === OTHER ? !a.room_id || !colIds.has(a.room_id) : a.room_id === rid));
-      const ss = showSess && rid !== OTHER ? sess.filter((s) => s.room === rid && overlapsDay(s, d)) : [];
-      const merged = [...items.map((a) => ({ at: a.starts_at, h: rid === OTHER ? itemHtml(a).replace('<b>', `<span class="tr-room">${esc(roomName(a))}</span><b>`) : itemHtml(a) })),
-        ...ss.map((s) => ({ at: s.starts_at, h: `<div class="tr-sess" title="Kurs / atölye seansı">${hm(s.starts_at)}–${hm(s.ends_at)} · ${esc(s.title)}</div>` }))]
-        .sort((x, y) => Date.parse(x.at) - Date.parse(y.at));
-      return `<td class="tr-cell" data-day="${d}" data-room="${rid}">${merged.map((x) => x.h).join('')}<button type="button" class="tr-add" data-new="${d}|${rid}" aria-label="Kayıt ekle">+</button></td>`;
-    };
-    return `<tr class="${we ? 'we' : ''}${d === today ? ' today' : ''}"><th class="tr-day">${esc(dayLabel(d))}</th>${cols.map((r) => cell(r.id)).join('')}${cell(OTHER)}</tr>`;
-  }).join('');
-  const legend = types.filter((t) => list.some((a) => a.type_id === t.id)).map((t) => `<span><i class="dot" style="background:${t.color}"></i>${esc(t.name)}</span>`).join('');
-  $('#trBody').innerHTML = `<div class="tr-legend">${legend}<span><i class="dot tr-dash"></i>Opsiyon</span><span><i class="tr-warn">!</i> Eksik bilgi</span></div>
-    <div class="table-wrap tr-wrap"><table class="tr-grid"><thead>${head}</thead><tbody>${rows}</tbody></table></div>`;
+  let patch;
+  if (f === 'from' || f === 'to') {
+    const from = document.querySelector(`[data-k="${k}"][data-f="from"]`).value, to = document.querySelector(`[data-k="${k}"][data-f="to"]`).value;
+    if (!from && !to) patch = { all_day: true, starts_at: ts(day, '00:00').toISOString(), ends_at: ts(addDays(day, 1), '00:00').toISOString() };
+    else if (from && to && from !== to) {
+      const s0 = ts(day, from); let e0 = ts(day, to); if (e0 <= s0) e0 = ts(addDays(day, 1), to);
+      patch = { all_day: false, starts_at: s0.toISOString(), ends_at: e0.toISOString() };
+    } else { el.closest('td').classList.add('sv-wait'); return; }        // diğer saat bekleniyor
+  } else if (f === 'type_id') patch = { type_id: +v };
+  else if (f === 'status') patch = { status: v };
+  else if (['tech_needed', 'event_paid', 'hall_paid'].includes(f)) patch = { [f]: v === '' ? null : v === '1' };
+  else if (['contract_done', 'payment_done'].includes(f)) patch = { [f]: v === '1' };
+  else if (f === 'fee') patch = { fee: v === '' ? null : Math.max(0, +v) };
+  else if (f === 'place') { if (v.trim().length < 2) { toast('Yer en az 2 harf olmalı.', 'err'); el.value = a.place || ''; return; } patch = { place: v.trim() }; }
+  else patch = { [f]: v.trim() || null };
+  if (f === 'fee' && patch.fee != null && a.hall_paid == null) patch.hall_paid = true;
+  const { error } = await sb.from('hall_allocs').update(patch).eq('id', a.id);
+  if (error) { toast(dbErr(error), 'err'); flash(el, false); refreshBlock(k); return; }
+  Object.assign(a, patch);
+  el.closest('td')?.classList.remove('sv-wait');
+  const visual = ['type_id', 'status', 'from', 'to', 'hall_paid', 'fee', 'contract_done', 'payment_done', 'tech_needed'].includes(f);
+  if (f === 'status' && v === 'iptal') toast('Kayıt iptal edildi; Liste görünümünde “İptalleri göster” ile bulunur.');
+  if (visual) refreshBlock(k);
+  flash(document.querySelector(`[data-k="${k}"][data-f="${f}"]`) || el, true);
+  trackBadge();
 }
 
 const yesNo = (v, y, n) => (v === true ? y : v === false ? n : '<span class="muted">—</span>');
@@ -444,7 +548,16 @@ $('#trCsv').addEventListener('click', csv);
 $('#trPrint').addEventListener('click', () => { document.body.classList.add('print-track'); window.print(); });
 window.addEventListener('afterprint', () => document.body.classList.remove('print-track'));
 
+$('#trBody').addEventListener('change', (e) => { const el = e.target.closest('[data-k][data-f]'); if (el) sheetChange(el); });
+$('#trBody').addEventListener('input', (e) => { if (e.target.tagName === 'TEXTAREA') { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; } });
+$('#trBody').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.sh input')) e.target.blur(); });
 $('#trBody').addEventListener('click', async (e) => {
+  const nav = e.target.closest('[data-nav]');
+  if (nav) { const k = nav.dataset.nav, [d, key] = k.split('|'), n = blockAllocs(d, sheetCols().find((c) => c.key === key)).length; pick.set(k, ((pick.get(k) || 0) + +nav.dataset.d + n) % n); refreshBlock(k); return; }
+  const more = e.target.closest('[data-more]');
+  if (more) { const a = allocs.find((x) => x.id === +more.dataset.more); if (a) openForm(a); return; }
+  const plus = e.target.closest('[data-plus]');
+  if (plus) { const [day, key] = plus.dataset.plus.split('|'); openForm(null, { day, room: key === DIS ? 'place' : +key }); return; }
   const it = e.target.closest('[data-a]');
   if (it) { const a = allocs.find((x) => x.id === +it.dataset.a); if (a) openForm(a); return; }
   const add = e.target.closest('[data-new]');

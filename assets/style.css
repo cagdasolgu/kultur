@@ -813,3 +813,77 @@ form .row.tr-row3{grid-template-columns:1fr 1fr 1fr}
   body.print-track .tr-it{-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}
   @page{size:A4 landscape;margin:8mm}
 }
+
+/* Takip çizelgesi: geniş sayfa, dar yan menü, tablo görünümü */
+.admin-side .side-toggle{color:var(--muted-2);font-size:13px;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;margin-bottom:4px}
+body.trk main.page{max-width:none!important}
+body.trk #stats,body.trk .admin-bar{display:none}
+body.trk .admin-layout{margin-top:0}
+body.trk .admin-h{font-size:17px;margin-bottom:8px}
+body.trk .tr-top{margin-bottom:8px}
+@media (min-width:961px){
+  body.rail .admin-layout{grid-template-columns:58px minmax(0,1fr);gap:14px}
+  body.rail .admin-side{width:58px;overflow:hidden;z-index:40;transition:width .15s,box-shadow .15s;padding:8px 6px}
+  body.rail .admin-side:hover{width:250px;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+  body.rail .admin-side button,body.rail .admin-side .side-link{white-space:nowrap;padding:10px 12px;position:relative}
+  body.rail .admin-side .side-group{white-space:nowrap;height:0;padding:0;overflow:hidden;opacity:0}
+  body.rail .admin-side:hover .side-group{height:auto;padding:12px 10px 4px;opacity:1}
+  body.rail .admin-side:not(:hover) .tab-badge{position:absolute;left:24px;top:3px;min-width:15px;height:15px;font-size:9px;padding:0 3px}
+}
+.sh-wrap{overflow:auto;max-height:calc(100vh - 175px);border:1px solid #cbd5e1;border-radius:10px;background:#fff}
+table.sh{border-collapse:separate;border-spacing:0;font-size:12px;table-layout:fixed;width:100%;min-width:1180px}
+.sh th,.sh td{padding:0;border:0;border-right:1px solid #e2e8f0;border-bottom:1px dotted #e5e7eb;white-space:normal;vertical-align:middle;background:#fff}
+.sh thead th{position:sticky;top:0;z-index:3;height:46px;background:#fff;border-bottom:2px solid #334155;text-align:center;font:700 14px "Ubuntu Sans",sans-serif;letter-spacing:.03em;color:#111827;padding:4px 6px}
+.sh .sh-day{position:sticky;left:0;z-index:2;width:34px;background:#fde68a;border-right:1px solid #e5c55a;text-align:center;vertical-align:middle}
+.sh .sh-day span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);font:700 13px "Ubuntu Sans",sans-serif;white-space:nowrap;color:#111827}
+.sh .sh-lbl{position:sticky;left:34px;z-index:2;width:132px;background:#fef3c7;font-size:10px;font-weight:700;color:#3f3f46;padding:0 8px;text-align:left;letter-spacing:.02em;border-right:2px solid #334155}
+.sh thead .sh-corner{z-index:4;background:#fff}
+.sh thead .sh-lbl{font-size:12px;text-transform:capitalize;color:var(--primary)}
+.sh tr.sh-first>*{border-top:2px solid #334155}
+.sh tr.we .sh-lbl{background:#fde9b0}
+.sh tr.today .sh-day{background:var(--primary)}.sh tr.today .sh-day span{color:#fff}
+.sh td.g-belediye,.sh td.g-dis,.sh td.g-kapali{background:color-mix(in srgb,var(--c) 13%,#fff)}
+.sh td.g-kapali{background:color-mix(in srgb,var(--c) 24%,#fff)}
+.sh td.ops{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 14%,#fff) 0 8px,#fff 8px 14px)}
+.sh td.r-type{border-left:4px solid var(--c,transparent)}
+.sh td:not(.blank){border-left:4px solid var(--c)}
+.sh input,.sh select,.sh textarea{border:0;border-radius:0;background:transparent;font:400 12px "Ubuntu Sans",sans-serif;color:var(--text);height:25px;padding:2px 6px;width:100%;min-width:0;outline:none}
+.sh select{padding:2px 2px;cursor:pointer}
+.sh textarea{resize:none;height:auto;min-height:25px;overflow:hidden;line-height:1.35;display:block;padding-top:4px}
+.sh input:focus,.sh select:focus,.sh textarea:focus{background:#fff;box-shadow:inset 0 0 0 2px var(--primary)}
+.sh input:disabled,.sh select:disabled,.sh textarea:disabled{cursor:default;opacity:1;color:transparent;-webkit-appearance:none;appearance:none}
+.sh input:disabled::placeholder{color:transparent}
+.sh input[type=time]:disabled::-webkit-datetime-edit{color:transparent}
+.sh input[type=time]::-webkit-calendar-picker-indicator{opacity:.35;width:12px;margin:0;padding:0}
+.sh .sh-two{display:flex;align-items:center;min-width:0}
+.sh .sh-two>*{flex:1 1 0;min-width:0}
+.sh .sh-two>*+*{border-left:1px dotted #d4d4d8}
+.sh td.blank .sh-two>*+*{border-left-color:transparent}
+.sh .sh-type{font-weight:700;color:color-mix(in srgb,var(--c,#111) 70%,#000)}
+.sh td.blank .sh-type{color:var(--muted);font-weight:500}
+.sh .sh-st{flex:0 0 66px;font-size:11px;color:var(--muted-2)}
+.sh .sh-tools{flex:0 0 auto!important;display:flex;align-items:center;gap:1px;padding:0 3px;border-left:0!important}
+.sh .sh-tools:empty{display:none}
+.sh .sh-tools button{border:0;background:transparent;width:18px;height:20px;border-radius:4px;cursor:pointer;font:700 13px "Ubuntu Sans",sans-serif;color:var(--muted-2);padding:0;line-height:1}
+.sh .sh-tools button:hover{background:rgba(0,0,0,.08);color:var(--text)}
+.sh .sh-tools span{font-size:10px;color:var(--muted-2)}
+.sh .sh-k{font-style:normal;font-size:9px;font-weight:700;color:#475569;background:#e2e8f0;border-radius:4px;padding:1px 3px;cursor:help}
+.sh .tr-warn{cursor:help}
+.sh .sh-ro{font-size:11px;color:var(--muted-2);padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh td.sv-ok{animation:svok 1.1s ease}
+.sh td.sv-err{animation:sverr 1.6s ease}
+.sh td.sv-wait{box-shadow:inset 0 0 0 2px #f59e0b}
+@keyframes svok{0%{box-shadow:inset 0 0 0 2px #16a34a}100%{box-shadow:inset 0 0 0 2px transparent}}
+@keyframes sverr{0%,60%{box-shadow:inset 0 0 0 2px #dc2626}100%{box-shadow:inset 0 0 0 2px transparent}}
+.sh-help{font-size:11.5px;margin-top:6px}
+@media print{
+  body.print-track .sh-wrap{max-height:none;overflow:visible;border:0}
+  body.print-track .sh thead th,body.print-track .sh .sh-day,body.print-track .sh .sh-lbl{position:static}
+  body.print-track .sh td,body.print-track .sh th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.print-track .sh-tools,body.print-track .sh-help{display:none}
+  body.print-track .sh select{appearance:none;-webkit-appearance:none}
+}
+@media (min-width:961px){
+  body.rail .admin-side:not(:hover) button,body.rail .admin-side:not(:hover) .side-link{color:transparent}
+  body.rail .admin-side .side-link svg{color:var(--primary)}
+}
