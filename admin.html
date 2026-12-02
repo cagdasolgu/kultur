@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=28">
+<link rel="stylesheet" href="assets/style.css?v=29">
 </head>
 <body>
 <div id="site-header"></div>
@@ -32,6 +32,7 @@
       <button data-t="cats"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Kategoriler</button>
       <button data-t="studio"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Müzik Stüdyosu <span class="tab-badge" id="stBadge" style="display:none"></span></button>
       <button data-t="hall"><svg class="i" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-5a3 3 0 0 1 6 0v5"/></svg>Salon Tahsisi <span class="tab-badge" id="hsBadge" style="display:none"></span></button>
+      <button data-t="track"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M9 10v11M15 10v11M8 2v4M16 2v4"/></svg>Salon Takip Çizelgesi <span class="tab-badge" id="trBadge" style="display:none" title="Eksik bilgisi olan yaklaşan kayıtlar"></span></button>
       <button data-t="ext"><svg class="i" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Dış Kaynaklar</button>
       <span class="side-group">Kurum ve Mekanlar</span>
       <button data-t="depts"><svg class="i" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>Müdürlükler ve Bürolar</button>
@@ -266,7 +267,7 @@
     <section id="tab-hall" style="display:none">
       <div class="seg" id="hsTabs">
         <button class="on" data-hs="apps">Başvurular</button><button data-hs="rooms">Salonlar</button>
-        <button data-hs="blocks">Kapalı zamanlar</button><button data-hs="set">Ayarlar</button><button data-hs="mail">E-posta kuyruğu</button>
+        <button data-hs="set">Ayarlar</button><button data-hs="mail">E-posta kuyruğu</button>
       </div>
 
       <div data-hsp="apps">
@@ -284,30 +285,11 @@
       </div>
 
       <div data-hsp="rooms" style="display:none">
-        <p class="muted" style="margin-bottom:10px">Tahsise açık salonlar başvuru sayfasında listelenir. Yeni salon eklemek için “Mekanlar ve Odalar” bölümünü kullanın.</p>
+        <p class="muted" style="margin-bottom:10px">Tahsise açık salonlar başvuru sayfasında listelenir; “Takip çizelgesinde” işaretli salonlar Salon Takip Çizelgesi’nde sütun olarak görünür. Yeni salon eklemek için “Mekanlar ve Odalar” bölümünü kullanın.</p>
         <div class="table-wrap"><table>
-          <thead><tr><th>Mekan / salon</th><th>Kapasite</th><th>Özellikler (virgülle)</th><th>Başvuru sayfasındaki not</th><th>Tahsise açık</th><th></th></tr></thead>
+          <thead><tr><th>Mekan / salon</th><th>Kapasite</th><th>Özellikler (virgülle)</th><th>Başvuru sayfasındaki not</th><th>Tahsise açık</th><th>Takip çizelgesinde</th><th></th></tr></thead>
           <tbody id="hrBody"></tbody>
         </table></div>
-      </div>
-
-      <div data-hsp="blocks" style="display:none">
-        <form id="hbForm" class="panel" style="max-width:760px" novalidate>
-          <h3 style="font-size:16px">Kapalı zaman ekle</h3>
-          <p class="muted" style="font-size:12px">Kurum etkinlikleri, bakım ya da tatil için salonu takvimde kapatır. Kurs ve atölye seansları takvimde zaten dolu görünür.</p>
-          <div class="row">
-            <div><label for="hbRoom">Salon</label><select id="hbRoom"></select></div>
-            <div><label for="hbDay">Tarih</label><input id="hbDay" type="date"></div>
-          </div>
-          <div class="row">
-            <div><label for="hbFrom">Başlangıç</label><input id="hbFrom" type="time" step="1800" value="08:00"></div>
-            <div><label for="hbTo">Bitiş</label><input id="hbTo" type="time" step="1800" value="23:30"></div>
-            <div><label for="hbReason">Açıklama</label><input id="hbReason" maxlength="80" placeholder="Örn. Belediye etkinliği"></div>
-          </div>
-          <p class="err" id="hbErr"></p>
-          <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit">Ekle</button></div>
-          <div id="hbList" style="margin-top:12px"></div>
-        </form>
       </div>
 
       <div data-hsp="set" style="display:none">
@@ -337,6 +319,38 @@
           <tbody id="mailBody"></tbody>
         </table></div>
       </div>
+    </section>
+
+    <!-- SALON TAKİP ÇİZELGESİ -->
+    <section id="tab-track" style="display:none">
+      <div class="tr-top">
+        <div class="tr-month">
+          <button class="nav-btn" id="trPrev" aria-label="Önceki ay">‹</button>
+          <b id="trMonth"></b>
+          <button class="nav-btn" id="trNext" aria-label="Sonraki ay">›</button>
+          <button class="btn sm ghost" id="trToday">Bu ay</button>
+        </div>
+        <div class="seg tr-seg" id="trView">
+          <button class="on" data-v="grid">Çizelge</button><button data-v="list">Liste</button><button data-v="sum">Aylık özet</button><button data-v="types">Türler</button>
+        </div>
+        <div class="tr-act">
+          <button class="btn sm ghost" id="trCsv">CSV indir</button>
+          <button class="btn sm ghost" id="trPrint">Yazdır</button>
+          <button class="btn" id="trNew">+ Yeni kayıt</button>
+        </div>
+      </div>
+      <div class="toolbar tr-filters" id="trFilters">
+        <div class="tr-grp" id="trGrp">
+          <label><input type="checkbox" value="belediye" checked> <i class="dot" style="background:#2563eb"></i>Belediye</label>
+          <label><input type="checkbox" value="dis" checked> <i class="dot" style="background:#ea580c"></i>Dış kurum</label>
+          <label><input type="checkbox" value="kapali" checked> <i class="dot" style="background:#dc2626"></i>Kapalı / rezerve</label>
+        </div>
+        <label class="tr-chk"><input type="checkbox" id="trOnlyMissing"> Yalnız eksikleri olanlar</label>
+        <label class="tr-chk"><input type="checkbox" id="trShowCancel"> İptalleri göster</label>
+        <label class="tr-chk"><input type="checkbox" id="trShowSess" checked> Kurs seanslarını göster</label>
+        <input id="trQ" placeholder="Etkinlik, kurum, kişi ara…">
+      </div>
+      <div id="trBody"></div>
     </section>
 
     <!-- KURALLAR -->
@@ -547,12 +561,75 @@
     <div id="hmBody"></div>
   </div>
 </div>
+<div class="overlay" id="allocModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="alTitle" style="max-width:780px">
+    <div class="modal-head"><div><h3 id="alTitle">Yeni kayıt</h3><p class="sub" id="alSub"></p></div><button class="x" data-close aria-label="Kapat">×</button></div>
+    <form id="alForm" novalidate>
+      <div class="f-sec">Salon ve zaman</div>
+      <div class="row">
+        <div><label for="alRoom">Salon</label><select id="alRoom"></select></div>
+        <div id="alPlaceW" style="display:none"><label for="alPlace">Yer</label><input id="alPlace" maxlength="120" placeholder="Örn. Görükle Parkı"></div>
+      </div>
+      <div class="row tr-row3">
+        <div><label for="alDay">Tarih</label><input id="alDay" type="date" required></div>
+        <div><label for="alFrom">Giriş</label><input id="alFrom" type="time" step="900" value="09:00"></div>
+        <div><label for="alTo">Çıkış</label><input id="alTo" type="time" step="900" value="23:00"></div>
+      </div>
+      <label class="check" style="margin-top:8px"><input type="checkbox" id="alAllDay"> Tüm gün</label>
+      <div id="alRepeatW">
+        <label class="check" style="margin-top:6px"><input type="checkbox" id="alRepeat"> Birden çok güne ekle (tekrarla)</label>
+        <div id="alRepeatBox" class="tr-repeat" style="display:none">
+          <div class="row">
+            <div><label for="alUntil">Son tarih</label><input id="alUntil" type="date"></div>
+            <div><label>Günler</label><div class="tr-wd" id="alWd"></div></div>
+          </div>
+          <p class="muted" id="alRepeatInfo" style="font-size:12px"></p>
+        </div>
+      </div>
+      <div class="f-sec">Etkinlik</div>
+      <div class="row">
+        <div><label for="alType">Etkinlik türü</label><select id="alType"></select></div>
+        <div><label for="alStatus">Durum</label><select id="alStatus"><option value="kesin">Kesin</option><option value="opsiyon">Opsiyon (ön rezervasyon)</option><option value="iptal">İptal</option></select></div>
+      </div>
+      <label for="alTitleI">Etkinliğin adı</label><input id="alTitleI" maxlength="150">
+      <label for="alOrg">Kurumun tam adı</label><input id="alOrg" maxlength="150">
+      <div class="row tr-row3">
+        <div><label for="alCName">Yetkili kişi</label><input id="alCName" maxlength="100"></div>
+        <div><label for="alCPhone">Telefon</label><input id="alCPhone" maxlength="40" inputmode="tel"></div>
+        <div><label for="alCMail">E-posta</label><input id="alCMail" type="email" maxlength="120"></div>
+      </div>
+      <div class="f-sec">Teknik, sözleşme ve ücret</div>
+      <div class="row">
+        <div><label for="alTech">Teknik</label><select id="alTech"><option value="">Belirtilmedi</option><option value="1">Teknik isteniyor</option><option value="0">Teknik istenmiyor</option></select></div>
+        <div><label for="alContract">Sözleşme</label><select id="alContract"><option value="0">Sözleşme alınmadı</option><option value="1">Sözleşme alındı</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="alEvPaid">Etkinlik</label><select id="alEvPaid"><option value="">Belirtilmedi</option><option value="1">Etkinlik ücretli</option><option value="0">Etkinlik ücretsiz</option></select></div>
+        <div><label for="alHallPaid">Salon</label><select id="alHallPaid"><option value="">Belirtilmedi</option><option value="1">Salon ücretli</option><option value="0">Salon ücretsiz</option></select></div>
+      </div>
+      <div class="row" id="alFeeRow">
+        <div><label for="alFee">Salon ücreti (₺)</label><input id="alFee" type="number" min="0" step="0.01"></div>
+        <div><label for="alPay">Tahsilat</label><select id="alPay"><option value="0">Ödeme alınmadı</option><option value="1">Ödeme alındı</option></select></div>
+      </div>
+      <label for="alNotes">Notlar</label><textarea id="alNotes" rows="3" maxlength="2000"></textarea>
+      <div id="alExtra"></div>
+      <p class="err" id="alErr"></p>
+      <div class="form-actions">
+        <button class="btn danger" type="button" id="alDel" style="display:none">Sil</button>
+        <button class="btn ghost" type="button" id="alCopy" style="display:none">Kopyala</button>
+        <span style="flex:1"></span>
+        <button class="btn ghost" type="button" data-close>Vazgeç</button>
+        <button class="btn lg" type="submit" id="alSave">Kaydet</button>
+      </div>
+    </form>
+  </div>
+</div>
 <div class="overlay" id="mailModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mmTitle" style="max-width:640px">
     <div class="modal-head"><div><h3 id="mmTitle"></h3><p class="sub" id="mmSub"></p></div><button class="x" data-close aria-label="Kapat">×</button></div>
     <pre id="mmBody" class="mail-pre"></pre>
   </div>
 </div>
-<script type="module" src="assets/admin.js?v=28"></script>
+<script type="module" src="assets/admin.js?v=29"></script>
 </body>
 </html>
