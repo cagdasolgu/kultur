@@ -297,7 +297,7 @@ export function eventCard(x, cat, day = null) {
   const d = x.details || {};
   const sess = x.sessions || [];
   const today = day ? sess.filter((s) => dayKey(s.at) === day) : [];
-  const venues = [...new Set((today.length ? today : sess).map((s) => s.venue).filter(Boolean))];
+  const venues = [...new Set((today.length ? today : sess).map((s) => (s.venue || '').split(' : ')[0].trim()).filter(Boolean))];   // yalnız bina adı
   const info = [d.format, d.yas && (/^\+?\d/.test(d.yas) ? `${d.yas} yaş` : d.yas), d.sure].filter(Boolean).join(' · ');
   const others = day ? [...new Set(sess.filter((s) => dayKey(s.at) !== day).map((s) => dayKey(s.at)))] : [];
   const when = today.length
