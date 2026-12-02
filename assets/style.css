@@ -965,3 +965,17 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
 .sa-star{border:0;background:none;font-size:24px;line-height:1;color:#e2e8f0;cursor:pointer;padding:2px}
 .sa-star.on{color:#f59e0b}
 @media (max-width:700px){.sa-stats{grid-template-columns:1fr 1fr}.sa-eval{grid-template-columns:1fr}}
+
+/* Ana sayfa banner: elle kaydırma okları */
+.hero-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.88);color:#111827;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18);opacity:.75;transition:opacity .2s,transform .2s,background .2s}
+.hero-arrow svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hero-arrow.prev{left:14px}.hero-arrow.next{right:14px}
+.hero-box:hover .hero-arrow,.hero-arrow:focus-visible{opacity:1}
+.hero-arrow:hover{background:#fff;transform:translateY(-50%) scale(1.06)}
+.hero-arrow:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+@media (max-width:560px){.hero-arrow{width:36px;height:36px;opacity:.85}.hero-arrow.prev{left:8px}.hero-arrow.next{right:8px}}
+.hero-box .ps-body{padding-left:76px;max-width:700px}
+.hero-box .ps-thumbs{padding-right:76px}
+.hero-box .slide.intro{padding-left:70px;padding-right:70px}
+@media (max-width:960px){.hero-box .ps-body{padding:22px 60px}}
+@media (max-width:560px){.hero-box .ps-body{padding:20px 50px}.hero-box .slide.intro{padding-left:50px;padding-right:50px}}
