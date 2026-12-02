@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sanat Atölyeleri | Nilüfer Belediyesi Kültür ve Sanat</title>
+<meta name="description" content="Nilüfer Sanat Atölyeleri: enstrüman, dans, güzel sanatlar ve drama eğitimleri; tesis, yaş grubu ve güne göre arayın.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=13">
+</head>
+<body data-mode="uzun">
+<div id="site-header"></div>
+
+<main class="page">
+  <h1 class="page-title">Sanat Atölyeleri</h1>
+  <p class="page-sub">Uzun dönem, aylık ücretli sanat eğitimleri. Kayıt ve ödeme Nilüfer Sanat Atölyeleri (nilufersanatatolye.com) üzerinden yapılır.</p>
+  <div class="chips" id="branches" style="margin-top:20px"></div>
+  <div class="filters">
+    <input id="fQ" type="search" placeholder="Atölye, öğretmen veya tesis ara…" aria-label="Ara">
+    <select id="fAge" aria-label="Yaş grubu"></select>
+    <select id="fVenue" aria-label="Tesis"></select>
+    <select id="fDay" aria-label="Gün"></select>
+    <label class="check" style="margin:0;align-self:center;white-space:nowrap"><input type="checkbox" id="fOpen"> Sadece kayda açık</label>
+    <button class="linkbtn" id="fClear" type="button">Filtreleri temizle</button>
+  </div>
+  <div id="list"><div class="empty">Yükleniyor…</div></div>
+  <p class="muted" style="font-size:12px;margin-top:24px">Yaş grubu ve gün bilgisi kaynak sitedeki grup açıklamalarından okunur; yaş belirtilmeyen gruplar yaş filtresinde görünmeyebilir.</p>
+</main>
+
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dTitle" style="max-width:620px">
+    <div class="modal-head">
+      <div><h3 id="dTitle"></h3><p class="sub" id="dSub"></p></div>
+      <button class="x" data-close aria-label="Kapat">×</button>
+    </div>
+    <p class="muted" id="dSummary" style="margin-top:12px;font-size:13px"></p>
+    <label style="margin-top:16px">Gruplar, gün ve saatler</label>
+    <div id="dGroups" class="grp-list"></div>
+    <div class="info" style="margin-top:14px">Üyelik, kayıt ve ödeme <b>nilufersanatatolye.com</b> üzerinden yapılır; bu sitedeki hesabınız orada geçmez. Bilgiler günde iki kez güncellenir.</div>
+    <div class="actions"><button class="btn lg ghost" data-close>Kapat</button><a class="btn lg" id="dGo" target="_blank" rel="noopener" href="#"></a></div>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+<script type="module" src="assets/sanat.js?v=13"></script>
+</body>
+</html>

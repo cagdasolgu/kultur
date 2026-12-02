@@ -434,3 +434,43 @@ td .btn{margin-right:4px}
 .ext-note{font-size:11px;color:var(--muted-2);margin-top:8px}
 .ext-sync{font-size:12px;color:var(--muted-2)}
 #extBody select{min-width:160px}
+
+/* Sanat Atölyeleri ayrıntı penceresi */
+.grp-list{display:flex;flex-direction:column;gap:10px}
+.grp{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.grp.is-full{opacity:.6}
+.grp-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.grp-head .status{margin-left:auto}
+.grp ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.grp li{display:flex;justify-content:space-between;gap:10px;font-size:12px;background:var(--soft);border-radius:6px;padding:6px 8px}
+.grp li b{white-space:nowrap}
+.modal .actions a.btn{text-decoration:none}
+
+/* Korolar */
+.koro-list{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.koro{display:grid;grid-template-columns:220px 1fr;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.koro-img{background:center/cover no-repeat;min-height:220px;display:flex;align-items:center;justify-content:center;color:#fff}
+.koro-img .i{width:48px;height:48px}
+.koro-body{padding:14px 16px;display:flex;flex-direction:column}
+.koro-body h3{font-size:17px;font-weight:700;margin:8px 0 4px}
+.koro-body .meta{align-items:flex-start}
+.koro-actions{margin-top:auto;padding-top:12px}
+.koro-actions .btn{text-decoration:none}
+.koro-actions .btn .i{width:13px;height:13px}
+@media (max-width:900px){.koro-list{grid-template-columns:1fr}}
+@media (max-width:560px){.koro{grid-template-columns:1fr}.koro-img{min-height:180px}}
+
+/* Ana sayfa vitrin kartları */
+.programs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.prog{display:flex;flex-direction:column;border-radius:var(--radius);overflow:hidden;text-decoration:none;color:#fff;min-height:190px;background:center/cover no-repeat;position:relative}
+.prog::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.7))}
+.prog>*{position:relative}
+.prog .pbody{margin-top:auto;padding:16px}
+.prog h3{font-size:20px;font-weight:700}
+.prog p{font-size:13px;opacity:.95;margin-top:4px}
+.prog .ptag{display:inline-block;background:#fff;color:var(--primary);font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;margin:12px 0 0 12px;align-self:flex-start}
+.prog .pcount{font-size:12px;font-weight:700;margin-top:8px;display:flex;align-items:center;gap:6px}
+.branch-tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.when-title{font-size:15px;font-weight:700;margin:22px 0 10px;color:var(--text)}
+@media (max-width:900px){.programs{grid-template-columns:1fr}.branch-tiles{grid-template-columns:repeat(2,1fr)}}
+.koro-body .status{align-self:flex-start}
