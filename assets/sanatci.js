@@ -1,5 +1,5 @@
 // Sanatçı başvurusu: tanıtım ve program formu, bağlantılar, belgeler, başvuru takibi
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount } from './lib.js?v=34';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount } from './lib.js?v=35';
 
 mountChrome('sanatci');
 const TZ = 'Europe/Istanbul';

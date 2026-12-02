@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=34';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=35';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -157,15 +157,16 @@ export function mountChrome(active = '') {
       <div class="navrow">
         <nav class="main" id="mainNav">
           <div class="dd"><a href="etkinlikler.html" class="dd-top ${active === 'etkinlik' ? 'active' : ''}" aria-haspopup="true"><span data-group-menu="etkinlik">Etkinlikler</span> <span class="caret">⌄</span></a>
-            <div class="dd-menu" id="ddEv"><a href="etkinlikler.html">Tümü</a><a href="index.html#etkinlikler">Önümüzdeki 30 gün</a></div></div>
+            <div class="dd-menu" id="ddEv"><a href="etkinlikler.html">Tümü</a></div></div>
           <div class="dd"><a href="ucretsiz.html" class="dd-top ${active === 'ucretsiz' || active === 'ucretli' ? 'active' : ''}" aria-haspopup="true"><span data-group-menu="egitim">Atölye ve Eğitimler</span> <span class="caret">⌄</span></a>
             <div class="dd-menu mega">
-              <div class="mcol"><a href="ucretsiz.html" class="mhead"><span data-group-name="kisa">Kısa Dönem Atölyeler</span><small>Ücretsiz · kayıt bu sitede</small></a><div id="ddFree"></div></div>
-              <div class="mcol"><a href="atolyeler.html" class="mhead"><span data-group-name="uzun">Uzun Dönem Sanat Eğitimleri</span><small>Aylık ücretli · Nilüfer Sanat Atölyeleri</small></a><div id="ddPaid"></div></div>
+              <div class="mcol"><a href="ucretsiz.html" class="mhead"><span data-group-name="kisa">Kısa Dönem Atölyeler</span><small>Ücretsiz</small></a><div id="ddFree"></div></div>
+              <div class="mcol"><a href="atolyeler.html" class="mhead"><span data-group-name="uzun">Uzun Dönem Sanat Eğitimleri</span><small>Aylık ücretli</small></a><div id="ddPaid"></div></div>
             </div></div>
           <div class="dd"><a href="studyo.html" class="dd-top ${['studyo', 'salon', 'sanatci'].includes(active) ? 'active' : ''}" aria-haspopup="true">Başvurular <span class="caret">⌄</span></a>
             <div class="dd-menu"><a href="studyo.html">23 Nisan Müzik Stüdyosu<small class="dd-sub">Prova ve kayıt randevusu</small></a><a href="salon.html">Salon Tahsis Başvurusu<small class="dd-sub">Kurum ve kişiler için salon/sahne talebi</small></a><a href="sanatci.html">Sanatçı Başvurusu<small class="dd-sub">Belediye etkinliklerinde yer almak isteyen sanatçılar</small></a></div></div>
-          <a href="index.html#tesisler" ${active === 'tesis' ? 'class="active"' : ''}>Tesisler</a>
+          <div class="dd"><a href="index.html#tesisler" class="dd-top ${active === 'tesis' ? 'active' : ''}" aria-haspopup="true">Tesisler <span class="caret">⌄</span></a>
+            <div class="dd-menu" id="ddVen"><a href="index.html#tesisler">Tüm tesisler</a></div></div>
           <a href="hesabim.html" ${active === 'hesap' ? 'class="active"' : ''}>Kayıtlarım</a>
           <a href="index.html#sss">S.S.S.</a>
         </nav>
@@ -242,9 +243,11 @@ async function fillCategoryMenus() {
   const link = (href, name) => `<a href="${href}">${esc(name)}</a>`;
   const free = data.filter((c) => (c.kind || 'kisa') === 'kisa'), paid = data.filter((c) => c.kind === 'uzun' || c.kind === 'koro');
   const ev = data.filter((c) => c.kind === 'etkinlik');
-  if ($('#ddEv')) $('#ddEv').innerHTML = link('etkinlikler.html', 'Tümü') + link('index.html#etkinlikler', 'Önümüzdeki 30 gün') + ev.map((c) => link(`etkinlikler.html?c=${c.id}`, c.name)).join('');
+  if ($('#ddEv')) $('#ddEv').innerHTML = link('etkinlikler.html', 'Tümü') + ev.map((c) => link(`etkinlikler.html?c=${c.id}`, c.name)).join('');
   if ($('#ddFree')) $('#ddFree').innerHTML = free.map((c) => link(`ucretsiz.html?k=${c.id}`, c.name)).join('');
   if ($('#ddPaid')) $('#ddPaid').innerHTML = paid.map((c) => link(`atolyeler.html?b=${c.id}`, c.name)).join('');
+  const { data: ven } = await sb.from('venues').select('id,name,sort').eq('is_active', true).order('sort').order('name');
+  if ($('#ddVen') && ven?.length) $('#ddVen').innerHTML = ven.map((v) => link(`tesis.html?id=${v.id}`, v.name)).join('');
 }
 
 /** Oturum durumuna göre sağ üstteki hesap menüsünü günceller. Profil ve admin bilgisini döndürür. */
