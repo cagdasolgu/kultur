@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=35';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=36';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -38,10 +38,6 @@ function renderHero(banners) {
   const imgOf = (list) => list.filter((x) => x.image_url).map((x) => x.image_url);
   const sub = (href, name, n) => `<a class="chip" href="${href}">${esc(name)} <span class="qcount">(${n})</span></a>`;
   const slides = [];
-  // 1) Tanıtım
-  slides.push(`<div class="slide intro">
-      <div class="hero-fallback"><h1>Kış Dönemi Etkinlikleri<span>Kayıtlar Başladı!</span></h1>
-      <p>Sinema, tiyatro, konser; ücretsiz kurslar ve sanat atölyeleri tek yerde.</p></div></div>`);
   // 2) Üst kategoriler
   const prog = (href, tag, title, text, count, imgs, color, subs) => slides.push(`<div class="slide prog-slide" style="${imgs[0] ? `--img:${cssUrl(imgs[0])}` : ''};--c:${esc(color)}">
       <div class="ps-bg"></div>
