@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=13';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=14';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -156,9 +156,9 @@ export function mountChrome(active = '') {
       </div>
       <div class="navrow">
         <nav class="main" id="mainNav">
-          <a href="index.html#etkinlikler" ${active === 'etkinlik' ? 'class="active"' : ''}>Ücretsiz Kurslar</a>
-          <a href="atolyeler.html" ${active === 'sanat' ? 'class="active"' : ''}>Sanat Atölyeleri</a>
-          <a href="korolar.html" ${active === 'koro' ? 'class="active"' : ''}>Korolar</a>
+          <a href="index.html#etkinlikler" ${active === 'etkinlik' ? 'class="active"' : ''}>Etkinlikler</a>
+          <a href="ucretsiz.html" ${active === 'ucretsiz' ? 'class="active"' : ''}>Ücretsiz Atölye ve Kurslar</a>
+          <a href="atolyeler.html" ${active === 'ucretli' ? 'class="active"' : ''}>Ücretli Atölye ve Kurslar</a>
           <a href="index.html#tesisler" ${active === 'tesis' ? 'class="active"' : ''}>Tesisler</a>
           <a href="hesabim.html" ${active === 'hesap' ? 'class="active"' : ''}>Kayıtlarım</a>
           <a href="index.html#sss">S.S.S.</a>

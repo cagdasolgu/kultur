@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=13';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=14';
 
 mountChrome();
 
@@ -527,7 +527,7 @@ function renderCats() {
     <td><button class="btn sm ghost" data-cedit="${c.id}">Düzenle</button><button class="btn sm danger" data-cdel="${c.id}">Sil</button></td></tr>`).join('')
     : '<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">Henüz kategori yok.</td></tr>';
 }
-const KIND_LABEL = { kisa: 'Ücretsiz Kurslar', uzun: 'Sanat Atölyeleri', koro: 'Korolar' };
+const KIND_LABEL = { kisa: 'Ücretsiz', uzun: 'Ücretli', koro: 'Ücretli · Koro' };
 $('#catBody').addEventListener('change', async (e) => {
   const id = e.target.dataset.cact; if (!id) return;
   const { error } = await sb.from('categories').update({ is_active: e.target.checked }).eq('id', id);

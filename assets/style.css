@@ -474,3 +474,12 @@ td .btn{margin-right:4px}
 .when-title{font-size:15px;font-weight:700;margin:22px 0 10px;color:var(--text)}
 @media (max-width:900px){.programs{grid-template-columns:1fr}.branch-tiles{grid-template-columns:repeat(2,1fr)}}
 .koro-body .status{align-self:flex-start}
+
+/* Ana sayfa: iki üst kategori */
+.programs{grid-template-columns:1fr 1fr}
+.pcol{display:flex;flex-direction:column;gap:10px}
+.pcol .prog{min-height:220px}
+.subs{display:flex;flex-wrap:wrap;gap:6px}
+.subs .chip{text-decoration:none;font-size:12px;padding:5px 12px}
+.koro-list + .koro-list{margin-top:16px}
+@media (max-width:900px){.programs{grid-template-columns:1fr}}
