@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=20';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=21';
 
 mountChrome();
 
@@ -528,6 +528,42 @@ function renderCats() {
     : '<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">Henüz kategori yok.</td></tr>';
 }
 const KIND_LABEL = { kisa: 'Ücretsiz', uzun: 'Ücretli', koro: 'Ücretli · Koro', etkinlik: 'Etkinlik (biletli)' };
+
+/* ---------- Üst kategori adları (site_settings: ust_kategoriler) ---------- */
+let groupNames = GROUP_DEFAULTS;
+function fillGroups(g) {
+  groupNames = g;
+  // Varsayılana ya da ada eşit alanlar boş gösterilir (yer tutucu varsayılanı gösterir); böylece ad değişince menü adı da onu izler
+  document.querySelectorAll('#groupForm [data-g]').forEach((i) => {
+    const k = i.dataset.g, f = i.dataset.f, d = GROUP_DEFAULTS[k], v = g[k][f] || '';
+    const derived = f === 'menu' ? (v === g[k].name || (g[k].name === d.name && v === d.menu)) : v === d[f];
+    i.value = derived ? '' : v;
+    i.placeholder = f === 'menu' ? (g[k].name === d.name ? d.menu : 'Boşsa ad kullanılır') : d[f];
+  });
+  KIND_LABEL.kisa = g.kisa.name; KIND_LABEL.uzun = g.uzun.name; KIND_LABEL.koro = `${g.uzun.name} · Koro`; KIND_LABEL.etkinlik = g.etkinlik.name;
+  const opt = { kisa: `${g.kisa.name} (kayıt bu sitede)`, uzun: g.uzun.name, koro: `${g.uzun.name} · Koro (başvurulu, koro kartıyla listelenir)`, etkinlik: `${g.etkinlik.name} (biletli)` };
+  document.querySelectorAll('#cKind option').forEach((o) => { o.textContent = opt[o.value]; });
+  if (categories.length) renderCats();
+}
+loadGroups().then(fillGroups);
+$('#groupForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const v = {};
+  document.querySelectorAll('#groupForm [data-g]').forEach((i) => { (v[i.dataset.g] ||= {})[i.dataset.f] = i.value.trim(); });
+  const { error } = await sb.from('site_settings').upsert({ key: 'ust_kategoriler', value: JSON.stringify(v), updated_at: new Date().toISOString() });
+  if (error) return toast(errMsg(error), 'err');
+  const g = {};
+  for (const k of Object.keys(GROUP_DEFAULTS)) {
+    const name = v[k].name || GROUP_DEFAULTS[k].name;
+    g[k] = { name, menu: v[k].menu || (v[k].name ? name : GROUP_DEFAULTS[k].menu), desc: v[k].desc || GROUP_DEFAULTS[k].desc };
+  }
+  fillGroups(g);
+  toast('Üst kategori adları kaydedildi. Sitede hemen görünür.');
+});
+$('#groupReset').addEventListener('click', () => {
+  document.querySelectorAll('#groupForm [data-g]').forEach((i) => { i.value = GROUP_DEFAULTS[i.dataset.g][i.dataset.f]; });
+  toast('Varsayılan adlar yazıldı; kaydetmek için “Üst kategori adlarını kaydet”e basın.');
+});
 $('#catBody').addEventListener('change', async (e) => {
   const id = e.target.dataset.cact; if (!id) return;
   const { error } = await sb.from('categories').update({ is_active: e.target.checked }).eq('id', id);

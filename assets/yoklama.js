@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, fmtDate, todayISO } from './lib.js?v=20';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, fmtDate, todayISO } from './lib.js?v=21';
 
 mountChrome();
 

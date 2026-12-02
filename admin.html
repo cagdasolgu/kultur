@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20">
+<link rel="stylesheet" href="assets/style.css?v=21">
 </head>
 <body>
 <div id="site-header"></div>
@@ -77,8 +77,19 @@
 
     <!-- KATEGORİLER -->
     <section id="tab-cats" style="display:none">
+      <form id="groupForm" class="group-form">
+        <h3>Üst kategoriler</h3>
+        <p class="muted">Bu adlar sitenin üst menüsünde, ana sayfadaki kayan banner'da ve ilgili sayfaların başlığında görünür. “Menüde” boş bırakılırsa ad kullanılır.</p>
+        <div class="group-grid">
+          <b></b><b>Ad (sayfa başlığı)</b><b>Menüde</b><b>Kısa açıklama (banner)</b>
+          <span>Biletli etkinlikler</span><input data-g="etkinlik" data-f="name" maxlength="50"><input data-g="etkinlik" data-f="menu" maxlength="30"><input data-g="etkinlik" data-f="desc" maxlength="160">
+          <span>Kısa dönem, ücretsiz (kayıt bu sitede)</span><input data-g="kisa" data-f="name" maxlength="50"><input data-g="kisa" data-f="menu" maxlength="30"><input data-g="kisa" data-f="desc" maxlength="160">
+          <span>Uzun dönem, ücretli (korolar dahil)</span><input data-g="uzun" data-f="name" maxlength="50"><input data-g="uzun" data-f="menu" maxlength="30"><input data-g="uzun" data-f="desc" maxlength="160">
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn lg ghost" type="button" id="groupReset">Varsayılanlar</button><button class="btn lg" type="submit">Üst kategori adlarını kaydet</button></div>
+      </form>
       <div class="toolbar" style="justify-content:space-between">
-        <p class="muted">Kategoriler üst kategorilerin alt kategorileridir: <b>Ücretsiz Atölye ve Kurslar</b> (programlar, kayıt bu sitede), <b>Ücretli Atölye ve Kurslar</b> (korolar dahil) ve <b>Kültür-Sanat Etkinlikleri</b> (biletli) — son ikisi Dış Kaynaklar'dan gelir. “Sıra” değerine göre listelenir.</p>
+        <p class="muted">Aşağıdakiler alt kategorilerdir; her biri bir üst kategoriye bağlıdır. Kısa dönem ücretsiz kategoriler programlarda kullanılır, diğerleri Dış Kaynaklar'dan gelir. “Sıra” değerine göre listelenir.</p>
         <button class="btn lg" id="newCat">+ Yeni Kategori</button>
       </div>
       <div class="table-wrap"><table>
@@ -316,7 +327,7 @@
         <option value="kisa">Ücretsiz Atölye ve Kurslar (kayıt bu sitede)</option>
         <option value="uzun">Ücretli Atölye ve Kurslar</option>
         <option value="koro">Ücretli Atölye ve Kurslar · Koro (başvurulu, koro kartıyla listelenir)</option>
-        <option value="etkinlik">Kültür-Sanat Etkinlikleri (biletli; bilet.nilufer.bel.tr)</option>
+        <option value="etkinlik">Kültür-Sanat Etkinlikleri (biletli)</option>
       </select>
       <label for="cDesc">Kısa açıklama (isteğe bağlı)</label><input id="cDesc" maxlength="200">
       <div class="row">
@@ -374,6 +385,6 @@
   </div>
 </div>
 
-<script type="module" src="assets/admin.js?v=20"></script>
+<script type="module" src="assets/admin.js?v=21"></script>
 </body>
 </html>

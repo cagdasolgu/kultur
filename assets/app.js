@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=20';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=21';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -31,6 +31,7 @@ const extCount = (pred) => externals.filter(pred).length;
 
 /* ---------- Ana banner: tanıtım + üst kategoriler + yönetici bannerları, 5 sn'de bir değişir ---------- */
 const HERO_MS = 5000;
+let G = null;                              // üst kategori adları (Yönetim → Kategoriler)
 function renderHero(banners) {
   const hero = $('#hero');
   if (!hero) return;
@@ -51,15 +52,15 @@ function renderHero(banners) {
       ${imgs.length > 1 ? `<div class="ps-thumbs">${imgs.slice(0, 3).map((u) => `<span style="background-image:${cssUrl(u)}"></span>`).join('')}</div>` : ''}
     </div>`);
   const ev = shows(), evc = evCats().filter((c) => ev.some((x) => x.category_id === c.id));
-  if (ev.length) prog('etkinlikler.html', 'Biletli', 'Kültür-Sanat Etkinlikleri', 'Sinema, tiyatro, konser ve Pancar Deposu. Biletler bilet.nilufer.bel.tr üzerinden.',
+  if (ev.length) prog('etkinlikler.html', 'Biletli', esc(G.etkinlik.name), esc(G.etkinlik.desc),
     `${ev.length} yaklaşan etkinlik`, imgOf(ev), '#1d4ed8', evc.map((c) => sub(`etkinlikler.html?c=${c.id}`, c.name, ev.filter((x) => x.category_id === c.id).length)));
   const free = freeCats().filter((c) => events.some((e) => e.category_id === c.id));
-  prog('ucretsiz.html', 'Ücretsiz', 'Ücretsiz Atölye ve Kurslar', 'Kısa dönem atölye ve kurslar; kaydınızı bu sitede yaparsınız.',
+  prog('ucretsiz.html', 'Ücretsiz', esc(G.kisa.name), esc(G.kisa.desc),
     `${events.filter((e) => e.next_session).length} etkinlik kayda açık`, imgOf(events), '#0092a8',
     free.map((c) => sub(`ucretsiz.html?k=${c.id}`, c.name, events.filter((e) => e.category_id === c.id).length)));
   const paidCats = categories.filter((c) => (c.kind === 'uzun' || c.kind === 'koro') && externals.some((x) => x.category_id === c.id));
   const paid = externals.filter((x) => paidCats.some((c) => c.id === x.category_id));
-  if (paid.length) prog('atolyeler.html', 'Aylık ücretli', 'Ücretli Atölye ve Kurslar', 'Enstrüman, dans, güzel sanatlar, drama ve korolar; kayıt Nilüfer Sanat Atölyeleri üzerinden.',
+  if (paid.length) prog('atolyeler.html', 'Aylık ücretli', esc(G.uzun.name), esc(G.uzun.desc),
     `${paid.length} atölye · ${paid.filter((x) => x.open_count).length} kayda açık`, imgOf(paid), '#7c3aed',
     paidCats.map((c) => sub(`atolyeler.html?b=${c.id}`, c.name, paid.filter((x) => x.category_id === c.id).length)));
   // 3) Yönetici bannerları
@@ -246,7 +247,7 @@ function render() {
 }
 
 async function load() {
-  const [ev, cats, deps, offs, bans, acc, rl, vens, vimgs, exts] = await Promise.all([
+  const [ev, cats, deps, offs, bans, acc, rl, vens, vimgs, exts, groups] = await Promise.all([
     sb.rpc('get_workshops'),
     sb.from('categories').select('*').eq('is_active', true).order('sort').order('name'),
     sb.from('departments').select('*').order('sort').order('name'),
@@ -258,7 +259,9 @@ async function load() {
     sb.from('venue_images').select('venue_id,image_url,sort').order('sort').order('id'),
     sb.from('external_events').select('id,title,url,image_url,summary,category_id,department_id,groups,venue_names,min_fee,max_fee,open_count,sessions,next_at,details')
       .is('removed_at', null).eq('is_visible', true).order('title'),
+    loadGroups(),
   ]);
+  G = groups;
   venues = vens.data || []; venueImages = vimgs.data || [];
   externals = (exts.data || []).map((x) => ({ ...x,      // tablo yoksa ya da hata varsa sessizce atlanır
     _venues: venueIdsOf(x),

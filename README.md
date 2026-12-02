@@ -47,6 +47,7 @@ Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de
 - `ucretsiz.html` → **Ücretsiz Atölye ve Kurslar**: tüm ücretsiz dönemler alt kategorilere göre (`?k=<kategori>`); kayıt bu sitede.
 - `atolyeler.html` → **Ücretli Atölye ve Kurslar**: Enstrüman, Dans, Güzel Sanatlar, Drama ve Sahne, Korolar (`?b=<kategori>` veya `?b=koro`); korolar başvuru kartıyla listelenir. `korolar.html` buraya yönlendirir.
 - Üst menüde iki açılır liste: Ücretsiz / Ücretli Atölye ve Kurslar → alt kategoriler.
+- Üst kategori adları (menü, banner, sayfa başlıkları) Yönetim Paneli → Kategoriler → “Üst kategoriler”den değiştirilir (`site_settings.ust_kategoriler`).
 - Kategorinin üst kategorisi (`kind`: kisa = ücretsiz, uzun = ücretli, koro = ücretli · koro) Yönetim Paneli → Kategoriler'den seçilir.
 
 **Nilüfer Sanat Atölyeleri köprüsü:**
