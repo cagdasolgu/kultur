@@ -41,9 +41,10 @@ Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de
 9. `supabase/009_vitrinler.sql` – kategori vitrini (`kind`: kisa / uzun / koro), Sanat Atölyeleri branşları ve Korolar
 
 **Sayfa yapısı:**
-- `index.html` → **Etkinlikler**: yalnızca önümüzdeki 30 gün içinde seansı olan ücretsiz etkinlikler (Bu hafta / Önümüzdeki 30 gün); üstte iki üst kategori kartı ve alt kategori bağlantıları.
+- `index.html` → **Etkinlikler**: yalnızca önümüzdeki 7 gün içinde seansı olan ücretsiz etkinlikler, güne göre (Bugün / Yarın / gün adı); üstte iki üst kategori kartı ve alt kategori bağlantıları.
 - `ucretsiz.html` → **Ücretsiz Atölye ve Kurslar**: tüm ücretsiz dönemler alt kategorilere göre (`?k=<kategori>`); kayıt bu sitede.
 - `atolyeler.html` → **Ücretli Atölye ve Kurslar**: Enstrüman, Dans, Güzel Sanatlar, Drama ve Sahne, Korolar (`?b=<kategori>` veya `?b=koro`); korolar başvuru kartıyla listelenir. `korolar.html` buraya yönlendirir.
+- Üst menüde iki açılır liste: Ücretsiz / Ücretli Atölye ve Kurslar → alt kategoriler.
 - Kategorinin üst kategorisi (`kind`: kisa = ücretsiz, uzun = ücretli, koro = ücretli · koro) Yönetim Paneli → Kategoriler'den seçilir.
 
 **Nilüfer Sanat Atölyeleri köprüsü:**

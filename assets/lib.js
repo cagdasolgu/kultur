@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=14';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=15';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -157,8 +157,10 @@ export function mountChrome(active = '') {
       <div class="navrow">
         <nav class="main" id="mainNav">
           <a href="index.html#etkinlikler" ${active === 'etkinlik' ? 'class="active"' : ''}>Etkinlikler</a>
-          <a href="ucretsiz.html" ${active === 'ucretsiz' ? 'class="active"' : ''}>Ücretsiz Atölye ve Kurslar</a>
-          <a href="atolyeler.html" ${active === 'ucretli' ? 'class="active"' : ''}>Ücretli Atölye ve Kurslar</a>
+          <div class="dd"><a href="ucretsiz.html" class="dd-top ${active === 'ucretsiz' ? 'active' : ''}" aria-haspopup="true">Ücretsiz Atölye ve Kurslar <span class="caret">⌄</span></a>
+            <div class="dd-menu" id="ddFree"><a href="ucretsiz.html">Tümü</a></div></div>
+          <div class="dd"><a href="atolyeler.html" class="dd-top ${active === 'ucretli' ? 'active' : ''}" aria-haspopup="true">Ücretli Atölye ve Kurslar <span class="caret">⌄</span></a>
+            <div class="dd-menu" id="ddPaid"><a href="atolyeler.html">Tümü</a></div></div>
           <a href="index.html#tesisler" ${active === 'tesis' ? 'class="active"' : ''}>Tesisler</a>
           <a href="hesabim.html" ${active === 'hesap' ? 'class="active"' : ''}>Kayıtlarım</a>
           <a href="index.html#sss">S.S.S.</a>
@@ -188,7 +190,18 @@ export function mountChrome(active = '') {
   </div>
 </footer>`;
   $('#burger')?.addEventListener('click', () => $('#mainNav').classList.toggle('open'));
+  fillCategoryMenus().catch(() => {});
   applySettings().catch(() => {});
+}
+
+/** Üst menüdeki "Ücretsiz / Ücretli Atölye ve Kurslar" açılır listelerini alt kategorilerle doldurur. */
+async function fillCategoryMenus() {
+  const { data } = await sb.from('categories').select('id,name,kind,sort').eq('is_active', true).order('sort').order('name');
+  if (!data) return;
+  const link = (href, name) => `<a href="${href}">${esc(name)}</a>`;
+  const free = data.filter((c) => (c.kind || 'kisa') === 'kisa'), paid = data.filter((c) => c.kind === 'uzun' || c.kind === 'koro');
+  if ($('#ddFree')) $('#ddFree').innerHTML = link('ucretsiz.html', 'Tümü') + free.map((c) => link(`ucretsiz.html?k=${c.id}`, c.name)).join('');
+  if ($('#ddPaid')) $('#ddPaid').innerHTML = link('atolyeler.html', 'Tümü') + paid.map((c) => link(`atolyeler.html?b=${c.id}`, c.name)).join('');
 }
 
 /** Oturum durumuna göre sağ üstteki hesap menüsünü günceller. Profil ve admin bilgisini döndürür. */

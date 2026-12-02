@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn } from './lib.js?v=14';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn } from './lib.js?v=15';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -98,7 +98,7 @@ function renderFacilities() {
 
 /* ---------- Filtreler ---------- */
 function fillFilters() {
-  const pool = PAGE === 'home' ? events.filter((e) => ['hafta', 'ay'].includes(bucketOf(e))) : events;
+  const pool = PAGE === 'home' ? events.filter((e) => bucketOf(e) === 'hafta') : events;
   const used = freeCats().filter((c) => pool.some((e) => e.category_id === c.id));
   $('#fCat').innerHTML = '<option value="">Tüm kategoriler</option>' + used.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   $('#catChips').innerHTML = used.length > 1 ? [{ id: '', name: 'Tümü' }, ...used].map((c) =>
@@ -167,13 +167,13 @@ function card(w) {
 
 /* ---------- Liste ---------- */
 const DAY = 864e5;
-const SOON_DAYS = 30;                      // ana sayfa "Etkinlikler": yalnızca yakın zamanda olanlar
+const SOON_DAYS = 7;                       // ana sayfa "Etkinlikler": yalnızca bu hafta (7 gün) olanlar
 function bucketOf(e) {
   if (!e.next_session) return e.session_count ? 'bitti' : 'yakinda';
   const d = (new Date(e.next_session) - Date.now()) / DAY;
   return d <= 7 ? 'hafta' : d <= SOON_DAYS ? 'ay' : 'sonra';
 }
-const BUCKETS = [['hafta', 'Bu hafta'], ['ay', `Önümüzdeki ${SOON_DAYS} gün`]];
+
 const byDate = (a, b) => (a.next_session || '9999').localeCompare(b.next_session || '9999') || a.title.localeCompare(b.title, 'tr');
 const ORDER = { hafta: 0, ay: 0, sonra: 0, yakinda: 1, bitti: 2 };
 
@@ -187,13 +187,19 @@ function render() {
     .sort(byDate);
   let html;
   if (PAGE === 'home') {
-    html = BUCKETS.map(([k, label]) => {
-      const items = list.filter((e) => bucketOf(e) === k);
-      if (!items.length) return '';
+    // Bu haftanın etkinlikleri, güne göre
+    const week = list.filter((e) => bucketOf(e) === 'hafta');
+    const dayKey = (iso) => new Date(iso).toLocaleDateString('sv-SE');
+    const today = dayKey(new Date()), tomorrow = dayKey(new Date(Date.now() + DAY));
+    const days = [...new Set(week.map((e) => dayKey(e.next_session)))];
+    html = days.map((d) => {
+      const items = week.filter((e) => dayKey(e.next_session) === d);
+      const date = new Date(items[0].next_session).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+      const label = d === today ? `Bugün <small>${date}</small>` : d === tomorrow ? `Yarın <small>${date}</small>` : date;
       return `<div class="cat-section"><h3 class="cat-title"><i style="background:var(--primary)"></i>${label} <small>${items.length} etkinlik</small></h3>
         <div class="grid">${items.map(card).join('')}</div></div>`;
     }).join('');
-    if (!html) html = `<div class="empty" style="margin-top:20px">Önümüzdeki ${SOON_DAYS} gün içinde ${cat || q || dep || off || ven ? 'bu kriterlere uygun ' : ''}etkinlik bulunmuyor.
+    if (!html) html = `<div class="empty" style="margin-top:20px">Bu hafta ${cat || q || dep || off || ven ? 'bu kriterlere uygun ' : ''}etkinlik bulunmuyor.
       <a href="ucretsiz.html" style="color:var(--primary);font-weight:600">Tüm ücretsiz atölye ve kurslara göz atın →</a></div>`;
   } else {
     html = freeCats().map((c) => {

@@ -483,3 +483,21 @@ td .btn{margin-right:4px}
 .subs .chip{text-decoration:none;font-size:12px;padding:5px 12px}
 .koro-list + .koro-list{margin-top:16px}
 @media (max-width:900px){.programs{grid-template-columns:1fr}}
+
+/* Üst menü açılır listeleri */
+nav.main .dd{position:relative;display:flex}
+nav.main .dd-top .caret{font-size:11px;margin-left:2px;transition:transform .2s}
+nav.main .dd-top.active{text-decoration:underline;text-underline-offset:6px}
+.dd-menu{display:none;position:absolute;top:100%;left:-12px;min-width:230px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.1);padding:6px;z-index:60;margin-top:8px}
+.dd-menu::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
+.dd:hover .dd-menu,.dd:focus-within .dd-menu{display:block}
+.dd:hover .caret{transform:rotate(180deg)}
+.dd-menu a{display:block !important;padding:8px 12px;border-radius:6px;font-weight:500 !important;color:var(--text) !important;white-space:nowrap}
+.dd-menu a:hover{background:var(--soft);color:var(--primary) !important}
+.dd-menu a:first-child{font-weight:700 !important;color:var(--primary) !important}
+@media (max-width:960px){
+  nav.main.open .dd{flex-direction:column}
+  nav.main.open .dd-menu{display:block;position:static;border:0;box-shadow:none;padding:2px 0 6px 10px;margin:0;min-width:0}
+  nav.main.open .dd-menu::before{display:none}
+  nav.main.open .caret{display:none}
+}
