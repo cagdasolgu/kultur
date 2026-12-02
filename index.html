@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=12">
+<link rel="stylesheet" href="assets/style.css?v=13">
 </head>
 <body>
 <div id="site-header"></div>
@@ -24,8 +24,8 @@
     <div class="dots" id="heroDots"></div>
   </section>
 
-  <section id="kategoriler">
-    <div class="quick" id="catCards"></div>
+  <section class="block" id="programlar" style="margin-top:28px">
+    <div class="programs" id="programs"></div>
   </section>
 
   <section class="block" id="tesisler" style="display:none">
@@ -41,25 +41,33 @@
 
   <section class="block" id="etkinlikler">
     <div class="shead">
-      <div><h2>Etkinlikler</h2><p>Müdürlüklerimizin ücretsiz atölye ve eğitimleri ile Nilüfer Sanat Atölyeleri kursları</p></div>
+      <div><h2>Ücretsiz Kurs ve Atölyeler</h2><p>Kısa dönem, ücretsiz etkinlikler — yaklaşan tarihe göre. Kaydınızı bu sitede yaparsınız.</p></div>
     </div>
+    <div class="chips" id="catChips"></div>
     <div class="filters">
       <input id="fQ" type="search" placeholder="Etkinlik ara…" aria-label="Etkinlik ara">
       <select id="fCat" aria-label="Kategori"><option value="">Tüm kategoriler</option></select>
       <select id="fDept" aria-label="Müdürlük"><option value="">Tüm müdürlükler</option></select>
       <select id="fOffice" aria-label="Büro" disabled><option value="">Tüm bürolar</option></select>
       <select id="fVenue" aria-label="Tesis"><option value="">Tüm tesisler</option></select>
-      <select id="fSrc" aria-label="Kaynak" style="display:none"><option value="">Tüm etkinlikler</option><option value="nb">Belediye – ücretsiz, bu sitede kayıt</option><option value="ext">Nilüfer Sanat Atölyeleri – ücretli</option></select>
       <button class="linkbtn" id="fClear" type="button">Filtreleri temizle</button>
     </div>
     <div id="catSections"><div class="empty">Etkinlikler yükleniyor…</div></div>
   </section>
 
+  <section class="block" id="sanat" style="display:none">
+    <div class="shead">
+      <div><h2>Sanat Atölyeleri ve Korolar</h2><p>Uzun dönem, aylık ücretli eğitimler ve korolarımız — kayıt Nilüfer Sanat Atölyeleri üzerinden</p></div>
+      <a class="linkbtn" href="atolyeler.html">Tüm atölyeler →</a>
+    </div>
+    <div class="branch-tiles quick" id="branchTiles"></div>
+  </section>
+
   <section class="block" id="nasil">
-    <div class="shead"><div><h2>Nasıl Kayıt Olurum?</h2><p>4 adımda kaydınızı tamamlayın</p></div></div>
+    <div class="shead"><div><h2>Ücretsiz Kurslara Nasıl Kayıt Olurum?</h2><p>4 adımda kaydınızı tamamlayın</p></div></div>
     <div class="steps">
       <div class="step"><div class="n">1</div><h3>Üye olun</h3><p>18 yaş ve üzeri kişiler ücretsiz hesap açar; çocuklar ebeveynin hesabına eklenir.</p></div>
-      <div class="step"><div class="n">2</div><h3>Etkinliği seçin</h3><p>Kategori, müdürlük veya büroya göre filtreleyin.</p></div>
+      <div class="step"><div class="n">2</div><h3>Etkinliği seçin</h3><p>Kategoriye, tesise veya tarihe göre göz atın.</p></div>
       <div class="step"><div class="n">3</div><h3>“Kayıt Ol”a tıklayın</h3><p>Kontenjan doluysa otomatik olarak yedek listeye alınırsınız.</p></div>
       <div class="step"><div class="n">4</div><h3>Takip edin</h3><p>“Kayıtlarım” sayfasından durumunuzu görün, gerekirse iptal edin.</p></div>
     </div>
@@ -67,8 +75,9 @@
 
   <section class="block faq" id="sss">
     <div class="shead"><div><h2>Sıkça Sorulan Sorular</h2><p>Kayıt süreciyle ilgili merak edilenler</p></div></div>
-    <details><summary>Etkinlikler ücretsiz mi?</summary><p>Bu sitede kaydı alınan, müdürlüklerimizin düzenlediği atölye ve eğitimler ücretsizdir; bazılarında kişisel malzeme getirmeniz istenebilir. <b>“Nilüfer Sanat Atölyeleri”</b> etiketli kurslar ise aylık ücretlidir; ücret kartta yazar.</p></details>
-    <details><summary>“Nilüfer Sanat Atölyeleri” kurslarına nasıl kaydolurum?</summary><p>Bu kurslar nilufersanatatolye.com üzerinden yürütülür. Karttaki “Detay ve Kayıt” bağlantısı sizi kursun kendi sayfasına götürür; üyelik, kayıt ve ödeme orada yapılır. Bu sitedeki hesabınız o sitede geçerli değildir. Bilgiler günde iki kez otomatik güncellenir; güncel kontenjan için kaynak sayfaya bakın.</p></details>
+    <details><summary>Ücretsiz kurslar ile Sanat Atölyeleri arasındaki fark nedir?</summary><p><b>Ücretsiz Kurs ve Atölyeler</b> kısa dönemlidir, ücret alınmaz ve kaydı bu sitede yapılır; bazılarında kişisel malzeme getirmeniz istenebilir. <b>Sanat Atölyeleri</b> (enstrüman, dans, güzel sanatlar, drama) uzun dönemli ve aylık ücretlidir; ücret ve gruplar atölye sayfasında yazar.</p></details>
+    <details><summary>Sanat Atölyeleri'ne nasıl kaydolurum?</summary><p>Sanat Atölyeleri nilufersanatatolye.com üzerinden yürütülür. Atölyenin “Gruplar ve saatler” penceresinde uygun grubu bulun, ardından “Kayıt için Nilüfer Sanat'a git” bağlantısıyla kaynak siteye geçin; üyelik, kayıt ve ödeme orada yapılır. Bu sitedeki hesabınız o sitede geçerli değildir. Bilgiler günde iki kez güncellenir.</p></details>
+    <details><summary>Korolara nasıl katılırım?</summary><p>Korolarımızın başvuru ve kabul süreci kurslardan farklıdır. <a href="korolar.html" style="color:var(--primary);font-weight:600">Korolar</a> sayfasında her koronun yaş grubu, prova günleri ve başvuru bağlantısı yer alır; başvuru koşulları koronun kendi sayfasında açıklanır.</p></details>
     <details><summary>Çocuğumu nasıl kaydederim?</summary><p>Üyelik yalnızca 18 yaş ve üzeri içindir. Hesabım → <b>Çocuklarım</b> bölümünden çocuğunuzu ekleyin; ardından etkinlikte “Kayıt Ol”a basıp katılımcı olarak çocuğunuzu seçin.</p></details>
     <details><summary>Neden bazı etkinliklere kayıt olamıyorum?</summary><p>Etkinliklerin yaş, cinsiyet veya eğitim durumu şartları olabilir. Şartlar etkinlik kartında yazar; yaş, etkinliğin başlangıç tarihine göre hesaplanır. Kayıt ekranında, şartları karşılamayan katılımcının neden seçilemediği gösterilir.</p></details>
     <details><summary>Neden üye olmam gerekiyor?</summary><p>Üyelik sayesinde bilgilerinizi her seferinde yeniden girmezsiniz, kayıtlarınızı tek yerden görür ve iptal edebilirsiniz.</p></details>
@@ -115,6 +124,6 @@
   </div>
 </div>
 
-<script type="module" src="assets/app.js?v=12"></script>
+<script type="module" src="assets/app.js?v=13"></script>
 </body>
 </html>

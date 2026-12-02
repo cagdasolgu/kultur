@@ -9,6 +9,10 @@ const UA = "Mozilla/5.0 (compatible; NiluferHayatBot/1.0; +https://cagdasolgu.gi
 const GROUPS: Record<string, string> = {
   "1": "Müzik", "2": "Dans", "3": "Görsel Sanatlar", "4": "Drama",
 };
+// Kaynak grup → bu sitedeki kategori (yalnızca ilk eklemede; yönetici değiştirebilir)
+const CATEGORY_OF: Record<string, string> = {
+  "Müzik": "Enstrüman Atölyeleri", "Dans": "Dans Atölyeleri", "Görsel Sanatlar": "Güzel Sanatlar", "Drama": "Drama ve Sahne",
+};
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-sync-secret",
@@ -146,7 +150,8 @@ Deno.serve(async (req) => {
       return { ...it, source: SOURCE, source_group: g, synced_at: now, removed_at: null };
     });
     const fresh = base.filter((r) => !known.has(r.external_id))
-      .map((r) => ({ ...r, category_id: catId(r.source_group ?? undefined), department_id: deptId }));
+      .map((r) => ({ ...r, department_id: deptId,
+        category_id: catId(/koro/i.test(r.title) ? "Korolar" : CATEGORY_OF[r.source_group ?? ""]) }));
     const old = base.filter((r) => known.has(r.external_id));
     if (fresh.length) { const { error } = await admin.from("external_events").insert(fresh); if (error) throw error; }
     if (old.length) {

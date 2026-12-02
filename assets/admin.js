@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=12';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts } from './lib.js?v=13';
 
 mountChrome();
 
@@ -74,7 +74,7 @@ async function loadAll() {
   renderAbsences(); fillRules();
   renderVenues();
   renderStats(); renderWs(); renderRegs(); renderCats(); renderDepts(); renderBanners(); renderSite(); fillSelects();
-  if ($('#tab-ext').style.display !== 'none') loadExt();   // kategoriler yüklendikten sonra tazele
+  loadExt().then(renderCats);   // dış kaynak listesi ve kategori sayıları
 }
 
 function renderStats() {
@@ -188,10 +188,10 @@ function openProg(p = null) {
   }
   editingProg = p;
   $('#progTitle').textContent = p ? 'Programı Düzenle' : 'Yeni Program';
-  $('#pCat').innerHTML = categories.map((c) => `<option value="${c.id}">${esc(c.name)}${c.is_active ? '' : ' (gizli)'}</option>`).join('');
+  $('#pCat').innerHTML = categories.filter((c) => (c.kind || 'kisa') === 'kisa' || c.id === p?.category_id).map((c) => `<option value="${c.id}">${esc(c.name)}${c.is_active ? '' : ' (gizli)'}</option>`).join('');
   $('#pDept').innerHTML = opts(departments);
   $('#pTitle').value = p?.title || '';
-  $('#pCat').value = p?.category_id || categories[0].id;
+  $('#pCat').value = p?.category_id || $('#pCat').options[0]?.value;
   $('#pDept').value = p?.department_id || departments[0].id;
   fillProgOffices(p?.office_id);
   $('#pDesc').value = p?.description || '';
@@ -519,13 +519,15 @@ function renderCats() {
   $('#catBody').innerHTML = categories.length ? categories.map((c) => `<tr>
     <td>${c.image_url ? `<span class="thumb" style="background-image:${cssUrl(c.image_url)}"></span>` : `<span class="thumb" style="background:${esc(c.color)}"></span>`}</td>
     <td><span class="swatch" style="background:${esc(c.color)}"></span><b>${esc(c.name)}</b></td>
+    <td>${KIND_LABEL[c.kind] || KIND_LABEL.kisa}</td>
     <td style="white-space:normal;max-width:280px">${esc(c.description || '')}</td>
     <td>${c.sort}</td>
-    <td>${workshops.filter((w) => w.category_id === c.id).length}</td>
+    <td>${c.kind && c.kind !== 'kisa' ? `${externals.filter((x) => x.category_id === c.id).length || '—'}` : workshops.filter((w) => w.category_id === c.id).length}</td>
     <td><label class="switch"><input type="checkbox" data-cact="${c.id}" ${c.is_active ? 'checked' : ''}> ${c.is_active ? 'Evet' : 'Hayır'}</label></td>
     <td><button class="btn sm ghost" data-cedit="${c.id}">Düzenle</button><button class="btn sm danger" data-cdel="${c.id}">Sil</button></td></tr>`).join('')
-    : '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">Henüz kategori yok.</td></tr>';
+    : '<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">Henüz kategori yok.</td></tr>';
 }
+const KIND_LABEL = { kisa: 'Ücretsiz Kurslar', uzun: 'Sanat Atölyeleri', koro: 'Korolar' };
 $('#catBody').addEventListener('change', async (e) => {
   const id = e.target.dataset.cact; if (!id) return;
   const { error } = await sb.from('categories').update({ is_active: e.target.checked }).eq('id', id);
@@ -552,6 +554,7 @@ function openCat(c = null) {
   $('#cColor').value = c?.color || '#0092a8';
   $('#cSort').value = c?.sort ?? (Math.max(0, ...categories.map((x) => x.sort)) + 1);
   $('#cActive').checked = c ? c.is_active : true;
+  $('#cKind').value = c?.kind || 'kisa';
   cImg.set(c?.image_url); $('#cErr').classList.remove('show');
   catModal.classList.add('open');
 }
@@ -559,7 +562,7 @@ $('#newCat').addEventListener('click', () => openCat());
 $('#catForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const fail = (m) => { const x = $('#cErr'); x.textContent = m; x.classList.add('show'); };
-  const row = { name: $('#cName').value.trim(), description: $('#cDesc').value.trim() || null, color: $('#cColor').value, sort: +$('#cSort').value || 0, is_active: $('#cActive').checked };
+  const row = { name: $('#cName').value.trim(), description: $('#cDesc').value.trim() || null, color: $('#cColor').value, sort: +$('#cSort').value || 0, is_active: $('#cActive').checked, kind: $('#cKind').value };
   if (row.name.length < 2) return fail('Kategori adını girin.');
   const btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
   try {
@@ -970,7 +973,7 @@ async function loadExt() {
                        : `Son deneme başarısız (${fmtDateTime(r.at)}): ${r.error}`;
   } catch { /* bozuk kayıt */ }
   $('#extSync').textContent = info;
-  $('#extCat').innerHTML = '<option value="">Tüm kategoriler</option>' + categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')
+  $('#extCat').innerHTML = '<option value="">Tüm kategoriler</option>' + categories.filter((c) => c.kind === 'uzun' || c.kind === 'koro').map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')
     + '<option value="none">Kategorisiz</option>';
   renderExt();
 }
@@ -986,7 +989,7 @@ function renderExt() {
     return `<tr>
       <td>${x.image_url ? `<span class="thumb" style="background-image:${cssUrl(x.image_url)}"></span>` : ''}</td>
       <td><b>${esc(x.title)}</b>${x.source_group ? `<div class="muted" style="font-size:11px">Kaynak grup: ${esc(x.source_group)}</div>` : ''}</td>
-      <td><select data-extcat="${x.id}"><option value="">— Kategorisiz —</option>${categories.map((c) => `<option value="${c.id}" ${c.id === x.category_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></td>
+      <td><select data-extcat="${x.id}"><option value="">— Kategorisiz —</option>${categories.filter((c) => c.kind === 'uzun' || c.kind === 'koro' || c.id === x.category_id).map((c) => `<option value="${c.id}" ${c.id === x.category_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></td>
       <td style="font-size:12px">${esc(x.venue_names.join(', ') || '—')}</td>
       <td>${state}${fee ? `<div class="muted" style="font-size:11px">Aylık ${fee}</div>` : ''}</td>
       <td><input type="checkbox" data-extvis="${x.id}" ${x.is_visible ? 'checked' : ''} aria-label="Sitede göster"></td>

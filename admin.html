@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=12">
+<link rel="stylesheet" href="assets/style.css?v=13">
 </head>
 <body>
 <div id="site-header"></div>
@@ -78,11 +78,11 @@
     <!-- KATEGORİLER -->
     <section id="tab-cats" style="display:none">
       <div class="toolbar" style="justify-content:space-between">
-        <p class="muted">Etkinlikler sitede bu kategoriler altında, “Sıra” değerine göre listelenir.</p>
+        <p class="muted">Her kategori bir vitrine aittir: <b>Ücretsiz Kurslar</b> (programlar), <b>Sanat Atölyeleri</b> ve <b>Korolar</b> (Dış Kaynaklar). Vitrin içinde “Sıra” değerine göre listelenir.</p>
         <button class="btn lg" id="newCat">+ Yeni Kategori</button>
       </div>
       <div class="table-wrap"><table>
-        <thead><tr><th>Görsel</th><th>Ad</th><th>Açıklama</th><th>Sıra</th><th>Etkinlik</th><th>Aktif</th><th></th></tr></thead>
+        <thead><tr><th>Görsel</th><th>Ad</th><th>Vitrin</th><th>Açıklama</th><th>Sıra</th><th>Etkinlik</th><th>Aktif</th><th></th></tr></thead>
         <tbody id="catBody"></tbody>
       </table></div>
     </section>
@@ -310,6 +310,12 @@
     <div class="modal-head"><h3 id="catTitle">Yeni Kategori</h3><button class="x" data-close aria-label="Kapat">×</button></div>
     <form id="catForm" novalidate>
       <label for="cName">Kategori adı</label><input id="cName" maxlength="80" required>
+      <label for="cKind">Vitrin</label>
+      <select id="cKind">
+        <option value="kisa">Ücretsiz Kurs ve Atölyeler (kayıt bu sitede)</option>
+        <option value="uzun">Sanat Atölyeleri (uzun dönem, ücretli)</option>
+        <option value="koro">Korolar</option>
+      </select>
       <label for="cDesc">Kısa açıklama (isteğe bağlı)</label><input id="cDesc" maxlength="200">
       <div class="row">
         <div><label for="cColor">Renk</label><input id="cColor" type="color" value="#0092a8" style="height:42px;padding:4px"></div>
@@ -366,6 +372,6 @@
   </div>
 </div>
 
-<script type="module" src="assets/admin.js?v=12"></script>
+<script type="module" src="assets/admin.js?v=13"></script>
 </body>
 </html>

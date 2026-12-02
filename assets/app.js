@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn } from './lib.js?v=12';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn } from './lib.js?v=13';
 
 mountChrome('etkinlik');
 
@@ -8,7 +8,8 @@ const ARROW = '<span class="arrow"><svg class="i" viewBox="0 0 24 24"><path d="M
 const STAR = '<svg class="i" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>';
 
 let events = [], categories = [], departments = [], offices = [], venues = [], venueImages = [];
-let externals = [];        // nilufersanatatolye.com atölyeleri (köprü, kayıt kaynak sitede)
+let externals = [];
+let multiDept = false;        // nilufersanatatolye.com atölyeleri (köprü, kayıt kaynak sitede)
 let mine = new Map();      // workshop_id -> [{dependent_id, status}]
 let penalties = new Map(); // dependent_id ('' = kendisi) -> {points, ban_until}
 let rules = { absence_limit: 3, free_cancel_hours: 24, ban1_points: 2, ban1_days: 30 };
@@ -23,11 +24,9 @@ const shade = (hex) => {           // kategori rengine göre degrade
 };
 const catOf = (id) => categories.find((c) => c.id === id);
 const EXT_SOURCE = 'Nilüfer Sanat Atölyeleri';
-const EXT_LINK = '<svg class="i" viewBox="0 0 24 24"><path d="M14 3h7v7M10 14 21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>';
 const nameKey = (s) => (s || '').toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[^a-z0-9çğıöşü ]/g, ' ').split(/\s+/).filter((t) => t.length > 1).sort().join(' ');
 const venueIdsOf = (x) => x.venue_names.map((n) => venues.find((v) => nameKey(v.name) === nameKey(n))?.id).filter(Boolean);
-const tl = (n) => Number(n).toLocaleString('tr-TR') + '₺';
 const extCount = (pred) => externals.filter(pred).length;
 
 /* ---------- Banner slider ---------- */
@@ -54,16 +53,35 @@ function renderHero(banners) {
   dots.addEventListener('click', (e) => { if (e.target.dataset.i) { go(+e.target.dataset.i); clearInterval(timer); timer = setInterval(() => go(idx + 1), 6000); } });
 }
 
-/* ---------- Kategori kartları ---------- */
-function renderCatCards() {
-  const withEvents = categories.filter((c) => events.some((e) => e.category_id === c.id) || externals.some((x) => x.category_id === c.id));
-  $('#catCards').innerHTML = withEvents.map((c) => {
-    const n = events.filter((e) => e.category_id === c.id).length + extCount((x) => x.category_id === c.id);
-    const bg = c.image_url ? `background-image:${cssUrl(c.image_url)}` : `background:${shade(c.color)}`;
-    return `<a href="#etkinlikler" class="qcard" data-cat="${c.id}">
-      <div class="qimg" style="${bg}">${c.image_url ? '' : STAR}</div>
-      <div class="qfoot"><span>${esc(c.name)} <span class="qcount">(${n})</span></span>${ARROW}</div></a>`;
-  }).join('');
+/* ---------- Vitrinler (Ücretsiz Kurslar / Sanat Atölyeleri / Korolar) ---------- */
+const freeCats = () => categories.filter((c) => (c.kind || 'kisa') === 'kisa');
+const extOf = (kind) => externals.filter((x) => categories.find((c) => c.id === x.category_id)?.kind === kind);
+function renderPrograms() {
+  const art = extOf('uzun'), koro = extOf('koro');
+  const upcoming = events.filter((e) => e.next_session).length;
+  const imgOf = (list) => list.find((x) => x.image_url)?.image_url;
+  const tile = (href, tag, title, text, count, img, color) => `<a class="prog" href="${href}" style="${img ? `background-image:${cssUrl(img)}` : `background:${shade(color)}`}">
+      <span class="ptag">${tag}</span><div class="pbody"><h3>${title}</h3><p>${text}</p><div class="pcount">${count} ${ARROW}</div></div></a>`;
+  $('#programs').innerHTML =
+    tile('#etkinlikler', 'Ücretsiz', 'Ücretsiz Kurs ve Atölyeler', 'Kısa dönem kurslar; kaydınızı bu sitede yaparsınız.',
+      `${upcoming} etkinlik kayda açık`, events.find((e) => e.image_url)?.image_url, '#0092a8') +
+    (art.length ? tile('atolyeler.html', 'Aylık ücretli', 'Sanat Atölyeleri', 'Enstrüman, dans, güzel sanatlar ve drama eğitimleri.',
+      `${art.length} atölye · ${art.filter((x) => x.open_count).length} kayda açık`, imgOf(art), '#7c3aed') : '') +
+    (koro.length ? tile('korolar.html', 'Başvuru ile', 'Korolar', 'Çocuk ve yetişkin korolarımıza başvuru bilgileri.',
+      `${koro.length} koro`, imgOf(koro), '#9333ea') : '');
+  // Sanat Atölyeleri branşları
+  const branches = categories.filter((c) => c.kind === 'uzun' && art.some((x) => x.category_id === c.id));
+  if (!branches.length && !koro.length) return;
+  $('#sanat').style.display = '';
+  $('#branchTiles').innerHTML = branches.map((c) => {
+    const xs = art.filter((x) => x.category_id === c.id);
+    const img = c.image_url || imgOf(xs);
+    return `<a href="atolyeler.html?b=${c.id}" class="qcard">
+      <div class="qimg" style="${img ? `background-image:${cssUrl(img)}` : `background:${shade(c.color)}`}">${img ? '' : STAR}</div>
+      <div class="qfoot"><span>${esc(c.name)} <span class="qcount">(${xs.length})</span></span>${ARROW}</div></a>`;
+  }).join('') + (koro.length ? `<a href="korolar.html" class="qcard">
+      <div class="qimg" style="${imgOf(koro) ? `background-image:${cssUrl(imgOf(koro))}` : 'background:#9333ea'}">${imgOf(koro) ? '' : STAR}</div>
+      <div class="qfoot"><span>Korolar <span class="qcount">(${koro.length})</span></span>${ARROW}</div></a>` : '');
 }
 
 /* ---------- Tesisler ---------- */
@@ -87,11 +105,15 @@ function renderFacilities() {
 
 /* ---------- Filtreler ---------- */
 function fillFilters() {
-  $('#fCat').innerHTML = '<option value="">Tüm kategoriler</option>' + categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-  const usedDepts = departments.filter((d) => events.some((e) => e.department_id === d.id) || externals.some((x) => x.department_id === d.id));
+  const used = freeCats().filter((c) => events.some((e) => e.category_id === c.id));
+  $('#fCat').innerHTML = '<option value="">Tüm kategoriler</option>' + used.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $('#catChips').innerHTML = used.length > 1 ? [{ id: '', name: 'Tümü' }, ...used].map((c) =>
+    `<button class="chip ${String(c.id) === $('#fCat').value ? 'on' : ''}" data-cat="${c.id}">${esc(c.name)}</button>`).join('') : '';
+  const usedDepts = departments.filter((d) => events.some((e) => e.department_id === d.id));
+  multiDept = usedDepts.length > 1;
+  $('#fDept').style.display = multiDept ? '' : 'none';
   $('#fDept').innerHTML = '<option value="">Tüm müdürlükler</option>' + usedDepts.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
-  const usedVenues = venues.filter((v) => events.some((e) => e.venue_id === v.id) || externals.some((x) => x._venues.includes(v.id)));
-  $('#fSrc').style.display = externals.length ? '' : 'none';
+  const usedVenues = venues.filter((v) => events.some((e) => e.venue_id === v.id));
   $('#fVenue').innerHTML = '<option value="">Tüm tesisler</option>' + usedVenues.map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('');
   $('#fVenue').style.display = usedVenues.length ? '' : 'none';
 }
@@ -100,12 +122,18 @@ function fillOffices() {
   const list = offices.filter((o) => o.department_id === dep && events.some((e) => e.office_id === o.id));
   $('#fOffice').innerHTML = '<option value="">Tüm bürolar</option>' + list.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
   $('#fOffice').disabled = !dep || !list.length;
+  $('#fOffice').style.display = multiDept || offices.some((o) => events.some((e) => e.office_id === o.id)) ? '' : 'none';
+  if (!multiDept) {         // tek müdürlük: büro filtresi doğrudan o müdürlüğün bürolarıyla
+    const l = offices.filter((o) => events.some((e) => e.office_id === o.id));
+    $('#fOffice').innerHTML = '<option value="">Tüm bürolar</option>' + l.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
+    $('#fOffice').disabled = !l.length;
+  }
 }
 $('#fDept').addEventListener('change', () => { fillOffices(); render(); });
-['#fCat', '#fOffice', '#fVenue', '#fSrc'].forEach((s) => $(s).addEventListener('change', render));
+['#fCat', '#fOffice', '#fVenue'].forEach((s) => $(s).addEventListener('change', render));
 $('#fQ').addEventListener('input', render);
-$('#fClear').addEventListener('click', () => { $('#fQ').value = ''; $('#fCat').value = ''; $('#fDept').value = ''; $('#fVenue').value = ''; $('#fSrc').value = ''; fillOffices(); render(); });
-$('#catCards').addEventListener('click', (e) => {
+$('#fClear').addEventListener('click', () => { $('#fQ').value = ''; $('#fCat').value = ''; $('#fDept').value = ''; $('#fVenue').value = ''; fillOffices(); render(); });
+$('#catChips').addEventListener('click', (e) => {
   const c = e.target.closest('[data-cat]'); if (!c) return;
   $('#fCat').value = c.dataset.cat; render();
 });
@@ -127,7 +155,7 @@ function card(w) {
   return `<article class="wcard">
     <div class="wimg" style="${bg};background-size:cover;background-position:center">${!w.image_url && !c.image_url ? STAR : ''}
       <span class="badge ${full ? 'full' : ''}">${full ? 'Kontenjan doldu' : 'Ücretsiz'}</span>${isChildEvent(w) ? '<span class="badge kid">Çocuk etkinliği</span>' : ''}</div>
-    <div class="dept">${esc(w.department_name)}${w.office_name ? ' · ' + esc(w.office_name) : ''}</div>
+    <div class="dept">${esc(multiDept ? w.department_name : (catOf(w.category_id)?.name || w.department_name))}${w.office_name ? ' · ' + esc(w.office_name) : ''}</div>
     <h3>${esc(w.title)}</h3>
     ${w.term_label ? `<span class="term-chip">${esc(w.term_label)}</span>` : ''}
     <div class="meta">${PIN}${esc(w.place)}</div>
@@ -142,47 +170,29 @@ function card(w) {
   </article>`;
 }
 
-/* ---------- Dış kaynak (köprü) kartı ---------- */
-function extCard(x) {
-  const c = catOf(x.category_id) || { color: '#0092a8' };
-  const open = x.open_count > 0;
-  const fee = x.min_fee == null ? '' : x.min_fee === x.max_fee ? `Aylık ${tl(x.min_fee)}` : `Aylık ${tl(x.min_fee)}–${tl(x.max_fee)}`;
-  const bg = x.image_url ? `background-image:${cssUrl(x.image_url)}` : `background:${shade(c.color)}`;
-  const openSess = x.groups.filter((g) => !g.full).flatMap((g) => g.sessions.map((s) => s.label)).filter(Boolean);
-  const href = esc(safeHref(x.url));
-  return `<article class="wcard ext">
-    <div class="wimg" style="${bg};background-size:cover;background-position:center">${x.image_url ? '' : STAR}
-      <span class="badge ${open ? 'paid' : 'full'}">${open ? (fee || 'Ücretli') : 'Tüm gruplar dolu'}</span></div>
-    <div class="dept">${EXT_SOURCE}</div>
-    <h3>${esc(x.title)}</h3>
-    ${x.venue_names.length ? `<div class="meta">${PIN}<span>${esc(x.venue_names.join(', '))}</span></div>` : ''}
-    <div class="meta">${CAL}<span>${x.groups.length ? `${x.groups.length} grup · ${open ? `<b style="color:var(--text)">${x.open_count} grup kayda açık</b>` : 'kontenjanlar dolu'}` : 'Gruplar yakında açıklanacak'}</span></div>
-    ${openSess.length ? `<div class="reqs">${openSess.slice(0, 3).map((l) => `<span class="req">${esc(l)}</span>`).join('')}${openSess.length > 3 ? `<span class="req">+${openSess.length - 3} seans</span>` : ''}</div>` : ''}
-    ${x.summary ? `<p class="muted" style="margin-top:6px;font-size:12px">${esc(x.summary)}</p>` : ''}
-    <div class="ext-note">Kayıt ve ödeme nilufersanatatolye.com üzerinden yapılır.</div>
-    <a class="btn ${open ? '' : 'ghost'}" href="${href}" target="_blank" rel="noopener">${open ? 'Detay ve Kayıt' : 'Detayları Gör'} ${EXT_LINK}</a>
-  </article>`;
+/* ---------- Liste: yaklaşan tarihe göre ---------- */
+const DAY = 864e5;
+function bucketOf(e) {
+  if (!e.next_session) return e.session_count ? 'bitti' : 'yakinda';
+  const d = (new Date(e.next_session) - Date.now()) / DAY;
+  return d <= 7 ? 'hafta' : d <= 31 ? 'ay' : 'sonra';
 }
+const BUCKETS = [['hafta', 'Bu hafta'], ['ay', 'Önümüzdeki 30 gün'], ['sonra', 'Daha sonra'], ['yakinda', 'Tarihleri yakında açıklanacak'], ['bitti', 'Kaydı kapananlar']];
 
 function render() {
   const q = $('#fQ').value.toLocaleLowerCase('tr').trim();
-  const cat = +$('#fCat').value, dep = +$('#fDept').value, off = +$('#fOffice').value, ven = +$('#fVenue').value, src = $('#fSrc').value;
-  const ext = src === 'nb' || off ? [] : externals.filter((x) =>
-    (!cat || x.category_id === cat) && (!dep || x.department_id === dep) && (!ven || x._venues.includes(ven)) &&
-    (!q || x._search.includes(q)));
-  const list = src === 'ext' ? [] : events.filter((e) =>
+  const cat = +$('#fCat').value, dep = +$('#fDept').value, off = +$('#fOffice').value, ven = +$('#fVenue').value;
+  document.querySelectorAll('#catChips .chip').forEach((b) => b.classList.toggle('on', b.dataset.cat === $('#fCat').value));
+  const list = events.filter((e) =>
     (!cat || e.category_id === cat) && (!dep || e.department_id === dep) && (!off || e.office_id === off) && (!ven || e.venue_id === ven) &&
-    (!q || `${e.title} ${e.term_label || ''} ${e.place} ${e.description || ''} ${e.department_name} ${e.office_name || ''}`.toLocaleLowerCase('tr').includes(q)));
-  const section = (id, name, color, desc, items, xs) => {
-    if (!items.length && !xs.length) return '';
-    return `<div class="cat-section" id="kategori-${id}">
-      <h3 class="cat-title"><i style="background:${esc(color)}"></i>${esc(name)} <small>${items.length + xs.length} etkinlik</small></h3>
-      ${desc ? `<p class="muted" style="margin:-8px 0 14px">${esc(desc)}</p>` : ''}
-      <div class="grid">${items.map(card).join('')}${xs.map(extCard).join('')}</div></div>`;
-  };
-  const html = categories.map((c) => section(c.id, c.name, c.color, c.description,
-    list.filter((e) => e.category_id === c.id), ext.filter((x) => x.category_id === c.id))).join('')
-    + section('diger', EXT_SOURCE, '#0092a8', '', [], ext.filter((x) => !catOf(x.category_id)));
+    (!q || `${e.title} ${e.term_label || ''} ${e.place} ${e.description || ''} ${e.department_name} ${e.office_name || ''} ${catOf(e.category_id)?.name || ''}`.toLocaleLowerCase('tr').includes(q)))
+    .sort((a, b) => (a.next_session || '9999').localeCompare(b.next_session || '9999') || a.title.localeCompare(b.title, 'tr'));
+  const html = BUCKETS.map(([k, label]) => {
+    const items = list.filter((e) => bucketOf(e) === k);
+    if (!items.length) return '';
+    return `<div class="cat-section"><h3 class="cat-title"><i style="background:${k === 'bitti' ? '#9ca3af' : 'var(--primary)'}"></i>${label} <small>${items.length} etkinlik</small></h3>
+      <div class="grid">${items.map(card).join('')}</div></div>`;
+  }).join('');
   $('#catSections').innerHTML = html || '<div class="empty" style="margin-top:20px">Aradığınız kriterlere uygun etkinlik bulunamadı.</div>';
 }
 
@@ -344,7 +354,7 @@ $('#confirmBtn').addEventListener('click', async () => {
 /* ---------- Başlat ---------- */
 const banners = await load();
 if (banners !== false) {
-  renderHero(banners); renderCatCards(); renderFacilities(); fillFilters(); fillOffices();
+  renderHero(banners); renderPrograms(); renderFacilities(); fillFilters(); fillOffices();
   const qv = new URLSearchParams(location.search).get('tesis');
   if (qv && venues.some((v) => v.id === +qv)) $('#fVenue').value = qv;
   render();

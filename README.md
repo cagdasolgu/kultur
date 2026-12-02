@@ -38,6 +38,10 @@ Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de
 7. `supabase/007_programlar_donemler.sql` – programlar (kurs şablonu) ve dönemler/gruplar
 8. `supabase/008_dis_etkinlikler.sql` – nilufersanatatolye.com köprüsü: `external_events` tablosu, Müzik/Dans/Görsel Sanatlar/Drama kategorileri, Vault anahtarı, `pg_net` + `pg_cron` zamanlayıcısı (Edge Function `supabase/functions/sanatatolye-sync` yayınlandıktan sonra)
 
+9. `supabase/009_vitrinler.sql` – kategori vitrini (`kind`: kisa / uzun / koro), Sanat Atölyeleri branşları ve Korolar
+
+**Vitrinler:** Ana sayfa = Ücretsiz Kurs ve Atölyeler (yaklaşan tarihe göre, kayıt bu sitede). `atolyeler.html` = Sanat Atölyeleri (branş sekmeleri; yaş grubu, tesis, gün filtreleri; grup/saat penceresi). `korolar.html` = Korolar (başvuru bağlantılı ayrı liste). Kategorinin vitrini Yönetim Paneli → Kategoriler'den seçilir.
+
 **Nilüfer Sanat Atölyeleri köprüsü:**
 - `sanatatolye-sync` Edge Function'ı nilufersanatatolye.com'daki atölyeleri (ad, görsel, kısa özet, mekan/öğretmen grupları, seans etiketleri, aylık ücret, doluluk) günde iki kez (07:37 ve 16:37) çeker. Kaynakta kaldırılan atölyeler gizlenir.
 - Ana sayfada kategori bölümlerinde “Nilüfer Sanat Atölyeleri” etiketli, ücretli kartlar olarak listelenir; “Detay ve Kayıt” bağlantısı kaynak sayfayı yeni sekmede açar. Kayıt ve ödeme kaynak sitede yapılır.
