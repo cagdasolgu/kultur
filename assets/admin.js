@@ -1,6 +1,6 @@
-import { openArtists, artistBadge } from './sanatci-admin.js?v=35';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=35';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=35';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=36';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=36';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=36';
 
 mountChrome();
 
