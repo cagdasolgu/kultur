@@ -1014,3 +1014,17 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
 #dayTrack .wcard .my-regs{font-size:11px;margin-top:4px}
 @media (max-width:1100px){#dayTrack{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){#dayTrack{grid-template-columns:1fr}.dchip{width:50px;height:50px}}
+
+/* Banner daha kısa, başlıklar bir tık küçük */
+.hero-box{height:240px}
+.ps-body{gap:6px}
+.ps-body h2{font-size:24px}
+.ps-body p{font-size:13px}
+.ps-body .btn{padding:6px 14px;font-size:12px}
+.ps-thumbs{padding-top:16px;padding-bottom:16px}
+.ps-thumbs span{width:118px}
+.ps-thumbs span:nth-child(2){transform:translateY(-8px)}
+.shead h2,.page-title{font-size:25px}
+.cat-section h3.cat-title{font-size:18px}
+@media (max-width:960px){.hero-box{height:250px}.ps-body h2{font-size:22px}}
+@media (max-width:560px){.hero-box{height:270px}.ps-body h2{font-size:20px}.shead h2,.page-title{font-size:22px}}
