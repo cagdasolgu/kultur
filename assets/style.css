@@ -579,3 +579,10 @@ nav.main a,nav.main .dd-top{white-space:nowrap}
 .day-track>.wcard{scroll-snap-align:start}
 @media (max-width:960px){.day-track{grid-auto-columns:calc((100% - 14px)/2)}}
 @media (max-width:560px){.day-track{grid-auto-columns:78%}.daybar{grid-template-columns:repeat(7,96px)}}
+
+/* Takvim: 30 günlük yatay kayan gün sekmeleri */
+.daybar-wrap{display:flex;align-items:center;gap:8px;margin-top:6px}
+.daybar-wrap .daybar{flex:1;display:flex;grid-template-columns:none;scroll-snap-type:x mandatory;scroll-behavior:smooth;margin:0}
+.daybar-wrap .day{flex:0 0 112px;scroll-snap-align:start}
+.daybar-wrap .day-nav{flex:0 0 auto;width:32px;height:32px}
+@media (max-width:560px){.daybar-wrap .day-nav{display:none}.daybar-wrap .day{flex-basis:96px}}

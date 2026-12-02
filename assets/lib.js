@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=23';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=24';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -157,7 +157,7 @@ export function mountChrome(active = '') {
       <div class="navrow">
         <nav class="main" id="mainNav">
           <div class="dd"><a href="etkinlikler.html" class="dd-top ${active === 'etkinlik' ? 'active' : ''}" aria-haspopup="true"><span data-group-menu="etkinlik">Etkinlikler</span> <span class="caret">⌄</span></a>
-            <div class="dd-menu" id="ddEv"><a href="etkinlikler.html">Tümü</a><a href="index.html#etkinlikler">Bu hafta</a></div></div>
+            <div class="dd-menu" id="ddEv"><a href="etkinlikler.html">Tümü</a><a href="index.html#etkinlikler">Önümüzdeki 30 gün</a></div></div>
           <div class="dd"><a href="ucretsiz.html" class="dd-top ${active === 'ucretsiz' ? 'active' : ''}" aria-haspopup="true"><span data-group-menu="kisa">Ücretsiz Atölye ve Kurslar</span> <span class="caret">⌄</span></a>
             <div class="dd-menu" id="ddFree"><a href="ucretsiz.html">Tümü</a></div></div>
           <div class="dd"><a href="atolyeler.html" class="dd-top ${active === 'ucretli' ? 'active' : ''}" aria-haspopup="true"><span data-group-menu="uzun">Ücretli Atölye ve Kurslar</span> <span class="caret">⌄</span></a>
@@ -238,7 +238,7 @@ async function fillCategoryMenus() {
   const link = (href, name) => `<a href="${href}">${esc(name)}</a>`;
   const free = data.filter((c) => (c.kind || 'kisa') === 'kisa'), paid = data.filter((c) => c.kind === 'uzun' || c.kind === 'koro');
   const ev = data.filter((c) => c.kind === 'etkinlik');
-  if ($('#ddEv')) $('#ddEv').innerHTML = link('etkinlikler.html', 'Tümü') + link('index.html#etkinlikler', 'Bu hafta') + ev.map((c) => link(`etkinlikler.html?c=${c.id}`, c.name)).join('');
+  if ($('#ddEv')) $('#ddEv').innerHTML = link('etkinlikler.html', 'Tümü') + link('index.html#etkinlikler', 'Önümüzdeki 30 gün') + ev.map((c) => link(`etkinlikler.html?c=${c.id}`, c.name)).join('');
   if ($('#ddFree')) $('#ddFree').innerHTML = link('ucretsiz.html', 'Tümü') + free.map((c) => link(`ucretsiz.html?k=${c.id}`, c.name)).join('');
   if ($('#ddPaid')) $('#ddPaid').innerHTML = link('atolyeler.html', 'Tümü') + paid.map((c) => link(`atolyeler.html?b=${c.id}`, c.name)).join('');
 }
