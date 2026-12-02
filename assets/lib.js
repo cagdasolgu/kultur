@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=20';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=21';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -156,11 +156,11 @@ export function mountChrome(active = '') {
       </div>
       <div class="navrow">
         <nav class="main" id="mainNav">
-          <div class="dd"><a href="etkinlikler.html" class="dd-top ${active === 'etkinlik' ? 'active' : ''}" aria-haspopup="true">Etkinlikler <span class="caret">⌄</span></a>
+          <div class="dd"><a href="etkinlikler.html" class="dd-top ${active === 'etkinlik' ? 'active' : ''}" aria-haspopup="true"><span data-group-menu="etkinlik">Etkinlikler</span> <span class="caret">⌄</span></a>
             <div class="dd-menu" id="ddEv"><a href="etkinlikler.html">Tümü</a><a href="index.html#etkinlikler">Bu hafta</a></div></div>
-          <div class="dd"><a href="ucretsiz.html" class="dd-top ${active === 'ucretsiz' ? 'active' : ''}" aria-haspopup="true">Ücretsiz Atölye ve Kurslar <span class="caret">⌄</span></a>
+          <div class="dd"><a href="ucretsiz.html" class="dd-top ${active === 'ucretsiz' ? 'active' : ''}" aria-haspopup="true"><span data-group-menu="kisa">Ücretsiz Atölye ve Kurslar</span> <span class="caret">⌄</span></a>
             <div class="dd-menu" id="ddFree"><a href="ucretsiz.html">Tümü</a></div></div>
-          <div class="dd"><a href="atolyeler.html" class="dd-top ${active === 'ucretli' ? 'active' : ''}" aria-haspopup="true">Ücretli Atölye ve Kurslar <span class="caret">⌄</span></a>
+          <div class="dd"><a href="atolyeler.html" class="dd-top ${active === 'ucretli' ? 'active' : ''}" aria-haspopup="true"><span data-group-menu="uzun">Ücretli Atölye ve Kurslar</span> <span class="caret">⌄</span></a>
             <div class="dd-menu" id="ddPaid"><a href="atolyeler.html">Tümü</a></div></div>
           <a href="index.html#tesisler" ${active === 'tesis' ? 'class="active"' : ''}>Tesisler</a>
           <a href="hesabim.html" ${active === 'hesap' ? 'class="active"' : ''}>Kayıtlarım</a>
@@ -192,10 +192,46 @@ export function mountChrome(active = '') {
 </footer>`;
   $('#burger')?.addEventListener('click', () => $('#mainNav').classList.toggle('open'));
   fillCategoryMenus().catch(() => {});
+  applyGroupNames().catch(() => {});
   applySettings().catch(() => {});
 }
 
-/** Üst menüdeki "Ücretsiz / Ücretli Atölye ve Kurslar" açılır listelerini alt kategorilerle doldurur. */
+/* ---------- Üst kategoriler (adları Yönetim Paneli → Kategoriler'den değiştirilir) ---------- */
+export const GROUP_DEFAULTS = {
+  etkinlik: { name: 'Kültür-Sanat Etkinlikleri', menu: 'Etkinlikler', desc: 'Sinema, tiyatro, konser ve Pancar Deposu. Biletler bilet.nilufer.bel.tr üzerinden.' },
+  kisa: { name: 'Ücretsiz Atölye ve Kurslar', menu: 'Ücretsiz Atölye ve Kurslar', desc: 'Kısa dönem atölye ve kurslar; kaydınızı bu sitede yaparsınız.' },
+  uzun: { name: 'Ücretli Atölye ve Kurslar', menu: 'Ücretli Atölye ve Kurslar', desc: 'Enstrüman, dans, güzel sanatlar, drama ve korolar; kayıt Nilüfer Sanat Atölyeleri üzerinden.' },
+};
+let groupsPromise = null;
+/** Üst kategori adlarını döndürür: { etkinlik, kisa, uzun } → { name, menu, desc } */
+export function loadGroups() {
+  groupsPromise ||= sb.from('site_settings').select('value').eq('key', 'ust_kategoriler').maybeSingle()
+    .then(({ data }) => {
+      let v = {};
+      try { v = JSON.parse(data?.value || '{}') || {}; } catch { v = {}; }
+      const out = {};
+      for (const k of Object.keys(GROUP_DEFAULTS)) {
+        const d = GROUP_DEFAULTS[k], x = v[k] || {};
+        const name = (x.name || '').trim() || d.name;
+        out[k] = { name, menu: (x.menu || '').trim() || (x.name ? name : d.menu), desc: (x.desc || '').trim() || d.desc };
+      }
+      return out;
+    })
+    .catch(() => GROUP_DEFAULTS);
+  return groupsPromise;
+}
+/** Sayfadaki [data-group-name|menu|desc="kisa"] öğelerini üst kategori adlarıyla doldurur. */
+export async function applyGroupNames() {
+  const g = await loadGroups();
+  for (const [attr, field] of [['data-group-name', 'name'], ['data-group-menu', 'menu'], ['data-group-desc', 'desc']]) {
+    document.querySelectorAll(`[${attr}]`).forEach((el) => { const x = g[el.getAttribute(attr)]; if (x) el.textContent = x[field]; });
+  }
+  const t = document.querySelector('[data-group-title]');
+  if (t && g[t.dataset.groupTitle]) document.title = `${g[t.dataset.groupTitle].name} | Nilüfer Belediyesi Kültür ve Sanat`;
+  return g;
+}
+
+/** Üst menüdeki üst kategori açılır listelerini alt kategorilerle doldurur. */
 async function fillCategoryMenus() {
   const { data } = await sb.from('categories').select('id,name,kind,sort').eq('is_active', true).order('sort').order('name');
   if (!data) return;
