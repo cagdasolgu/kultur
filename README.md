@@ -41,11 +41,13 @@ Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de
 9. `supabase/009_vitrinler.sql` – kategori vitrini (`kind`: kisa / uzun / koro), Sanat Atölyeleri branşları ve Korolar
 10. `supabase/010_bilet_etkinlikleri.sql` – bilet.nilufer.bel.tr köprüsü: `kind = 'etkinlik'`, Sinema/Tiyatro/Konser/Pancar Deposu, seans alanları, zamanlayıcı (Edge Function `supabase/functions/biletnilufer-sync`)
 11. `supabase/011_muzik_studyosu.sql` – 23 Nisan Müzik Stüdyosu randevu sistemi: hizmetler, çalışma saatleri, kapalı günler, randevular (çakışma veritabanında engellenir), `studio_busy`, `book_studio`, `cancel_studio_booking`, `admin_studio_bookings`
+12. `supabase/012_salon_tahsis.sql` – salon tahsis başvuruları: `rooms.tahsis_open/features/tahsis_info`, `hall_settings`, `hall_applications` (onaylı tahsisler çakışamaz), `hall_app_events`, `hall_blocks`, `email_outbox` (otomatik e-posta kuyruğu), özel `tahsis` depolama alanı, `hall_busy`, `submit_hall_application`, `my_hall_applications`, `reply_hall_application`, `cancel_hall_application`, `admin_set_hall_status`
 
 **Sayfa yapısı:**
 - `index.html` → **Etkinlikler**: yalnızca önümüzdeki 7 gün içinde seansı olan ücretsiz etkinlikler, güne göre (Bugün / Yarın / gün adı); üstte iki üst kategori kartı ve alt kategori bağlantıları.
 - `etkinlikler.html` → **Kültür-Sanat Etkinlikleri** (bilet.nilufer.bel.tr): Sinema, Tiyatro, Konser, Pancar Deposu; güne göre program, `?c=<kategori>`. Bu haftanın seansları ana sayfadaki haftalık programa da girer.
 - `studyo.html` → **23 Nisan Müzik Stüdyosu**: hizmet seçimi, aylık takvimde boş günler, saat seçimi ve randevu talebi (onayla kesinleşir). Yönetim → Müzik Stüdyosu: randevu onay/ret, çalışma saatleri, kapalı günler, hizmet ve ücretler, ayarlar.
+- `salon.html` → **Salon Tahsis Başvurusu**: tahsise açık salonlar, salon takvimi (dolu / başvuru var / boş), başvuru formu (nilufersanatatolye.com/sahne-talebi formundaki alanlar + salon, saat, kurulum, teknik ihtiyaç, belge), başvuru takibi ve ek bilgi yanıtı. Her başvuru ve durum değişikliği `email_outbox`'a e-posta olarak düşer; gönderim hesabı tanımlanınca gönderilir. Yönetim → Salon Tahsisi.
 - `ucretsiz.html` → **Ücretsiz Atölye ve Kurslar**: tüm ücretsiz dönemler alt kategorilere göre (`?k=<kategori>`); kayıt bu sitede.
 - `atolyeler.html` → **Ücretli Atölye ve Kurslar**: Enstrüman, Dans, Güzel Sanatlar, Drama ve Sahne, Korolar (`?b=<kategori>` veya `?b=koro`); korolar başvuru kartıyla listelenir. `korolar.html` buraya yönlendirir.
 - Üst menüde iki açılır liste: Ücretsiz / Ücretli Atölye ve Kurslar → alt kategoriler.

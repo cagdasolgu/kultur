@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=27">
+<link rel="stylesheet" href="assets/style.css?v=28">
 </head>
 <body>
 <div id="site-header"></div>
@@ -31,6 +31,7 @@
       <button data-t="regs"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>Kayıtlar</button>
       <button data-t="cats"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Kategoriler</button>
       <button data-t="studio"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Müzik Stüdyosu <span class="tab-badge" id="stBadge" style="display:none"></span></button>
+      <button data-t="hall"><svg class="i" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-5a3 3 0 0 1 6 0v5"/></svg>Salon Tahsisi <span class="tab-badge" id="hsBadge" style="display:none"></span></button>
       <button data-t="ext"><svg class="i" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Dış Kaynaklar</button>
       <span class="side-group">Kurum ve Mekanlar</span>
       <button data-t="depts"><svg class="i" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>Müdürlükler ve Bürolar</button>
@@ -261,6 +262,83 @@
       </div>
     </section>
 
+    <!-- SALON TAHSİSİ -->
+    <section id="tab-hall" style="display:none">
+      <div class="seg" id="hsTabs">
+        <button class="on" data-hs="apps">Başvurular</button><button data-hs="rooms">Salonlar</button>
+        <button data-hs="blocks">Kapalı zamanlar</button><button data-hs="set">Ayarlar</button><button data-hs="mail">E-posta kuyruğu</button>
+      </div>
+
+      <div data-hsp="apps">
+        <div class="toolbar">
+          <select id="haStatus"><option value="aktif">Değerlendirmedekiler</option><option value="">Tümü</option><option value="alindi">Yeni (alındı)</option><option value="inceleniyor">İnceleniyor</option>
+            <option value="ek_bilgi">Ek bilgi istendi</option><option value="onaylandi">Onaylananlar</option><option value="reddedildi">Reddedilenler</option><option value="iptal">İptaller</option></select>
+          <select id="haRoom"><option value="">Tüm salonlar</option></select>
+          <input id="haQ" placeholder="No, kurum, kişi, etkinlik ara…">
+          <a class="btn ghost" href="salon.html" target="_blank" rel="noopener" style="margin-left:auto">Başvuru sayfası ↗</a>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Başvuru</th><th>Başvuran</th><th>Etkinlik</th><th>Salon ve tarih</th><th>Durum</th><th></th></tr></thead>
+          <tbody id="haBody"></tbody>
+        </table></div>
+      </div>
+
+      <div data-hsp="rooms" style="display:none">
+        <p class="muted" style="margin-bottom:10px">Tahsise açık salonlar başvuru sayfasında listelenir. Yeni salon eklemek için “Mekanlar ve Odalar” bölümünü kullanın.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Mekan / salon</th><th>Kapasite</th><th>Özellikler (virgülle)</th><th>Başvuru sayfasındaki not</th><th>Tahsise açık</th><th></th></tr></thead>
+          <tbody id="hrBody"></tbody>
+        </table></div>
+      </div>
+
+      <div data-hsp="blocks" style="display:none">
+        <form id="hbForm" class="panel" style="max-width:760px" novalidate>
+          <h3 style="font-size:16px">Kapalı zaman ekle</h3>
+          <p class="muted" style="font-size:12px">Kurum etkinlikleri, bakım ya da tatil için salonu takvimde kapatır. Kurs ve atölye seansları takvimde zaten dolu görünür.</p>
+          <div class="row">
+            <div><label for="hbRoom">Salon</label><select id="hbRoom"></select></div>
+            <div><label for="hbDay">Tarih</label><input id="hbDay" type="date"></div>
+          </div>
+          <div class="row">
+            <div><label for="hbFrom">Başlangıç</label><input id="hbFrom" type="time" step="1800" value="08:00"></div>
+            <div><label for="hbTo">Bitiş</label><input id="hbTo" type="time" step="1800" value="23:30"></div>
+            <div><label for="hbReason">Açıklama</label><input id="hbReason" maxlength="80" placeholder="Örn. Belediye etkinliği"></div>
+          </div>
+          <p class="err" id="hbErr"></p>
+          <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit">Ekle</button></div>
+          <div id="hbList" style="margin-top:12px"></div>
+        </form>
+      </div>
+
+      <div data-hsp="set" style="display:none">
+        <form id="hsSetForm" class="panel" style="max-width:760px" novalidate>
+          <label class="check" style="margin-top:0"><input type="checkbox" id="hsOpen"> Başvuru alımı açık</label>
+          <label for="hsInfoT">Başvuru sayfasındaki bilgi metni</label><textarea id="hsInfoT" rows="3" maxlength="800"></textarea>
+          <div class="row">
+            <div><label for="hsMin">Etkinlikten en az kaç gün önce</label><input id="hsMin" type="number" min="0" max="365"></div>
+            <div><label for="hsMax">En fazla kaç gün sonrası</label><input id="hsMax" type="number" min="7" max="730"></div>
+            <div><label for="hsHours">En uzun tahsis (saat, kurulum dahil)</label><input id="hsHours" type="number" min="1" max="72"></div>
+          </div>
+          <label for="hsTypes">Etkinlik türleri (virgülle; “Diğer” seçilirse tür yazılır)</label><input id="hsTypes">
+          <label for="hsTech">Teknik ihtiyaç seçenekleri (virgülle)</label><input id="hsTech">
+          <label for="hsRules">Salon kullanım koşulları bağlantısı</label><input id="hsRules" type="url" placeholder="https://">
+          <label for="hsKvkk">KVKK aydınlatma metni bağlantısı (boşsa sitedeki KVKK sayfası)</label><input id="hsKvkk" type="url" placeholder="https://">
+          <label for="hsNotify">Yeni başvuru bildirimi gidecek birim e-postası</label><input id="hsNotify" type="email" placeholder="ornek@nilufer.bel.tr">
+          <p class="err" id="hsErr"></p>
+          <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit">Ayarları Kaydet</button></div>
+        </form>
+      </div>
+
+      <div data-hsp="mail" style="display:none">
+        <div class="info" style="margin-bottom:12px">Başvuru alındığında ve durum değiştiğinde başvurana (ve ayarlardaki birim adresine) gidecek e-postalar burada sıraya girer.
+          E-posta gönderim hesabı tanımlandığında “Bekliyor” durumundaki e-postalar otomatik gönderilecektir.</div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Tarih</th><th>Alıcı</th><th>Konu</th><th>Durum</th><th></th></tr></thead>
+          <tbody id="mailBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
     <!-- KURALLAR -->
     <section id="tab-rules" style="display:none">
       <form id="rulesForm" class="panel" style="max-width:720px" novalidate>
@@ -463,6 +541,18 @@
   </div>
 </div>
 
-<script type="module" src="assets/admin.js?v=27"></script>
+<div class="overlay" id="hallModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="hmTitle" style="max-width:760px">
+    <div class="modal-head"><div><h3 id="hmTitle"></h3><p class="sub" id="hmSub"></p></div><button class="x" data-close aria-label="Kapat">×</button></div>
+    <div id="hmBody"></div>
+  </div>
+</div>
+<div class="overlay" id="mailModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mmTitle" style="max-width:640px">
+    <div class="modal-head"><div><h3 id="mmTitle"></h3><p class="sub" id="mmSub"></p></div><button class="x" data-close aria-label="Kapat">×</button></div>
+    <pre id="mmBody" class="mail-pre"></pre>
+  </div>
+</div>
+<script type="module" src="assets/admin.js?v=28"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=27';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=28';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -163,7 +163,8 @@ export function mountChrome(active = '') {
               <div class="mcol"><a href="ucretsiz.html" class="mhead"><span data-group-name="kisa">Kısa Dönem Atölyeler</span><small>Ücretsiz · kayıt bu sitede</small></a><div id="ddFree"></div></div>
               <div class="mcol"><a href="atolyeler.html" class="mhead"><span data-group-name="uzun">Uzun Dönem Sanat Eğitimleri</span><small>Aylık ücretli · Nilüfer Sanat Atölyeleri</small></a><div id="ddPaid"></div></div>
             </div></div>
-          <a href="studyo.html" ${active === 'studyo' ? 'class="active"' : ''}>Müzik Stüdyosu</a>
+          <div class="dd"><a href="studyo.html" class="dd-top ${active === 'studyo' || active === 'salon' ? 'active' : ''}" aria-haspopup="true">Stüdyo ve Salon <span class="caret">⌄</span></a>
+            <div class="dd-menu"><a href="studyo.html">23 Nisan Müzik Stüdyosu<small class="dd-sub">Prova ve kayıt randevusu</small></a><a href="salon.html">Salon Tahsis Başvurusu<small class="dd-sub">Kurum ve kişiler için salon/sahne talebi</small></a></div></div>
           <a href="index.html#tesisler" ${active === 'tesis' ? 'class="active"' : ''}>Tesisler</a>
           <a href="hesabim.html" ${active === 'hesap' ? 'class="active"' : ''}>Kayıtlarım</a>
           <a href="index.html#sss">S.S.S.</a>

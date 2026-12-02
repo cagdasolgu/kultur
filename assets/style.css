@@ -675,3 +675,62 @@ nav.main a,nav.main .dd-top{white-space:nowrap}
 .hours-row{display:grid;grid-template-columns:160px 130px 14px 130px;align-items:center;gap:8px}
 .hours-row input[type=time]{padding:7px 10px}
 .tab-badge{background:#dc2626;color:#fff;border-radius:999px;font-size:10px;font-weight:700;min-width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;margin-left:auto}
+
+/* Salon tahsisi */
+.status.warn{background:#fff7ed;color:#c2410c}
+.hs-steps{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:12px;color:var(--muted)}
+.hs-steps span{display:flex;align-items:center;gap:6px}
+.hs-steps b{width:20px;height:20px;border-radius:50%;background:var(--soft);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;font-size:11px}
+.hs-h2{font-size:18px;font-weight:700;color:var(--primary);margin:0 0 10px}
+.mine-wrap{margin-top:22px;border:1px solid var(--line);border-radius:var(--radius);padding:16px;background:#fafdfe}
+.app-card{border-top:1px solid var(--line);padding:12px 0}
+.app-card:first-child{border-top:0;padding-top:0}
+.app-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.app-head h4{font-size:15px;font-weight:700;margin:2px 0}
+.hist{list-style:none;margin:10px 0 0;padding:0 0 0 14px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:6px;font-size:12px}
+.hist li{position:relative}
+.hist li::before{content:"";position:absolute;left:-19px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+.reply{margin-top:10px;background:#fff;border:1px solid #fed7aa;border-radius:10px;padding:10px 12px}
+.reply label{margin-top:0}
+.room-list{display:flex;flex-direction:column;gap:8px}
+.room-venue{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:8px}
+.room{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;cursor:pointer;font:inherit;color:var(--text)}
+.room b{font-size:14px}.room span{font-size:12px;color:var(--muted)}.room small{font-size:11px;color:var(--muted)}
+.room:hover{border-color:var(--primary)}
+.room.on{border-color:var(--primary);background:var(--primary);color:#fff}.room.on span,.room.on small{color:#fff}
+.cal-day.h-free{background:#ecfdf5;border-color:#a7f3d0}.cal-day.h-free small{color:#047857}
+.cal-day.h-part{background:#fef9c3;border-color:#fde68a}.cal-day.h-part small{color:#a16207}
+.cal-day.h-talep{background:#fff7ed;border-color:#fed7aa}.cal-day.h-talep small{color:#c2410c}
+.cal-day.h-full{background:#fef2f2;border-color:#fecaca}.cal-day.h-full small{color:#b91c1c}
+.cal-day.h-out{background:transparent;border-color:transparent;color:#d1d5db;cursor:default}
+.lgd.part{background:#fde68a}.lgd.talep{background:#fed7aa}
+.day-box{margin-top:14px}
+.day-card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.day-card h4{font-size:15px;font-weight:700;margin-bottom:10px}
+.timeline{position:relative;height:26px;background:#ecfdf5;border-radius:6px;margin-bottom:22px}
+.timeline i{position:absolute;top:0;bottom:0;border-radius:4px}
+.timeline .tl-dolu{background:#f87171}.timeline .tl-talep{background:repeating-linear-gradient(45deg,#fdba74 0 6px,#fed7aa 6px 12px)}
+.timeline span{position:absolute;top:30px;font-size:10px;color:var(--muted)}
+.day-list{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.day-list li{padding:6px 10px;border-radius:8px}
+.day-list .k-dolu{background:#fef2f2;color:#991b1b}.day-list .k-talep{background:#fff7ed;color:#9a3412}
+.f-sec{font-size:13px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.04em;margin:20px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
+#aForm .f-sec:first-child{border-top:0;padding-top:0;margin-top:14px}
+#aForm .seg{margin:6px 0 0}
+.done-box{text-align:center;padding:20px 8px}
+.done-ic{width:56px;height:56px;border-radius:50%;background:#dcfce7;color:#15803d;font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+.done-box h4{font-size:18px;font-weight:700;margin-bottom:6px}
+.dd-menu .dd-sub{display:block;font-size:11px;font-weight:400;color:var(--muted);margin-top:1px}
+.dd-menu a:first-child .dd-sub{font-weight:400}
+
+/* Yönetim: salon tahsisi */
+.kv{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+.kv th{width:150px;text-align:left;vertical-align:top;color:var(--muted);font-weight:600;padding:7px 10px 7px 0;border-bottom:1px solid var(--line)}
+.kv td{padding:7px 0;border-bottom:1px solid var(--line);white-space:normal}
+.kv a{color:var(--primary);font-weight:600}
+.hm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mail-pre{white-space:pre-wrap;font:13px/1.55 "Ubuntu Sans",sans-serif;background:var(--soft);border-radius:10px;padding:14px;margin-top:12px}
+.cal-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-day{min-width:0;overflow:hidden}
+.cal-day small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:520px){.cal-day.h-talep small,.cal-day.h-part small{font-size:7.5px}}
