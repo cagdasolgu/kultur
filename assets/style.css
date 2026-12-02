@@ -556,3 +556,8 @@ nav.main .dd-top.active{text-decoration:underline;text-underline-offset:6px}
 .group-grid b{font-size:12px;color:var(--muted)}
 .group-grid span{font-size:13px;font-weight:600}
 @media (max-width:900px){.group-grid{grid-template-columns:1fr}.group-grid b{display:none}}
+
+/* Uzun üst kategori adları: menü tek satırda kalsın */
+nav.main a,nav.main .dd-top{white-space:nowrap}
+@media (max-width:1180px) and (min-width:961px){nav.main{gap:16px}nav.main a{font-size:13px}}
+@media (max-width:1080px) and (min-width:961px){.topbar .hide-m{display:none}nav.main{gap:12px}nav.main a{font-size:12.5px}}
