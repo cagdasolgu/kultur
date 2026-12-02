@@ -1,5 +1,5 @@
 // Yönetim paneli: Salon Takip Çizelgesi (birim içi salon tahsis listesi)
-import { sb, $, esc, errMsg, toast } from './lib.js?v=31';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=32';
 
 const TZ = { timeZone: 'Europe/Istanbul' };
 const GRP = { belediye: 'Belediye', dis: 'Dış kurum', kapali: 'Kapalı / rezerve' };
@@ -127,7 +127,7 @@ const ICON = {
   clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
 };
 function boardCols() {
-  return [{ key: DIS, label: 'Dış İşler', sub: 'Salon dışı etkinlikler', room: null },
+  return [{ key: DIS, label: 'Dış İşler', sub: 'Sivil toplum etkinliklerine teknik destek', room: null },
     ...trackRooms().map((r) => ({ key: String(r.id), label: r.tracker_label ? r.tracker_label.toLocaleLowerCase('tr').replace(/(^|\s)\S/g, (m) => m.toLocaleUpperCase('tr')) : r.venues?.name || r.name, sub: `${r.name}${r.venues?.name ? ' · ' + r.venues.name : ''}`, room: r.id }))];
 }
 function colAllocs(col) {
