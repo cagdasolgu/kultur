@@ -1390,11 +1390,12 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
 @media (max-width:380px){.cal-add span{display:none}.cal-add{padding:0 9px}}
 
 /* Kayan banner: etiket başlıkla, "Tümünü gör" sayıyla aynı satırda */
-.ps-body h2 .ptag{display:inline-block;vertical-align:middle;margin:0 10px 0 0;position:relative;top:-2px;align-self:auto}
+.ps-body h2 .ptag{display:inline-block;vertical-align:middle;margin:0 0 0 10px;position:relative;top:-2px;align-self:auto;white-space:nowrap}
 .ps-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .ps-row .btn{margin-top:0!important;align-self:auto}
 @media (max-width:560px){
-  .ps-body h2 .ptag{margin-right:7px;top:-1px}
+  .ps-body h2 .ptag{margin-left:6px;top:-1px;font-size:9.5px;padding:2px 7px}
+  .hero-box .ps-body h2{font-size:17.5px}
   .ps-row{gap:10px;flex-wrap:nowrap}
   .ps-row .pcount{min-width:0}
   .ps-row .btn{white-space:nowrap;flex:0 0 auto}
