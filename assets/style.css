@@ -1412,3 +1412,29 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
 .hcards .koro-img{align-self:center}
 .hcards .koro-body{justify-content:center}
 .hcards .koro-actions{margin-top:0}
+
+/* Ana sayfa: Nasıl kayıt olurum + Sıkça sorulan sorular yan yana, kompakt */
+.help-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:40px;align-items:start}
+.help .shead{margin-bottom:14px}
+.hsteps{list-style:none;counter-reset:hs;display:flex;flex-direction:column;gap:0;margin:0;padding:0}
+.hsteps li{counter-increment:hs;display:grid;grid-template-columns:34px 1fr;column-gap:12px;align-items:start;padding:10px 0;position:relative}
+.hsteps li::before{content:counter(hs);grid-row:1/span 2;width:30px;height:30px;border-radius:50%;background:#e6f6f8;color:var(--primary);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.hsteps li:not(:last-child)::after{content:"";position:absolute;left:14.5px;top:44px;bottom:-2px;width:1px;background:#cdeef2}
+.hsteps b{font-size:14.5px;line-height:1.35;padding-top:5px}
+.hsteps span{font-size:13px;color:var(--muted);line-height:1.45;margin-top:2px}
+.help .faq-list{border-top:1px solid var(--line)}
+.help .faq details{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 2px;margin:0}
+.help .faq summary{font-size:14px;gap:12px}
+.help .faq summary::after{flex:0 0 auto}
+.help .faq details p{font-size:13.5px;margin-top:8px;line-height:1.55}
+.help .faq:not(.all) .faq-list details:nth-of-type(n+6){display:none}
+.faq-more{margin-top:12px;font-size:13px}
+@media (max-width:900px){.help-grid{grid-template-columns:minmax(0,1fr);gap:28px}}
+@media (max-width:640px){
+  /* adımlar yana kaydırılan küçük kartlar */
+  .hsteps{flex-direction:row;overflow-x:auto;gap:10px;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}
+  .hsteps::-webkit-scrollbar{display:none}
+  .hsteps li{flex:0 0 72%;scroll-snap-align:start;border:1px solid var(--line);border-radius:12px;padding:12px;grid-template-columns:30px 1fr}
+  .hsteps li::before{width:26px;height:26px;font-size:13px}
+  .hsteps li:not(:last-child)::after{display:none}
+}
