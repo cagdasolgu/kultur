@@ -1,5 +1,5 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=50';
-import { SUPABASE_URL } from './config.js?v=50';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=51';
+import { SUPABASE_URL } from './config.js?v=51';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -232,7 +232,8 @@ function card(w) {
     <div class="seats"><b style="width:${pct}%"></b></div>
     <div class="seat-txt">${full ? 'Yedek listeye kaydolabilirsiniz' : left + ' kişilik yer kaldı'}</div>
     ${my.length ? `<div class="my-regs">✓ Hesabınızdan ${my.length} kayıt (${my.map((r) => STATUS[r.status].toLocaleLowerCase('tr')).join(', ')})</div>` : ''}
-    ${btn}
+    <div class="card-acts">${btn}${w.next_session ? calButton({ title: w.title, url: location.origin + location.pathname.replace(/[^/]*$/, '') + 'ucretsiz.html', loc: w.place || '', mins: 90,
+      desc: `${w.session_count > 1 ? `${w.session_count} seanslı kurs — bu, sonraki seans.` : 'Tek seans.'} Ücretsiz; kayıt gerekli.`, slots: [w.next_session] }) : ''}</div>
   </article>`;
 }
 
