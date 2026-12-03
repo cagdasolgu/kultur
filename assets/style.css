@@ -1448,10 +1448,17 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
   .hsteps li:not(:last-child)::after{display:none}
 }
 
-/* Ana sayfa kademeli kaydırma (dokunmatik): açılış ve Etkinlik Takvimi birer durak; sonrası serbest */
+/* Ana sayfa kademeli kaydırma (dokunmatik): her parmak kaydırması bir sonraki bölümün başında durur.
+   Her durak en az bir ekran boyunda: durakta iken altta bir sonraki bölüm görünmez. Bölüm ekrandan uzunsa içinde serbest kaydırılır. */
 @media (hover:none) and (pointer:coarse){
-  html.snap-home{scroll-snap-type:y proximity}
-  html.snap-home body[data-page=home]>main>.hero,html.snap-home body[data-page=home] .hero{scroll-snap-align:start;scroll-margin-top:var(--snap-top,80px)}
-  html.snap-home #etkinlikler,html.snap-home #tesisler,html.snap-home #nasil{scroll-snap-align:start;scroll-margin-top:var(--snap-top,80px)}
+  html.snap-home{scroll-snap-type:y mandatory}
+  html.snap-home .hero{scroll-snap-align:start;scroll-margin-top:var(--snap-top,80px)}
+  html.snap-home .hero{min-height:calc(100svh - var(--snap-top,80px) - 56px);display:flex;flex-direction:column}
+  html.snap-home .hero>.hero-box{margin-top:auto}   /* açılışta banner ekranın ortasında */
+  html.snap-home .hero::after{content:"Etkinlik takvimi  ↓";margin:auto auto 6px;font:600 12px "Ubuntu Sans",sans-serif;color:var(--primary);opacity:.75;white-space:pre;animation:hintBob 1.8s ease-in-out infinite}
+  @keyframes hintBob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+  html.snap-home #etkinlikler,html.snap-home #tesisler,html.snap-home #sss{scroll-snap-align:start;scroll-margin-top:var(--snap-top,80px);min-height:calc(100svh - var(--snap-top,80px) - 56px)}
+  html.snap-home footer{scroll-snap-align:end}
+  html.snap-home #dayTrack .wcard,html.snap-home .day-track>.wcard{scroll-snap-align:none}   /* dikey dizilen kartlar sayfa durağı olmasın */
 }
 @media (prefers-reduced-motion:reduce){html.snap-home{scroll-snap-type:none}}
