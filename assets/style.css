@@ -1341,23 +1341,32 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
 .hcards .wcard.ev .times,.hcards .wcard.ev>.seat-txt,.hcards .wcard.ev>.meta:last-of-type{margin-bottom:0}
 .hcards .wcard .my-regs{font-size:11px;margin-top:4px}
 
-/* Etkinlikleri takvime ekle (abonelik) */
-.cal-sub{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 28px;align-items:center;margin-top:22px;padding:18px 22px;border:1px solid #cdeef2;border-radius:var(--radius);background:linear-gradient(135deg,#f0fafb,#f8fbff)}
-.cal-sub h3{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;color:var(--text)}
-.cal-sub h3 .i{width:20px;height:20px;color:var(--primary)}
-.cal-sub-txt p{font-size:13px;color:#475467;margin:4px 0 10px}
-.cal-sub-seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
-.cal-sub-seg button{padding:5px 10px;font-size:12px}
+/* Etkinlikleri takvime ekle (abonelik): başlık satırında düğme + küçük pencere */
+.shead-acts{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.cal-sub-wrap{position:relative}
+.cal-sub-toggle{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border:1px solid #b3e3ea;background:#f0fafb;border-radius:999px;color:var(--primary);font:600 13px "Ubuntu Sans",sans-serif;cursor:pointer;white-space:nowrap}
+.cal-sub-toggle .i{width:16px;height:16px}
+.cal-sub-toggle .caret{font-size:11px;transition:transform .2s}
+.cal-sub-toggle.on .caret{transform:rotate(180deg)}
+.cal-sub-toggle:hover,.cal-sub-toggle.on{border-color:var(--primary);background:#e6f6f8}
+.cal-sub{position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:370px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 36px rgba(15,23,42,.18);padding:14px}
+.cal-sub[hidden]{display:none}
+.cal-sub-lead{font-size:12.5px;color:#475467;margin:0 0 10px;line-height:1.45}
+.cal-sub-seg{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;margin-bottom:10px}
+.cal-sub-seg button{flex:1 1 auto;padding:5px 6px;font-size:12px}
 .cal-sub-seg button.on{background:var(--primary);color:#fff;box-shadow:none}
-.cal-sub-btns{display:grid;grid-template-columns:repeat(2,minmax(150px,1fr));gap:8px}
-.cal-btn{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:600 13px "Ubuntu Sans",sans-serif;color:var(--text);text-decoration:none;cursor:pointer;line-height:1.15;transition:border-color .15s,box-shadow .15s}
-.cal-btn:hover{border-color:var(--primary);box-shadow:0 4px 12px rgba(0,146,168,.12)}
-.cal-btn svg{width:20px;height:20px;flex:0 0 auto}
-.cal-btn small{display:block;font-size:10.5px;font-weight:500;color:var(--muted);margin-left:auto}
+.cal-sub-btns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cal-btn{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:600 12.5px "Ubuntu Sans",sans-serif;color:var(--text);text-decoration:none;cursor:pointer;line-height:1.15}
+.cal-btn:hover{border-color:var(--primary);background:#f8fdfe}
+.cal-btn svg{width:18px;height:18px;flex:0 0 auto}
+.cal-btn small{display:none}
 .cal-btn.ghost{color:var(--primary)}
-.cal-sub-note{grid-column:1/-1;font-size:11.5px;color:var(--muted);margin:0}
-@media (max-width:760px){.cal-sub{grid-template-columns:1fr;padding:16px}.cal-sub-btns{grid-template-columns:1fr 1fr}}
-@media (max-width:560px){.cal-sub{gap:10px}.cal-sub-txt p{margin-bottom:8px}.cal-btn{padding:9px 10px;font-size:12.5px}.cal-btn small{display:none}.cal-sub-seg{display:flex}.cal-sub-seg button{flex:1 1 auto;padding:6px 8px}}
+.cal-sub-note{font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.4}
+@media (max-width:640px){
+  .shead-acts{gap:10px;width:100%;justify-content:space-between}
+  .cal-sub{position:fixed;left:8px;right:8px;top:auto;bottom:8px;width:auto;padding:16px;border-radius:16px;animation:calUp .18s ease}
+  .cal-btn{padding:11px 10px}
+}
 
 /* Kartta: tek etkinliği takvime ekle */
 .card-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto}
