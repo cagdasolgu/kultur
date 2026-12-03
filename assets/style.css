@@ -1403,7 +1403,12 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
 }
 
 /* Yatay kartlarda içerik çerçevede dikey ortalı */
-#dayTrack .wcard,.hcards .wcard,.hcards .koro{align-content:center;align-items:center}
-#dayTrack .wcard>.wimg,.hcards .wcard>.wimg,.hcards .koro-img{align-self:center}
+/* Afiş solda sabit, yazılar sağda tek sütun ve dikey ortalı (grid satırına yayılan afiş yazıları üste itiyordu) */
+#dayTrack .wcard,.hcards .wcard{display:flex;flex-direction:column;justify-content:center;align-items:stretch;position:relative;padding:10px 12px 10px 128px;min-height:159px}
+#dayTrack .wcard>.wimg,.hcards .wcard>.wimg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:104px;height:auto;aspect-ratio:3/4;margin:0}
+#dayTrack .wcard>.card-acts,.hcards .wcard>.card-acts{align-self:flex-start}
+#dayTrack .wcard>.btn,.hcards .wcard>.btn{align-self:flex-start}
+.hcards .koro{align-items:center}
+.hcards .koro-img{align-self:center}
 .hcards .koro-body{justify-content:center}
 .hcards .koro-actions{margin-top:0}
