@@ -1,8 +1,8 @@
-import { openPlan } from './yillik-plan.js?v=63';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=63';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=63';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=63';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=63';
+import { openPlan } from './yillik-plan.js?v=64';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=64';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=64';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=64';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=64';
 
 mountChrome();
 
@@ -1475,6 +1475,8 @@ function switchTab(t) {
   document.querySelectorAll('#adminTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   const tb = $(`#adminTabs [data-t="${t}"]`).cloneNode(true); tb.querySelectorAll('.tab-badge').forEach((x) => x.remove());
   $('#adminH').textContent = tb.textContent.trim();   // rozet sayısı başlığa karışmasın
+  $('#adminMenuCur').textContent = tb.textContent.trim();
+  setMobileMenu(false);
   TABS.forEach((x) => ($('#tab-' + x).style.display = x === t ? '' : 'none'));
   history.replaceState(null, '', '#' + t);
   document.body.classList.toggle('trk', t === 'track' || t === 'plan' || t === 'report');   // geniş sayfa, dar yan menü
@@ -1489,6 +1491,20 @@ function switchTab(t) {
   if (t === 'report') openReports();
 }
 $('#adminTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) switchTab(b.dataset.t); });
+/* Mobil: yan menü yerine "Bölüm: …" düğmesi; dokununca bölümler alt alta açılır */
+function setMobileMenu(on) {
+  $('#adminTabs').classList.toggle('m-open', on);
+  $('#adminMenuBtn').classList.toggle('on', on);
+  $('#adminMenuBtn').setAttribute('aria-expanded', String(on));
+}
+$('#adminMenuBtn').addEventListener('click', () => setMobileMenu(!$('#adminTabs').classList.contains('m-open')));
+document.addEventListener('click', (e) => { if (!e.target.closest('#adminTabs,#adminMenuBtn')) setMobileMenu(false); });
+/** Düğmedeki rozet: menüdeki bekleyen işlerin toplamı */
+function syncMenuBadge() {
+  const n = [...document.querySelectorAll('#adminTabs .tab-badge')].filter((b) => b.style.display !== 'none').reduce((t, b) => t + (parseInt(b.textContent, 10) || 0), 0);
+  const el = $('#adminMenuBadge'); el.textContent = n; el.style.display = n ? '' : 'none';
+}
+new MutationObserver(syncMenuBadge).observe($('#adminTabs'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['style'] });
 /* Yan menüyü daralt (tercih hatırlanır; takip çizelgesinde varsayılan dar) */
 const railPref = () => { try { return localStorage.getItem('adminRail'); } catch { return null; } };
 function applyRail() {
