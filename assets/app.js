@@ -1,5 +1,5 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=61';
-import { SUPABASE_URL } from './config.js?v=61';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=62';
+import { SUPABASE_URL } from './config.js?v=62';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -141,11 +141,18 @@ function renderFacilities() {
   $('#facilityTrack').innerHTML = venues.map((v) => {
     const img = venueImages.find((i) => i.venue_id === v.id);
     const n = events.filter((e) => e.venue_id === v.id).length + extCount((x) => x._venues.includes(v.id));
-    return `<a class="fcard" href="tesis.html?id=${v.id}">
+    // telefon: ilk numara (ör. "0224 413 27 37 / 0224 413 36 34"); konum: kayıtlı harita bağlantısı yoksa adresle arama
+    const ph = (v.phone || '').split(/[\/,;]| - /)[0].replace(/\D/g, '');
+    const tel = ph ? (ph.startsWith('0') ? `+9${ph}` : ph.length === 10 ? `+90${ph}` : ph) : '';
+    const map = (/^https?:\/\//i.test(v.map_url || '') ? v.map_url : '') || (v.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${v.name}, ${v.address}`)}` : '');
+    return `<article class="fcard">
       <div class="fimg" style="background-image:${cssUrl(img?.image_url)}">${img ? '' : STAR}</div>
-      <div class="ffoot"><div><h3>${esc(v.name)}</h3>
-        <div class="meta">${PIN}${esc(v.address || 'Nilüfer')}</div>
-        <div class="meta" style="color:var(--primary);font-weight:600">${n ? n + ' etkinlik' : 'Şu an açık etkinlik yok'}</div></div>${ARROW}</div></a>`;
+      <h3><a class="fcard-link" href="tesis.html?id=${v.id}">${esc(v.name)}</a></h3>
+      <div class="meta faddr">${PIN}<span>${esc(v.address || 'Nilüfer')}</span></div>
+      <div class="ffoot"><span class="fcount">${n ? n + ' etkinlik' : 'Şu an açık etkinlik yok'}</span>
+        <span class="facts">${tel ? `<a class="fact" href="tel:${tel}" aria-label="${esc(v.name)} telefon: ${esc(v.phone)}" title="Ara: ${esc(v.phone)}"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></a>` : ''}
+        ${map ? `<a class="fact" href="${esc(map)}" target="_blank" rel="noopener" aria-label="${esc(v.name)} konumu haritada aç" title="Haritada aç"><svg viewBox="0 0 24 24"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></a>` : ''}</span></div>
+    </article>`;
   }).join('');
   const track = $('#facilityTrack');
   const step = () => track.querySelector('.fcard')?.getBoundingClientRect().width + 14 || 300;
@@ -331,7 +338,7 @@ async function load() {
     sb.from('banners').select('*').eq('is_active', true).order('sort').order('id'),
     initAccount(),
     sb.from('rules').select('*').maybeSingle(),
-    sb.from('venues').select('id,name,address,sort').eq('is_active', true).order('sort').order('name'),
+    sb.from('venues').select('id,name,address,phone,map_url,sort').eq('is_active', true).order('sort').order('name'),
     sb.from('venue_images').select('venue_id,image_url,sort').order('sort').order('id'),
     sb.from('external_events').select('id,title,url,image_url,summary,category_id,department_id,groups,venue_names,min_fee,max_fee,open_count,sessions,next_at,details')
       .is('removed_at', null).eq('is_visible', true).order('title'),
