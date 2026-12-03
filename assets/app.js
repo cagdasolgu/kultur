@@ -1,5 +1,5 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=56';
-import { SUPABASE_URL } from './config.js?v=56';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=57';
+import { SUPABASE_URL } from './config.js?v=57';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -515,4 +515,14 @@ if (banners !== false) {
     catch { window.prompt('Takvim bağlantısı:', u); }
   });
   set('');
+})();
+
+/* ---------- Sıkça sorulan sorular: ilk 5 soru, kalanı "Tüm soruları göster" ile ---------- */
+(function faqMore() {
+  const box = $('#faq'), btn = $('#faqMore'); if (!box || !btn) return;
+  const n = box.querySelectorAll('details').length;
+  if (n <= 5) { btn.remove(); return; }
+  const set = (all) => { box.classList.toggle('all', all); btn.setAttribute('aria-expanded', String(all)); btn.textContent = all ? 'Daha az göster ↑' : `Tüm soruları göster (${n}) ↓`; };
+  btn.addEventListener('click', () => set(!box.classList.contains('all')));
+  set(false);
 })();

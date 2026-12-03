@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=56">
+<link rel="stylesheet" href="assets/style.css?v=57">
 </head>
 <body data-page="home">
 <div id="site-header"></div>
@@ -64,28 +64,34 @@
     <div class="facility-track" id="facilityTrack"></div>
   </section>
 
-  <section class="block" id="nasil">
-    <div class="shead"><div><h2>Ücretsiz Kurslara Nasıl Kayıt Olurum?</h2><p>4 adımda kaydınızı tamamlayın</p></div></div>
-    <div class="steps">
-      <div class="step"><div class="n">1</div><h3>Üye olun</h3><p>18 yaş ve üzeri kişiler ücretsiz hesap açar; çocuklar ebeveynin hesabına eklenir.</p></div>
-      <div class="step"><div class="n">2</div><h3>Etkinliği seçin</h3><p>Kategoriye, tesise veya tarihe göre göz atın.</p></div>
-      <div class="step"><div class="n">3</div><h3>“Kayıt Ol”a tıklayın</h3><p>Kontenjan doluysa otomatik olarak yedek listeye alınırsınız.</p></div>
-      <div class="step"><div class="n">4</div><h3>Takip edin</h3><p>“Kayıtlarım” sayfasından durumunuzu görün, gerekirse iptal edin.</p></div>
+  <section class="block help" id="sss">
+    <div class="help-grid">
+      <div class="help-steps" id="nasil">
+        <div class="shead"><div><h2>Nasıl kayıt olurum?</h2><p>Ücretsiz kurslara 4 adımda</p></div></div>
+        <ol class="hsteps">
+          <li><b>Üye olun</b><span>18 yaş ve üzeri kişiler ücretsiz hesap açar; çocuklar ebeveynin hesabına eklenir.</span></li>
+          <li><b>Etkinliği seçin</b><span>Kategoriye, tesise veya tarihe göre göz atın.</span></li>
+          <li><b>“Kayıt Ol”a tıklayın</b><span>Kontenjan doluysa otomatik olarak yedek listeye alınırsınız.</span></li>
+          <li><b>Takip edin</b><span>“Kayıtlarım” sayfasından durumunuzu görün, gerekirse iptal edin.</span></li>
+        </ol>
+      </div>
+      <div class="faq" id="faq">
+        <div class="shead"><div><h2>Sıkça sorulan sorular</h2><p>Kayıt süreciyle ilgili merak edilenler</p></div></div>
+        <div class="faq-list">
+      <details><summary>Kısa dönem ücretsiz kurslar ile uzun dönem ücretli eğitimler arasındaki fark nedir?</summary><p><b data-group-name="kisa">Ücretsiz Atölye ve Kurslar</b> kısa dönemlidir, ücret alınmaz ve kaydı bu sitede yapılır; bazılarında kişisel malzeme getirmeniz istenebilir. <b data-group-name="uzun">Ücretli Atölye ve Kurslar</b> (enstrüman, dans, güzel sanatlar, drama ve korolar) uzun dönemli ve aylık ücretlidir; ücret ve gruplar atölye sayfasında yazar.</p></details>
+      <details><summary>Uzun dönem ücretli eğitimlere nasıl kaydolurum?</summary><p>Uzun dönem ücretli eğitimler nilufersanatatolye.com üzerinden yürütülür. Atölyenin “Gruplar ve saatler” penceresinde uygun grubu bulun, ardından “Kayıt için Nilüfer Sanat'a git” bağlantısıyla kaynak siteye geçin; üyelik, kayıt ve ödeme orada yapılır. Bu sitedeki hesabınız o sitede geçerli değildir. Bilgiler günde iki kez güncellenir.</p></details>
+      <details><summary>Sinema, tiyatro ve konser biletlerini nereden alırım?</summary><p>Kültür-sanat etkinliklerimizin biletleri <b>bilet.nilufer.bel.tr</b> üzerinden satılır. Etkinlik kartındaki “Bilet Al” bağlantısı sizi o etkinliğin bilet sayfasına götürür; bilet sitesinin üyeliği bu sitedeki hesabınızdan ayrıdır. Program günde üç kez güncellenir.</p></details>
+      <details><summary>Korolara nasıl katılırım?</summary><p>Korolarımızın başvuru ve kabul süreci kurslardan farklıdır. <a href="atolyeler.html?b=koro" style="color:var(--primary);font-weight:600"><span data-group-name="uzun">Ücretli Atölye ve Kurslar</span> → Korolar</a> bölümünde her koronun yaş grubu, prova günleri ve başvuru bağlantısı yer alır; başvuru koşulları koronun kendi sayfasında açıklanır.</p></details>
+      <details><summary>Çocuğumu nasıl kaydederim?</summary><p>Üyelik yalnızca 18 yaş ve üzeri içindir. Hesabım → <b>Çocuklarım</b> bölümünden çocuğunuzu ekleyin; ardından etkinlikte “Kayıt Ol”a basıp katılımcı olarak çocuğunuzu seçin.</p></details>
+      <details><summary>Neden bazı etkinliklere kayıt olamıyorum?</summary><p>Etkinliklerin yaş, cinsiyet veya eğitim durumu şartları olabilir. Şartlar etkinlik kartında yazar; yaş, etkinliğin başlangıç tarihine göre hesaplanır. Kayıt ekranında, şartları karşılamayan katılımcının neden seçilemediği gösterilir.</p></details>
+      <details><summary>Neden üye olmam gerekiyor?</summary><p>Üyelik sayesinde bilgilerinizi her seferinde yeniden girmezsiniz, kayıtlarınızı tek yerden görür ve iptal edebilirsiniz.</p></details>
+      <details><summary>Kayıt olup gelmezsem ne olur?</summary><p><b>Birden fazla seanslı kurslarda</b> belirli sayıda (şu an <span class="rule-abs">3</span>) seansa gelmeyen katılımcının kaydı iptal edilir ve yeri yedek listedeki ilk kişiye verilir. <b>Tek seanslık etkinliklerde</b> habersiz gelmeyen katılımcı 1 uyarı puanı alır; puanı biriken katılımcı bir süre yeni kayıt yapamaz. Gelemeyecekseniz lütfen en geç <span class="rule-free">24</span> saat önce iptal edin. Yoklaması alınmayan seanslar devamsızlık sayılmaz; mazeretinizi belediyeye bildirebilirsiniz.</p></details>
+      <details><summary>Kontenjan dolarsa ne olur?</summary><p>Yedek listeye alınırsınız. Asıl listeden biri kaydını iptal ettiğinde sıradaki yedek otomatik olarak asıl listeye geçer ve durumu “Kayıtlarım” sayfasında görünür.</p></details>
+      <details><summary>Kaydımı nasıl iptal ederim?</summary><p>Sağ üstteki hesap menüsünden “Kayıtlarım” sayfasına girip ilgili kaydın yanındaki “İptal Et” butonuna tıklayın. Yerinizi başka bir vatandaşa açmak için katılamayacaksanız lütfen iptal edin.</p></details>
+        </div>
+        <button type="button" class="linkbtn faq-more" id="faqMore" aria-expanded="false">Tüm soruları göster (10) ↓</button>
+      </div>
     </div>
-  </section>
-
-  <section class="block faq" id="sss">
-    <div class="shead"><div><h2>Sıkça Sorulan Sorular</h2><p>Kayıt süreciyle ilgili merak edilenler</p></div></div>
-    <details><summary>Kısa dönem ücretsiz kurslar ile uzun dönem ücretli eğitimler arasındaki fark nedir?</summary><p><b data-group-name="kisa">Ücretsiz Atölye ve Kurslar</b> kısa dönemlidir, ücret alınmaz ve kaydı bu sitede yapılır; bazılarında kişisel malzeme getirmeniz istenebilir. <b data-group-name="uzun">Ücretli Atölye ve Kurslar</b> (enstrüman, dans, güzel sanatlar, drama ve korolar) uzun dönemli ve aylık ücretlidir; ücret ve gruplar atölye sayfasında yazar.</p></details>
-    <details><summary>Uzun dönem ücretli eğitimlere nasıl kaydolurum?</summary><p>Uzun dönem ücretli eğitimler nilufersanatatolye.com üzerinden yürütülür. Atölyenin “Gruplar ve saatler” penceresinde uygun grubu bulun, ardından “Kayıt için Nilüfer Sanat'a git” bağlantısıyla kaynak siteye geçin; üyelik, kayıt ve ödeme orada yapılır. Bu sitedeki hesabınız o sitede geçerli değildir. Bilgiler günde iki kez güncellenir.</p></details>
-    <details><summary>Sinema, tiyatro ve konser biletlerini nereden alırım?</summary><p>Kültür-sanat etkinliklerimizin biletleri <b>bilet.nilufer.bel.tr</b> üzerinden satılır. Etkinlik kartındaki “Bilet Al” bağlantısı sizi o etkinliğin bilet sayfasına götürür; bilet sitesinin üyeliği bu sitedeki hesabınızdan ayrıdır. Program günde üç kez güncellenir.</p></details>
-    <details><summary>Korolara nasıl katılırım?</summary><p>Korolarımızın başvuru ve kabul süreci kurslardan farklıdır. <a href="atolyeler.html?b=koro" style="color:var(--primary);font-weight:600"><span data-group-name="uzun">Ücretli Atölye ve Kurslar</span> → Korolar</a> bölümünde her koronun yaş grubu, prova günleri ve başvuru bağlantısı yer alır; başvuru koşulları koronun kendi sayfasında açıklanır.</p></details>
-    <details><summary>Çocuğumu nasıl kaydederim?</summary><p>Üyelik yalnızca 18 yaş ve üzeri içindir. Hesabım → <b>Çocuklarım</b> bölümünden çocuğunuzu ekleyin; ardından etkinlikte “Kayıt Ol”a basıp katılımcı olarak çocuğunuzu seçin.</p></details>
-    <details><summary>Neden bazı etkinliklere kayıt olamıyorum?</summary><p>Etkinliklerin yaş, cinsiyet veya eğitim durumu şartları olabilir. Şartlar etkinlik kartında yazar; yaş, etkinliğin başlangıç tarihine göre hesaplanır. Kayıt ekranında, şartları karşılamayan katılımcının neden seçilemediği gösterilir.</p></details>
-    <details><summary>Neden üye olmam gerekiyor?</summary><p>Üyelik sayesinde bilgilerinizi her seferinde yeniden girmezsiniz, kayıtlarınızı tek yerden görür ve iptal edebilirsiniz.</p></details>
-    <details><summary>Kayıt olup gelmezsem ne olur?</summary><p><b>Birden fazla seanslı kurslarda</b> belirli sayıda (şu an <span class="rule-abs">3</span>) seansa gelmeyen katılımcının kaydı iptal edilir ve yeri yedek listedeki ilk kişiye verilir. <b>Tek seanslık etkinliklerde</b> habersiz gelmeyen katılımcı 1 uyarı puanı alır; puanı biriken katılımcı bir süre yeni kayıt yapamaz. Gelemeyecekseniz lütfen en geç <span class="rule-free">24</span> saat önce iptal edin. Yoklaması alınmayan seanslar devamsızlık sayılmaz; mazeretinizi belediyeye bildirebilirsiniz.</p></details>
-    <details><summary>Kontenjan dolarsa ne olur?</summary><p>Yedek listeye alınırsınız. Asıl listeden biri kaydını iptal ettiğinde sıradaki yedek otomatik olarak asıl listeye geçer ve durumu “Kayıtlarım” sayfasında görünür.</p></details>
-    <details><summary>Kaydımı nasıl iptal ederim?</summary><p>Sağ üstteki hesap menüsünden “Kayıtlarım” sayfasına girip ilgili kaydın yanındaki “İptal Et” butonuna tıklayın. Yerinizi başka bir vatandaşa açmak için katılamayacaksanız lütfen iptal edin.</p></details>
   </section>
 </main>
 
@@ -126,6 +132,6 @@
   </div>
 </div>
 
-<script type="module" src="assets/app.js?v=56"></script>
+<script type="module" src="assets/app.js?v=57"></script>
 </body>
 </html>
