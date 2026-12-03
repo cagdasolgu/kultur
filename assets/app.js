@@ -1,5 +1,5 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=57';
-import { SUPABASE_URL } from './config.js?v=57';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=58';
+import { SUPABASE_URL } from './config.js?v=58';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -515,6 +515,13 @@ if (banners !== false) {
     catch { window.prompt('Takvim bağlantısı:', u); }
   });
   set('');
+  // "Takviminize ekleyin" düğmesi küçük bir pencere açar
+  const btn = $('#calSubBtn');
+  const open = (on) => { box.hidden = !on; btn.setAttribute('aria-expanded', String(on)); btn.classList.toggle('on', on); };
+  btn?.addEventListener('click', (e) => { e.stopPropagation(); open(box.hidden); });
+  document.addEventListener('click', (e) => { if (!box.hidden && !e.target.closest('#calSub,#calSubBtn')) open(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) { open(false); btn.focus(); } });
+  box.addEventListener('click', (e) => { if (e.target.closest('.cal-btn[href]')) setTimeout(() => open(false), 100); });
 })();
 
 /* ---------- Sıkça sorulan sorular: ilk 5 soru, kalanı "Tüm soruları göster" ile ---------- */
