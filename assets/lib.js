@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=39';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=40';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -158,10 +158,11 @@ export function mountChrome(active = '') {
         <nav class="main" id="mainNav">
           <div class="dd"><a href="etkinlikler.html" class="dd-top ${active === 'etkinlik' ? 'active' : ''}" aria-haspopup="true"><span data-group-menu="etkinlik">Etkinlikler</span> <span class="caret">⌄</span></a>
             <div class="dd-menu" id="ddEv"><a href="etkinlikler.html">Tümü</a></div></div>
-          <div class="dd"><a href="ucretsiz.html" class="dd-top ${active === 'ucretsiz' || active === 'ucretli' ? 'active' : ''}" aria-haspopup="true"><span data-group-menu="egitim">Atölye ve Eğitimler</span> <span class="caret">⌄</span></a>
+          <div class="dd"><a href="ucretsiz.html" class="dd-top ${['ucretsiz', 'ucretli'].includes(active) ? 'active' : ''}" aria-haspopup="true"><span data-group-menu="egitim">Atölye ve Eğitimler</span> <span class="caret">⌄</span></a>
             <div class="dd-menu mega">
-              <div class="mcol"><a href="ucretsiz.html" class="mhead"><span data-group-name="kisa">Kısa Dönem Atölyeler</span><small>Ücretsiz</small></a><div id="ddFree"></div></div>
-              <div class="mcol"><a href="atolyeler.html" class="mhead"><span data-group-name="uzun">Uzun Dönem Sanat Eğitimleri</span><small>Aylık ücretli</small></a><div id="ddPaid"></div></div>
+              <div class="mcol"><a href="ucretsiz.html" class="mhead"><span data-group-menu="kisa">Kısa Dönem Atölyeler</span><small data-group-note="kisa">Ücretsiz</small></a><div id="ddFree"></div></div>
+              <div class="mcol"><a href="atolyeler.html" class="mhead"><span data-group-menu="uzun">Uzun Dönem Sanat Eğitimleri</span><small data-group-note="uzun">Aylık ücretli</small></a><div id="ddPaid"></div></div>
+              <span id="ddCustom" style="display:contents"></span>
             </div></div>
           <div class="dd"><a href="studyo.html" class="dd-top ${['studyo', 'salon', 'sanatci'].includes(active) ? 'active' : ''}" aria-haspopup="true">Başvurular <span class="caret">⌄</span></a>
             <div class="dd-menu"><a href="studyo.html">23 Nisan Müzik Stüdyosu<small class="dd-sub">Prova ve kayıt randevusu</small></a><a href="salon.html">Salon Tahsis Başvurusu<small class="dd-sub">Kurum ve kişiler için salon/sahne talebi</small></a><a href="sanatci.html">Sanatçı Başvurusu<small class="dd-sub">Belediye etkinliklerinde yer almak isteyen sanatçılar</small></a></div></div>
@@ -200,35 +201,32 @@ export function mountChrome(active = '') {
   applySettings().catch(() => {});
 }
 
-/* ---------- Üst kategoriler (adları Yönetim Paneli → Kategoriler'den değiştirilir) ---------- */
+/* ---------- Üst kategoriler (top_groups; Yönetim Paneli → Kategoriler'den düzenlenir, yenisi eklenir) ---------- */
 export const GROUP_DEFAULTS = {
-  etkinlik: { name: 'Kültür-Sanat Etkinlikleri', menu: 'Etkinlikler', desc: 'Sinema, tiyatro, konser ve Pancar Deposu. Biletler bilet.nilufer.bel.tr üzerinden.' },
-  kisa: { name: 'Ücretsiz Atölye ve Kurslar', menu: 'Ücretsiz Atölye ve Kurslar', desc: 'Kısa dönem atölye ve kurslar; kaydınızı bu sitede yaparsınız.' },
-  uzun: { name: 'Ücretli Atölye ve Kurslar', menu: 'Ücretli Atölye ve Kurslar', desc: 'Enstrüman, dans, güzel sanatlar, drama ve korolar; kayıt Nilüfer Sanat Atölyeleri üzerinden.' },
-  egitim: { name: 'Atölye ve Eğitimler', menu: 'Atölye ve Eğitimler', desc: '' },   // üst menüde kısa + uzun dönemin birleşik başlığı
+  etkinlik: { key: 'etkinlik', kind: 'etkinlik', name: 'Kültür-Sanat Etkinlikleri', menu: 'Kültür-Sanat Etkinlikleri', note: 'Biletli', desc: 'Sinema, tiyatro, konser ve Pancar Deposu. Biletler bilet.nilufer.bel.tr üzerinden.', color: '#1d4ed8', sort: 1, builtin: true, is_active: true },
+  kisa: { key: 'kisa', kind: 'kisa', name: 'Kısa Dönem Atölyeler', menu: 'Kısa Dönem Atölyeler', note: 'Ücretsiz', desc: 'Kısa dönem, ücretsiz atölye ve kurslar; kaydınızı bu sitede yaparsınız.', color: '#0092a8', sort: 2, builtin: true, is_active: true },
+  uzun: { key: 'uzun', kind: 'uzun', name: 'Uzun Dönem Sanat Eğitimleri', menu: 'Uzun Dönem Sanat Eğitimleri', note: 'Aylık ücretli', desc: 'Enstrüman, dans, güzel sanatlar, drama ve korolar; aylık ücretli, kayıt Nilüfer Sanat Atölyeleri üzerinden.', color: '#7c3aed', sort: 3, builtin: true, is_active: true },
+  egitim: { key: 'egitim', kind: 'egitim', name: 'Atölye ve Eğitimler', menu: 'Atölye ve Eğitimler', note: '', desc: '', color: '#0092a8', sort: 0, builtin: true, is_active: true },   // üst menüdeki ortak başlık
 };
 let groupsPromise = null;
-/** Üst kategori adlarını döndürür: { etkinlik, kisa, uzun } → { name, menu, desc } */
-export function loadGroups() {
-  groupsPromise ||= sb.from('site_settings').select('value').eq('key', 'ust_kategoriler').maybeSingle()
-    .then(({ data }) => {
-      let v = {};
-      try { v = JSON.parse(data?.value || '{}') || {}; } catch { v = {}; }
-      const out = {};
-      for (const k of Object.keys(GROUP_DEFAULTS)) {
-        const d = GROUP_DEFAULTS[k], x = v[k] || {};
-        const name = (x.name || '').trim() || d.name;
-        out[k] = { name, menu: (x.menu || '').trim() || (x.name ? name : d.menu), desc: (x.desc || '').trim() || d.desc };
-      }
+/** Üst kategoriler: { etkinlik, kisa, uzun, egitim, <eklenenler> } → { key, kind, name, menu, note, desc, color, sort, is_active, builtin }
+ *  _custom: personelin eklediği (tür 'ozel') üst kategoriler, sıralı */
+export function loadGroups(fresh = false) {
+  if (fresh) groupsPromise = null;
+  groupsPromise ||= sb.from('top_groups').select('*').order('sort').order('name')
+    .then(({ data, error }) => {
+      const out = { ...GROUP_DEFAULTS };
+      if (!error) for (const g of data || []) out[g.key] = { ...g, note: g.note || '', desc: g.descr || '' };
+      Object.defineProperty(out, '_custom', { value: Object.values(out).filter((g) => g.kind === 'ozel').sort((a, b) => a.sort - b.sort), enumerable: false });
       return out;
     })
-    .catch(() => GROUP_DEFAULTS);
+    .catch(() => { const o = { ...GROUP_DEFAULTS }; Object.defineProperty(o, '_custom', { value: [], enumerable: false }); return o; });
   return groupsPromise;
 }
-/** Sayfadaki [data-group-name|menu|desc="kisa"] öğelerini üst kategori adlarıyla doldurur. */
+/** Sayfadaki [data-group-name|menu|desc|note="kisa"] öğelerini üst kategori bilgileriyle doldurur. */
 export async function applyGroupNames() {
   const g = await loadGroups();
-  for (const [attr, field] of [['data-group-name', 'name'], ['data-group-menu', 'menu'], ['data-group-desc', 'desc']]) {
+  for (const [attr, field] of [['data-group-name', 'name'], ['data-group-menu', 'menu'], ['data-group-desc', 'desc'], ['data-group-note', 'note']]) {
     document.querySelectorAll(`[${attr}]`).forEach((el) => { const x = g[el.getAttribute(attr)]; if (x) el.textContent = x[field]; });
   }
   const t = document.querySelector('[data-group-title]');
@@ -246,6 +244,13 @@ async function fillCategoryMenus() {
   if ($('#ddEv')) $('#ddEv').innerHTML = link('etkinlikler.html', 'Tümü') + ev.map((c) => link(`etkinlikler.html?c=${c.id}`, c.name)).join('');
   if ($('#ddFree')) $('#ddFree').innerHTML = free.map((c) => link(`ucretsiz.html?k=${c.id}`, c.name)).join('');
   if ($('#ddPaid')) $('#ddPaid').innerHTML = paid.map((c) => link(`atolyeler.html?b=${c.id}`, c.name)).join('');
+  // Personelin eklediği üst kategoriler: "Atölye ve Eğitimler" altında ayrı sütun
+  const g = await loadGroups();
+  if ($('#ddCustom')) $('#ddCustom').innerHTML = g._custom.filter((x) => x.is_active).map((x) => {
+    const cs = data.filter((c) => c.kind === x.key);
+    return `<div class="mcol"><a href="ucretsiz.html?g=${encodeURIComponent(x.key)}" class="mhead"><span>${esc(x.menu)}</span>${x.note ? `<small>${esc(x.note)}</small>` : ''}</a>
+      <div>${cs.map((c) => link(`ucretsiz.html?g=${encodeURIComponent(x.key)}&k=${c.id}`, c.name)).join('')}</div></div>`;
+  }).join('');
   const { data: ven } = await sb.from('venues').select('id,name,sort').eq('is_active', true).order('sort').order('name');
   if ($('#ddVen') && ven?.length) $('#ddVen').innerHTML = ven.map((v) => link(`tesis.html?id=${v.id}`, v.name)).join('');
 }

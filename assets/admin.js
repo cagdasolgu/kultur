@@ -1,6 +1,6 @@
-import { openArtists, artistBadge } from './sanatci-admin.js?v=39';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=39';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=39';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=40';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=40';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=40';
 
 mountChrome();
 
@@ -524,51 +524,83 @@ $('#csvBtn').addEventListener('click', () => {
 function renderCats() {
   $('#catBody').innerHTML = categories.length ? categories.map((c) => `<tr>
     <td>${c.image_url ? `<span class="thumb" style="background-image:${cssUrl(c.image_url)}"></span>` : `<span class="thumb" style="background:${esc(c.color)}"></span>`}</td>
-    <td><span class="swatch" style="background:${esc(c.color)}"></span><b>${esc(c.name)}</b></td>
+    <td><span class="swatch" style="background:${esc(c.color)}"></span><b>${esc(c.name)}</b>${c.source_slug ? `<small class="muted" style="display:block;font-size:11px">Bilet sitesiyle eşitlenir${c.source_active === false ? ' · bilet sitesinde kaldırıldı' : ''}</small>` : ''}</td>
     <td>${KIND_LABEL[c.kind] || KIND_LABEL.kisa}</td>
     <td style="white-space:normal;max-width:280px">${esc(c.description || '')}</td>
     <td>${c.sort}</td>
-    <td>${c.kind && c.kind !== 'kisa' ? `${externals.filter((x) => x.category_id === c.id).length || '—'}` : workshops.filter((w) => w.category_id === c.id).length}</td>
+    <td>${['uzun', 'koro', 'etkinlik'].includes(c.kind) ? `${externals.filter((x) => x.category_id === c.id).length || '—'}` : workshops.filter((w) => w.category_id === c.id).length}</td>
     <td><label class="switch"><input type="checkbox" data-cact="${c.id}" ${c.is_active ? 'checked' : ''}> ${c.is_active ? 'Evet' : 'Hayır'}</label></td>
     <td><button class="btn sm ghost" data-cedit="${c.id}">Düzenle</button><button class="btn sm danger" data-cdel="${c.id}">Sil</button></td></tr>`).join('')
     : '<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">Henüz kategori yok.</td></tr>';
 }
-const KIND_LABEL = { kisa: 'Ücretsiz', uzun: 'Ücretli', koro: 'Ücretli · Koro', etkinlik: 'Etkinlik (biletli)' };
+const KIND_LABEL = { kisa: 'Kısa Dönem Atölyeler', uzun: 'Uzun Dönem Sanat Eğitimleri', koro: 'Uzun Dönem · Koro', etkinlik: 'Kültür-Sanat Etkinlikleri' };
 
-/* ---------- Üst kategori adları (site_settings: ust_kategoriler) ---------- */
+/* ---------- Üst kategoriler (top_groups) ---------- */
+const GRP_TYPE = { etkinlik: 'Hazır · biletli etkinlikler (bilet sitesinden)', kisa: 'Hazır · kayıt bu sitede', uzun: 'Hazır · Nilüfer Sanat Atölyeleri sitesinden', ozel: 'Eklenen · kayıt bu sitede' };
 let groupNames = GROUP_DEFAULTS;
 function fillGroups(g) {
   groupNames = g;
-  // Varsayılana ya da ada eşit alanlar boş gösterilir (yer tutucu varsayılanı gösterir); böylece ad değişince menü adı da onu izler
-  document.querySelectorAll('#groupForm [data-g]').forEach((i) => {
-    const k = i.dataset.g, f = i.dataset.f, d = GROUP_DEFAULTS[k], v = g[k][f] || '';
-    const derived = f === 'menu' ? (v === g[k].name || (g[k].name === d.name && v === d.menu)) : v === d[f];
-    i.value = derived ? '' : v;
-    i.placeholder = f === 'menu' ? (g[k].name === d.name ? d.menu : 'Boşsa ad kullanılır') : d[f];
-  });
-  KIND_LABEL.kisa = g.kisa.name; KIND_LABEL.uzun = g.uzun.name; KIND_LABEL.koro = `${g.uzun.name} · Koro`; KIND_LABEL.etkinlik = g.etkinlik.name;
-  const opt = { kisa: `${g.kisa.name} (kayıt bu sitede)`, uzun: g.uzun.name, koro: `${g.uzun.name} · Koro (başvurulu, koro kartıyla listelenir)`, etkinlik: `${g.etkinlik.name} (biletli)` };
-  document.querySelectorAll('#cKind option').forEach((o) => { o.textContent = opt[o.value]; });
+  $('#gEgitim').value = g.egitim.menu || g.egitim.name;
+  const rows = [g.etkinlik, g.kisa, g.uzun, ...g._custom];
+  $('#grpBody').innerHTML = rows.map((x) => `<tr data-key="${esc(x.key)}">
+      <td><input type="color" data-f="color" value="${esc(x.color || '#0092a8')}" class="tr-color"></td>
+      <td><input data-f="name" value="${esc(x.name)}" maxlength="60"><small class="muted" style="display:block;font-size:11px;margin-top:3px">${GRP_TYPE[x.kind] || ''}</small></td>
+      <td><input data-f="menu" value="${esc(x.menu)}" maxlength="40"></td>
+      <td><input data-f="note" value="${esc(x.note || '')}" maxlength="30"></td>
+      <td><input data-f="desc" value="${esc(x.desc || '')}" maxlength="200"></td>
+      <td><input data-f="sort" type="number" value="${x.sort}" style="width:64px"></td>
+      <td>${x.builtin ? '<span class="muted" style="font-size:12px">Her zaman</span>' : `<input data-f="is_active" type="checkbox" ${x.is_active ? 'checked' : ''}>`}</td>
+      <td>${x.builtin ? '' : `<button class="btn sm danger" type="button" data-gdel="${esc(x.key)}">Sil</button>`}</td></tr>`).join('');
+  $('#gnSort').value = Math.max(0, ...rows.map((x) => x.sort)) + 1;
+  Object.assign(KIND_LABEL, { kisa: g.kisa.name, uzun: g.uzun.name, koro: `${g.uzun.name} · Koro`, etkinlik: g.etkinlik.name });
+  g._custom.forEach((x) => { KIND_LABEL[x.key] = x.name; });
+  const cur = $('#cKind').value;
+  $('#cKind').innerHTML = [['kisa', `${g.kisa.name} (kayıt bu sitede)`], ...g._custom.map((x) => [x.key, `${x.name} (kayıt bu sitede)${x.is_active ? '' : ' · pasif'}`]),
+    ['uzun', g.uzun.name], ['koro', `${g.uzun.name} · Koro (başvurulu, koro kartıyla listelenir)`], ['etkinlik', `${g.etkinlik.name} (biletli)`]]
+    .map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+  if (cur) $('#cKind').value = cur;
   if (categories.length) renderCats();
 }
 loadGroups().then(fillGroups);
+const grpErr = (m) => { $('#grpErr').textContent = m || ''; };
+const slugKey = (t) => t.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').replace(/^(\d)/, 'k$1').slice(0, 24) || 'grup';
 $('#groupForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const v = {};
-  document.querySelectorAll('#groupForm [data-g]').forEach((i) => { (v[i.dataset.g] ||= {})[i.dataset.f] = i.value.trim(); });
-  const { error } = await sb.from('site_settings').upsert({ key: 'ust_kategoriler', value: JSON.stringify(v), updated_at: new Date().toISOString() });
-  if (error) return toast(errMsg(error), 'err');
-  const g = {};
-  for (const k of Object.keys(GROUP_DEFAULTS)) {
-    const name = v[k].name || GROUP_DEFAULTS[k].name;
-    g[k] = { name, menu: v[k].menu || (v[k].name ? name : GROUP_DEFAULTS[k].menu), desc: v[k].desc || GROUP_DEFAULTS[k].desc };
+  const eg = $('#gEgitim').value.trim();
+  if (eg.length < 2) return grpErr('“Atölye ve Eğitimler” menü başlığını yazın.');
+  const ups = [];
+  for (const tr of document.querySelectorAll('#grpBody tr')) {
+    const v = (f) => tr.querySelector(`[data-f=${f}]`);
+    const name = v('name').value.trim(), menu = v('menu').value.trim() || name;
+    if (name.length < 2) return grpErr('Üst kategori adları boş bırakılamaz.');
+    const row = { name, menu, note: v('note').value.trim() || null, descr: v('desc').value.trim() || null, color: v('color').value, sort: +v('sort').value || 0 };
+    if (v('is_active')) row.is_active = v('is_active').checked;
+    ups.push(sb.from('top_groups').update(row).eq('key', tr.dataset.key));
   }
-  fillGroups(g);
-  toast('Üst kategori adları kaydedildi. Sitede hemen görünür.');
+  ups.push(sb.from('top_groups').update({ name: eg, menu: eg }).eq('key', 'egitim'));
+  const res = await Promise.all(ups), bad = res.find((r) => r.error);
+  if (bad) return grpErr(errMsg(bad.error));
+  grpErr(''); fillGroups(await loadGroups(true));
+  toast('Üst kategoriler kaydedildi. Sitede hemen görünür.');
 });
-$('#groupReset').addEventListener('click', () => {
-  document.querySelectorAll('#groupForm [data-g]').forEach((i) => { i.value = GROUP_DEFAULTS[i.dataset.g][i.dataset.f]; });
-  toast('Varsayılan adlar yazıldı; kaydetmek için “Üst kategori adlarını kaydet”e basın.');
+$('#gnAdd').addEventListener('click', async () => {
+  const name = $('#gnName').value.trim();
+  if (name.length < 2) return grpErr('Yeni üst kategorinin adını yazın.');
+  let key = slugKey(name); const taken = new Set(Object.keys(groupNames).concat(['koro', 'dis', 'tum']));
+  for (let i = 2; taken.has(key); i++) key = `${slugKey(name).slice(0, 20)}_${i}`;
+  const { error } = await sb.from('top_groups').insert({ key, kind: 'ozel', name, menu: $('#gnMenu').value.trim() || name, note: $('#gnNote').value.trim() || null,
+    descr: $('#gnDesc').value.trim() || null, color: $('#gnColor').value, sort: +$('#gnSort').value || 0 });
+  if (error) return grpErr(errMsg(error));
+  grpErr(''); ['#gnName', '#gnMenu', '#gnNote', '#gnDesc'].forEach((s) => ($(s).value = ''));
+  fillGroups(await loadGroups(true));
+  toast(`“${name}” eklendi. Şimdi bu üst kategoriye bağlı kategori oluşturabilirsiniz.`);
+});
+$('#grpBody').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-gdel]'); if (!b) return;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Emin misiniz?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Sil'; }, 4000); return; }
+  const { error } = await sb.from('top_groups').delete().eq('key', b.dataset.gdel);
+  if (error) return grpErr(errMsg(error));
+  grpErr(''); fillGroups(await loadGroups(true)); toast('Üst kategori silindi.');
 });
 $('#catBody').addEventListener('change', async (e) => {
   const id = e.target.dataset.cact; if (!id) return;

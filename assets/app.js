@@ -1,7 +1,10 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=39';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=40';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
+// Ücretsiz/kayıtlı programlar sayfası: ?g=<üst kategori> ile personelin eklediği üst kategoriler de bu sayfada listelenir
+const GROUP = PAGE === 'free' ? (new URLSearchParams(location.search).get('g') || 'kisa').replace(/[^a-z0-9_]/g, '') : 'kisa';
+if (PAGE === 'free' && GROUP !== 'kisa') ['#grpName', '#grpDesc'].forEach((s) => { const el = $(s); if (el) for (const a of ['data-group-name', 'data-group-desc', 'data-group-title']) if (el.hasAttribute(a)) el.setAttribute(a, GROUP); });
 
 const PIN = '<svg class="i" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 const CAL = '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
@@ -49,17 +52,25 @@ function renderHero(banners) {
       ${imgs.length > 1 ? `<div class="ps-thumbs">${imgs.slice(0, 3).map((u) => `<span style="background-image:${cssUrl(u)}"></span>`).join('')}</div>` : ''}
     </div>`);
   const ev = shows(), evc = evCats().filter((c) => ev.some((x) => x.category_id === c.id));
-  if (ev.length) prog('etkinlikler.html', 'Biletli', esc(G.etkinlik.name), esc(G.etkinlik.desc),
+  if (ev.length) prog('etkinlikler.html', esc(G.etkinlik.note || 'Biletli'), esc(G.etkinlik.name), esc(G.etkinlik.desc),
     `${ev.length} yaklaşan etkinlik`, imgOf(ev), '#1d4ed8', evc.map((c) => sub(`etkinlikler.html?c=${c.id}`, c.name, ev.filter((x) => x.category_id === c.id).length)));
-  const free = freeCats().filter((c) => events.some((e) => e.category_id === c.id));
-  prog('ucretsiz.html', 'Ücretsiz', esc(G.kisa.name), esc(G.kisa.desc),
-    `${events.filter((e) => e.next_session).length} etkinlik kayda açık`, imgOf(events), '#0092a8',
+  const kisaCats = catsOfGroup('kisa'), kisaEv = events.filter((e) => kisaCats.some((c) => c.id === e.category_id) || !catOf(e.category_id));
+  const free = kisaCats.filter((c) => events.some((e) => e.category_id === c.id));
+  prog('ucretsiz.html', esc(G.kisa.note || 'Ücretsiz'), esc(G.kisa.name), esc(G.kisa.desc),
+    `${kisaEv.filter((e) => e.next_session).length} etkinlik kayda açık`, imgOf(kisaEv), G.kisa.color || '#0092a8',
     free.map((c) => sub(`ucretsiz.html?k=${c.id}`, c.name, events.filter((e) => e.category_id === c.id).length)));
   const paidCats = categories.filter((c) => (c.kind === 'uzun' || c.kind === 'koro') && externals.some((x) => x.category_id === c.id));
   const paid = externals.filter((x) => paidCats.some((c) => c.id === x.category_id));
-  if (paid.length) prog('atolyeler.html', 'Aylık ücretli', esc(G.uzun.name), esc(G.uzun.desc),
+  if (paid.length) prog('atolyeler.html', esc(G.uzun.note || 'Aylık ücretli'), esc(G.uzun.name), esc(G.uzun.desc),
     `${paid.length} atölye · ${paid.filter((x) => x.open_count).length} kayda açık`, imgOf(paid), '#7c3aed',
     paidCats.map((c) => sub(`atolyeler.html?b=${c.id}`, c.name, paid.filter((x) => x.category_id === c.id).length)));
+  // Personelin eklediği üst kategoriler (kayıtları bu sitede)
+  for (const g of G._custom.filter((x) => x.is_active)) {
+    const cs = catsOfGroup(g.key), ge = events.filter((e) => cs.some((c) => c.id === e.category_id));
+    if (!ge.length) continue;
+    prog(`ucretsiz.html?g=${encodeURIComponent(g.key)}`, esc(g.note || 'Kayıt bu sitede'), esc(g.name), esc(g.desc), `${ge.filter((e) => e.next_session).length} etkinlik kayda açık`,
+      imgOf(ge), g.color, cs.filter((c) => ge.some((e) => e.category_id === c.id)).map((c) => sub(`ucretsiz.html?g=${encodeURIComponent(g.key)}&k=${c.id}`, c.name, ge.filter((e) => e.category_id === c.id).length)));
+  }
   // Müzik stüdyosu randevusu
   slides.push(`<div class="slide prog-slide" style="--c:#0f766e">
       <div class="ps-bg" style="background:linear-gradient(120deg,#0f766e,#134e4a)"></div>
@@ -108,7 +119,8 @@ function renderHero(banners) {
 }
 
 /* ---------- Vitrinler (Ücretsiz Kurslar / Sanat Atölyeleri / Korolar) ---------- */
-const freeCats = () => categories.filter((c) => (c.kind || 'kisa') === 'kisa');
+const freeCats = () => categories.filter((c) => (c.kind || 'kisa') === GROUP);
+const catsOfGroup = (k) => categories.filter((c) => (c.kind || 'kisa') === k);
 const evCats = () => categories.filter((c) => c.kind === 'etkinlik');
 const shows = () => extOf('etkinlik').filter(isUpcoming);          // biletli kültür-sanat etkinlikleri (yaklaşan)
 // Önümüzdeki SOON_DAYS gün içinde seansı olan biletli etkinlikler: [{x, day}]
@@ -426,7 +438,7 @@ document.addEventListener('click', (e) => {
   const w = events.find((x) => x.id === Number(b.dataset.reg));
   if (!account.session) {
     sessionStorage.setItem('pendingWorkshop', String(w.id));
-    location.href = 'giris.html?next=' + encodeURIComponent(PAGE === 'free' ? 'ucretsiz.html' : 'index.html#etkinlikler');
+    location.href = 'giris.html?next=' + encodeURIComponent(PAGE === 'free' ? 'ucretsiz.html' + location.search : 'index.html#etkinlikler');
     return;
   }
   const p = account.profile;
