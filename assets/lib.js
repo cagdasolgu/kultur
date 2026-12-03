@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=65';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=66';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -225,6 +225,7 @@ export function mountChrome(active = '') {
             <div class="dd-menu"><a href="studyo.html">23 Nisan Müzik Stüdyosu<small class="dd-sub">Prova ve kayıt randevusu</small></a><a href="salon.html">Salon Tahsis Başvurusu<small class="dd-sub">Kurum ve kişiler için salon/sahne talebi</small></a><a href="sanatci.html">Sanatçı Başvurusu<small class="dd-sub">Belediye etkinliklerinde yer almak isteyen sanatçılar</small></a></div></div>
           <div class="dd"><a href="index.html#tesisler" class="dd-top ${active === 'tesis' ? 'active' : ''}" aria-haspopup="true">Tesisler <span class="caret">⌄</span></a>
             <div class="dd-menu" id="ddVen"><a href="index.html#tesisler">Tüm tesisler</a></div></div>
+          <a href="haberler.html" ${active === 'haber' ? 'class="active"' : ''}>Haberler</a>
           <a href="hesabim.html" ${active === 'hesap' ? 'class="active"' : ''}>Kayıtlarım</a>
           <a href="index.html#sss">S.S.S.</a>
           <div class="nav-foot"><a href="tel:4441603">${I.phone}Çağrı Merkezi 444 16 03</a>
