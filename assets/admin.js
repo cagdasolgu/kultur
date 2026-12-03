@@ -524,11 +524,11 @@ $('#csvBtn').addEventListener('click', () => {
 function renderCats() {
   $('#catBody').innerHTML = categories.length ? categories.map((c) => `<tr>
     <td>${c.image_url ? `<span class="thumb" style="background-image:${cssUrl(c.image_url)}"></span>` : `<span class="thumb" style="background:${esc(c.color)}"></span>`}</td>
-    <td><span class="swatch" style="background:${esc(c.color)}"></span><b>${esc(c.name)}</b></td>
+    <td><span class="swatch" style="background:${esc(c.color)}"></span><b>${esc(c.name)}</b>${c.source_slug ? `<small class="muted" style="display:block;font-size:11px">Bilet sitesiyle eşitlenir${c.source_active === false ? ' · bilet sitesinde kaldırıldı' : ''}</small>` : ''}</td>
     <td>${KIND_LABEL[c.kind] || KIND_LABEL.kisa}</td>
     <td style="white-space:normal;max-width:280px">${esc(c.description || '')}</td>
     <td>${c.sort}</td>
-    <td>${c.kind && c.kind !== 'kisa' ? `${externals.filter((x) => x.category_id === c.id).length || '—'}` : workshops.filter((w) => w.category_id === c.id).length}</td>
+    <td>${['uzun', 'koro', 'etkinlik'].includes(c.kind) ? `${externals.filter((x) => x.category_id === c.id).length || '—'}` : workshops.filter((w) => w.category_id === c.id).length}</td>
     <td><label class="switch"><input type="checkbox" data-cact="${c.id}" ${c.is_active ? 'checked' : ''}> ${c.is_active ? 'Evet' : 'Hayır'}</label></td>
     <td><button class="btn sm ghost" data-cedit="${c.id}">Düzenle</button><button class="btn sm danger" data-cdel="${c.id}">Sil</button></td></tr>`).join('')
     : '<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">Henüz kategori yok.</td></tr>';

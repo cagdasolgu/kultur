@@ -1,4 +1,6 @@
-// bilet.nilufer.bel.tr etkinliklerini (sinema, tiyatro, konser, Pancar Deposu) external_events tablosuna eşitler.
+// bilet.nilufer.bel.tr etkinliklerini external_events tablosuna, kategorilerini categories tablosuna eşitler.
+// Kategoriler: bilet sitesinin üst menüsündeki /kategori/<kısa ad> bağlantıları. Yeni kategori otomatik açılır;
+// menüden kalkan kategori pasif olur, geri gelince aktif olur (yalnız durum değişince; elle yapılan seçim korunur).
 // Çağıran: pg_cron (x-sync-secret başlığı) veya yönetici kullanıcı (oturum JWT'si).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { DOMParser, type Element } from "jsr:@b-fuze/deno-dom";
@@ -6,10 +8,7 @@ import { DOMParser, type Element } from "jsr:@b-fuze/deno-dom";
 const BASE = "https://bilet.nilufer.bel.tr";
 const SOURCE = "biletnilufer";
 const UA = "Mozilla/5.0 (compatible; NiluferHayatBot/1.0; +https://cagdasolgu.github.io/kultur/)";
-// Kaynak kategori sayfası → bu sitedeki kategori (yalnızca ilk eklemede; yönetici değiştirebilir)
-const SOURCE_CATS: Record<string, string> = {
-  sinema: "Sinema", tiyatro: "Tiyatro", konser: "Konser", pancardeposu: "Pancar Deposu",
-};
+const CAT_COLORS = ["#2563eb", "#db2777", "#7c3aed", "#ea580c", "#0d9488", "#ca8a04", "#4f46e5", "#be123c"];
 const MONTHS: Record<string, number> = {
   ocak: 1, şubat: 2, mart: 3, nisan: 4, mayıs: 5, haziran: 6, temmuz: 7, ağustos: 8, eylül: 9, ekim: 10, kasım: 11, aralık: 12,
 };
@@ -41,8 +40,19 @@ function parseDate(text: string) {
 const iso = (dt: { y: number; m: number; d: number }, time = "00:00") =>
   `${dt.y}-${pad(dt.m)}-${pad(dt.d)}T${time}:00+03:00`;
 
-async function listCards(path: string) {
-  const d = await get(BASE + path);
+/** Bilet sitesinin üst menüsündeki kategoriler: [{ slug, name }] */
+async function sourceCategories(home: Awaited<ReturnType<typeof get>>) {
+  const out = new Map<string, string>();
+  for (const a of home.querySelectorAll('a[href*="/kategori/"]')) {
+    const slug = abs((a as Element).getAttribute("href"))?.match(/\/kategori\/([a-z0-9-]+)/i)?.[1]?.toLowerCase();
+    const name = clean((a as Element).textContent);
+    if (slug && name && name.length <= 60 && !out.has(slug)) out.set(slug, name);
+  }
+  return [...out].map(([slug, name]) => ({ slug, name }));
+}
+
+async function listCards(path: string, doc?: Awaited<ReturnType<typeof get>>) {
+  const d = doc ?? await get(BASE + path);
   const out = new Map<string, { url: string; image: string | null }>();
   for (const a of d.querySelectorAll('a[href*="/etkinlik/"]')) {
     const href = abs((a as Element).getAttribute("href"));
@@ -145,31 +155,63 @@ Deno.serve(async (req) => {
 
   const started = new Date().toISOString();
   try {
-    // 1) Kategori sayfaları + ana sayfa (kategorisi olmayanlar için)
-    const catOf = new Map<string, string>();
+    // 1) Ana sayfa: üst menüdeki kategoriler ve etkinlikler; sonra her kategori sayfası
+    const home = await get(BASE + "/");
+    const srcCats = await sourceCategories(home);
+    if (!srcCats.length) throw new Error("Kaynak sitede kategori menüsü bulunamadı");
+    const catOf = new Map<string, string>();            // etkinlik no → kategori kısa adı
     const cards = new Map<string, { url: string; image: string | null }>();
-    for (const [slug, name] of Object.entries(SOURCE_CATS)) {
-      for (const [id, c] of await listCards(`/kategori/${slug}`)) { if (!catOf.has(id)) catOf.set(id, name); if (!cards.has(id)) cards.set(id, c); }
+    for (const { slug } of srcCats) {
+      for (const [id, c] of await listCards(`/kategori/${slug}`)) { if (!catOf.has(id)) catOf.set(id, slug); if (!cards.has(id)) cards.set(id, c); }
     }
-    for (const [id, c] of await listCards("/")) if (!cards.has(id)) cards.set(id, c);
+    for (const [id, c] of await listCards("/", home)) if (!cards.has(id)) cards.set(id, c);
     if (cards.size === 0) throw new Error("Kaynak sitede etkinlik bulunamadı");
+
+    // 1b) Kategorileri eşitle: yeni → ekle; menüden kalkan → pasif; geri gelen → aktif
+    const { data: known0 } = await admin.from("categories").select("id,name,kind,sort,is_active,source_slug,source_active");
+    const bySlug = new Map((known0 ?? []).filter((c) => c.source_slug).map((c) => [c.source_slug as string, c]));
+    const active = new Set(srcCats.map((c) => c.slug));
+    let catAdded = 0, catOff = 0, catOn = 0;
+    let maxSort = Math.max(0, ...(known0 ?? []).filter((c) => c.kind === "etkinlik").map((c) => c.sort ?? 0));
+    for (const [i, { slug, name }] of srcCats.entries()) {
+      const c = bySlug.get(slug);
+      if (!c) {
+        // Aynı adla elle açılmış bir etkinlik kategorisi varsa onu bağla
+        const same = (known0 ?? []).find((k) => k.kind === "etkinlik" && !k.source_slug && k.name.toLocaleLowerCase("tr") === name.toLocaleLowerCase("tr"));
+        if (same) { await admin.from("categories").update({ source_slug: slug, source_active: true }).eq("id", same.id); continue; }
+        const { error } = await admin.from("categories").insert({ name, kind: "etkinlik", color: CAT_COLORS[i % CAT_COLORS.length], sort: ++maxSort, is_active: true, source_slug: slug, source_active: true });
+        if (error) throw error;
+        catAdded++;
+      } else if (c.source_active === false) {
+        await admin.from("categories").update({ source_active: true, is_active: true }).eq("id", c.id); catOn++;
+      }
+    }
+    for (const c of bySlug.values()) {
+      if (!active.has(c.source_slug as string) && c.source_active !== false) {
+        await admin.from("categories").update({ source_active: false, is_active: false }).eq("id", c.id); catOff++;
+      }
+    }
 
     // 2) Ayrıntılar
     const items = await pool([...cards.entries()], 4, ([id, c]) => detail(id, c.url, c.image));
 
     // 3) Eşleme ve kayıt
-    const { data: cats } = await admin.from("categories").select("id,name");
-    const catId = (n?: string) => cats?.find((c) => c.name.toLocaleLowerCase("tr") === n?.toLocaleLowerCase("tr"))?.id ?? null;
+    const { data: cats } = await admin.from("categories").select("id,name,source_slug");
+    const catId = (slug?: string) => cats?.find((c) => c.source_slug === slug)?.id ?? null;
     const { data: depts } = await admin.from("departments").select("id,name").ilike("name", "%kültür%").limit(1);
     const deptId = depts?.[0]?.id ?? null;
     const { data: existing } = await admin.from("external_events").select("external_id").eq("source", SOURCE);
     const known = new Set((existing ?? []).map((r) => r.external_id));
 
     const now = new Date().toISOString();
-    const base = items.map((it) => ({ ...it, source: SOURCE, source_group: catOf.get(it.external_id) ?? null, synced_at: now, removed_at: null }));
+    const srcName = new Map(srcCats.map((c) => [c.slug, c.name]));
+    const base = items.map((it) => {
+      const slug = catOf.get(it.external_id);
+      return { ...it, source: SOURCE, source_group: slug ? srcName.get(slug) ?? slug : null, _slug: slug, synced_at: now, removed_at: null };
+    });
     const fresh = base.filter((r) => !known.has(r.external_id))
-      .map((r) => ({ ...r, department_id: deptId, category_id: catId(r.source_group ?? undefined) }));
-    const old = base.filter((r) => known.has(r.external_id));
+      .map(({ _slug, ...r }) => ({ ...r, department_id: deptId, category_id: catId(_slug) }));
+    const old = base.filter((r) => known.has(r.external_id)).map(({ _slug, ...r }) => r);
     if (fresh.length) { const { error } = await admin.from("external_events").insert(fresh); if (error) throw error; }
     if (old.length) {
       const { error } = await admin.from("external_events").upsert(old, { onConflict: "source,external_id" });
@@ -183,7 +225,8 @@ Deno.serve(async (req) => {
     if (rmErr) throw rmErr;
 
     const result = { ok: true, at: now, total: items.length, added: fresh.length, updated: old.length, removed: removed ?? 0,
-      open: items.filter((i) => i.sessions.length > 0).length };
+      open: items.filter((i) => i.sessions.length > 0).length,
+      categories: { source: srcCats.map((c) => c.name), added: catAdded, deactivated: catOff, reactivated: catOn } };
     await admin.from("site_settings").upsert({ key: "biletnilufer_sync", value: JSON.stringify(result), updated_at: now });
     return json(result);
   } catch (e) {
