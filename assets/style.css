@@ -1028,3 +1028,11 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
 .cat-section h3.cat-title{font-size:18px}
 @media (max-width:960px){.hero-box{height:250px}.ps-body h2{font-size:22px}}
 @media (max-width:560px){.hero-box{height:270px}.ps-body h2{font-size:20px}.shead h2,.page-title{font-size:22px}}
+/* Atölye ve Eğitimler: eklenen üst kategoriler ek sütun olur */
+.dd:hover .dd-menu.mega,.dd:focus-within .dd-menu.mega{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr)}
+
+.grp-table td{vertical-align:top}
+.grp-table input:not([type=checkbox]):not([type=color]){min-width:120px}
+.grp-table td:nth-child(5) input{min-width:260px}
+.grp-table tfoot td{background:#f0fbfc;border-top:2px solid var(--line)}
+#grpErr:not(:empty){display:block}
