@@ -1,8 +1,8 @@
 // Yönetim paneli: Yıllık Etkinlik Planı (kalite dokümanı H3.01.F01 "Etkinlik Programı")
 // Ay ay listelenir; her ay dokümanın Excel şablonuyla indirilir (assets/xlsx-sablon.js).
-import { sb, $, esc, errMsg, toast } from './lib.js?v=52';
-import { buildProgramXlsx } from './xlsx-sablon.js?v=52';
-import { openChecklist, checkCounts } from './kontrol-listesi.js?v=52';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=53';
+import { buildProgramXlsx } from './xlsx-sablon.js?v=53';
+import { openChecklist, checkCounts } from './kontrol-listesi.js?v=53';
 
 export const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];

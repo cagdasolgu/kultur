@@ -1408,3 +1408,6 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
 #dayTrack .wcard>.wimg,.hcards .wcard>.wimg,.hcards .koro-img{align-self:center}
 .hcards .koro-body{justify-content:center}
 .hcards .koro-actions{margin-top:0}
+/* etiket (Aylık ücretli / Ücretsiz…) sayı ve "Tümünü gör" satırının sonunda */
+.ps-row .ptag{align-self:center;margin:0;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.7);font-size:11px;white-space:nowrap}
+@media (max-width:560px){.ps-row{flex-wrap:nowrap;gap:8px}.ps-row .pcount{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ps-row .btn{padding:6px 11px}.ps-row .ptag{font-size:9.5px;padding:2px 7px}}

@@ -1,9 +1,9 @@
 // Yönetim paneli: Etkinlik Raporları
 // Yıllık plandaki (plan_items) etkinlikler tarihi geldikçe burada listelenir; her birine katılımcı sayısı,
 // genel değerlendirme, değerlendirme, iyileştirme önerileri ve notlar girilir. Plan Excel'ine (H3.01.F01) bu bilgiler yazılmaz.
-import { sb, $, esc, errMsg, toast } from './lib.js?v=52';
-import { buildReportXlsx } from './xlsx-sablon.js?v=52';
-import { AYLAR, trDate, dateText } from './yillik-plan.js?v=52';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=53';
+import { buildReportXlsx } from './xlsx-sablon.js?v=53';
+import { AYLAR, trDate, dateText } from './yillik-plan.js?v=53';
 
 const SCORE = { 4: ['Çok başarılı', 's4'], 3: ['Başarılı', 's3'], 2: ['Orta', 's2'], 1: ['Geliştirilmeli', 's1'] };
 const modal = $('#evalModal');
