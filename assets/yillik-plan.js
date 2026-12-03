@@ -1,24 +1,24 @@
 // Yönetim paneli: Yıllık Etkinlik Planı (kalite dokümanı H3.01.F01 "Etkinlik Programı")
 // Ay ay listelenir; her ay dokümanın Excel şablonuyla indirilir (assets/xlsx-sablon.js).
-import { sb, $, esc, errMsg, toast } from './lib.js?v=42';
-import { buildProgramXlsx } from './xlsx-sablon.js?v=42';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=45';
+import { buildProgramXlsx } from './xlsx-sablon.js?v=45';
 
-const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+export const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 const ST = { planlandi: ['Planlandı', 'yedek'], gerceklesti: ['Gerçekleşti', 'kayitli'], ertelendi: ['Ertelendi', 'warn'], iptal: ['İptal', 'iptal'] };
 const modal = $('#planModal');
 const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
 let year = +today.slice(0, 4), month = +today.slice(5, 7) - 1;
-let items = [], editing = null, loadedLists = false, offices = [];
+let items = [], editing = null, offices = [];
 
 const pad = (n) => String(n).padStart(2, '0');
-const trDate = (d) => d.split('-').reverse().join('.');
+export const trDate = (d) => d.split('-').reverse().join('.');
 const dow = (d) => GUNLER[new Date(`${d}T12:00:00Z`).getUTCDay()];
 const monthStart = (y, m) => `${y}-${pad(m + 1)}-01`;
 const monthEnd = (y, m) => `${y}-${pad(m + 1)}-${pad(new Date(Date.UTC(y, m + 1, 0)).getUTCDate())}`;
 const inMonth = (x, y, m) => x.plan_date <= monthEnd(y, m) && (x.end_date || x.plan_date) >= monthStart(y, m);
 /** Dokümandaki "ETKİNLİĞİN YAPILACAĞI TARİH" metni */
-function dateText(x) {
+export function dateText(x) {
   const t = x.time_text ? ` ${x.time_text}` : '';
   if (x.end_date && x.end_date !== x.plan_date) return `${trDate(x.plan_date)} - ${trDate(x.end_date)}${t}`;
   return `${trDate(x.plan_date)} ${dow(x.plan_date)}${t}`;
@@ -58,7 +58,7 @@ const officeText = (x) => officeOf(x)?.name || x.office || '';
 
 function render() {
   $('#plMonths').innerHTML = AYLAR.map((a, i) => {
-    const n = items.filter((x) => x.status !== 'iptal' && inMonth(x, year, i)).length;
+    const mi = items.filter((x) => x.status !== 'iptal' && inMonth(x, year, i)), n = mi.length;
     const now = `${year}-${pad(i + 1)}` === today.slice(0, 7);
     return `<button type="button" class="pl-m ${i === month ? 'on' : ''} ${now ? 'now' : ''}" data-m="${i}"><b>${a}</b><span>${n ? `${n} etkinlik` : '—'}</span></button>`;
   }).join('');
@@ -79,7 +79,7 @@ function render() {
         <td><span class="status ${ST[x.status][1]}">${ST[x.status][0]}</span></td></tr>`).join('')
         || `<tr><td colspan="7" class="empty" style="padding:28px;text-align:center">${AYLAR[month]} ayı için henüz plan yok. “+ Bu aya etkinlik ekle” ile başlayın.</td></tr>`}</tbody>
     </table></div>
-    <p class="muted" style="font-size:12px;margin-top:8px">Excel, kalite dokümanı H3.01.F01 “Etkinlik Programı” şablonuyla oluşturulur. İptal edilen etkinlikler Excel'e yazılmaz; ertelenenler “Ertelendi” notuyla yazılır.</p>`;
+    <p class="muted" style="font-size:12px;margin-top:8px">Excel, kalite dokümanı H3.01.F01 “Etkinlik Programı” şablonuyla oluşturulur. İptal edilen etkinlikler Excel'e yazılmaz; ertelenenler “Ertelendi” notuyla yazılır. Katılım sayıları ve değerlendirmeler bu dosyalara yazılmaz; onlar “Etkinlik Raporları” sayfasındadır.</p>`;
 }
 
 /* ---------- form ---------- */
@@ -166,3 +166,29 @@ $('#plCsv').addEventListener('click', () => {
   a.href = url; a.download = `Yillik-Etkinlik-Plani-${year}.csv`; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 });
+
+/* ---------- PDF / yazdır: dokümanla aynı düzende yazdırma sayfası ---------- */
+function monthRows() {
+  return items.filter((x) => x.status !== 'iptal' && inMonth(x, year, month)).map((x) => ({
+    date: dateText(x), title: x.title, place: x.place || '', office: officeText(x),
+    notes: [x.status === 'ertelendi' ? 'Ertelendi' : '', x.notes || ''].filter(Boolean).join(' – '),
+  }));
+}
+$('#plPdf').addEventListener('click', () => {
+  const rows = monthRows(), n = Math.max(20, rows.length);
+  $('#plPrint').innerHTML = `<div class="pp-doc">
+    <table class="pp-head"><tr>
+      <td class="pp-logo"><img src="assets/sablon/logo.jpg" alt="Nilüfer Belediyesi"></td>
+      <td class="pp-title">ETKİNLİK PROGRAMI</td>
+      <td class="pp-meta"><div><span>Tarih</span>: ${trDate(today)}</div><div><span>Sayfa No</span>: 1</div><div><span>Revizyon No</span>:</div><div><span>Revizyon Tarihi</span>:</div></td>
+    </tr><tr><td colspan="3" class="pp-month">Program Ay / Yıl : ${AYLAR[month].toLocaleUpperCase('tr')} / ${year}</td></tr></table>
+    <table class="pp-table"><thead><tr><th style="width:5%">SIRA NO</th><th style="width:14%">ETKİNLİĞİN YAPILACAĞI TARİH</th><th style="width:22%">ETKİNLİĞİN ADI</th>
+      <th style="width:19%">ETKİNLİĞİN YAPILACAĞI ALAN</th><th style="width:17%">SORUMLU BÜRO</th><th style="width:23%">AÇIKLAMALAR</th></tr></thead>
+      <tbody>${Array.from({ length: n }, (_, i) => { const x = rows[i] || {}; return `<tr><td>${i + 1}</td><td>${esc(x.date || '')}</td><td>${esc(x.title || '')}</td><td>${esc(x.place || '')}</td><td>${esc(x.office || '')}</td><td>${esc(x.notes || '')}</td></tr>`; }).join('')}</tbody></table>
+    <div class="pp-foot"><span>H3.01.F01</span><span>Rev.:11.11.2021/2</span></div></div>`;
+  document.body.classList.add('print-plan');
+  const img = $('#plPrint img');
+  const go = () => { document.title = `Etkinlik Programı ${AYLAR[month]} ${year}`; window.print(); };
+  img.complete ? go() : (img.onload = img.onerror = go);
+});
+window.addEventListener('afterprint', () => { document.body.classList.remove('print-plan'); document.title = 'Yönetim Paneli | Nilüfer Belediyesi Etkinlikler'; });
