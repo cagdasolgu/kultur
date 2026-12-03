@@ -1,5 +1,5 @@
 // Salon tahsis başvurusu: salon seçimi, salon takvimi, başvuru formu, belgeler ve başvuru takibi
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount } from './lib.js?v=43';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount } from './lib.js?v=44';
 
 mountChrome('salon');
 const TZ = 'Europe/Istanbul';

@@ -1,7 +1,7 @@
-import { openPlan } from './yillik-plan.js?v=43';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=43';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=43';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=43';
+import { openPlan } from './yillik-plan.js?v=44';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=44';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=44';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=44';
 
 mountChrome();
 

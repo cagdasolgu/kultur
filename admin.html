@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=43">
+<link rel="stylesheet" href="assets/style.css?v=44">
 </head>
 <body>
 <div id="site-header"></div>
@@ -405,8 +405,19 @@
           <button class="btn" id="plNew">+ Etkinlik ekle</button>
         </div>
       </div>
-      <div class="pl-months" id="plMonths"></div>
-      <div id="plBody"></div>
+      <div class="seg" id="plView" style="margin-bottom:12px"><button class="on" data-v="plan">Aylık plan</button><button data-v="rep">Katılım raporu</button></div>
+      <div id="plPlanView"><div class="pl-months" id="plMonths"></div><div id="plBody"></div></div>
+      <div id="plRepView" style="display:none">
+        <div class="toolbar pl-rep-filters">
+          <label>Dönem <select id="rpFrom"></select></label><span class="muted">–</span><select id="rpTo" aria-label="Dönem sonu"></select>
+          <select id="rpOffice"><option value="">Tüm bürolar</option></select>
+          <select id="rpPlace"><option value="">Tüm alanlar</option></select>
+          <span style="flex:1"></span>
+          <button class="btn sm ghost" id="rpPdf">PDF / Yazdır</button>
+          <button class="btn sm" id="rpXlsx">Raporu Excel indir</button>
+        </div>
+        <div id="rpBody"></div>
+      </div>
     </section>
 
     <!-- KURALLAR -->
@@ -702,8 +713,12 @@
       <label for="pmOffice">Sorumlu büro</label><select id="pmOffice"><option value="">Seçiniz</option></select>
       <p class="muted" style="font-size:12px;margin-top:4px">Büroları ve sorumlularını “Müdürlükler ve Bürolar” bölümünden değiştirebilirsiniz.</p>
       <label for="pmNotes">Açıklamalar</label><textarea id="pmNotes" rows="2" maxlength="1000"></textarea>
-      <label for="pmStatus">Durum</label>
-      <select id="pmStatus"><option value="planlandi">Planlandı</option><option value="gerceklesti">Gerçekleşti</option><option value="ertelendi">Ertelendi</option><option value="iptal">İptal</option></select>
+      <div class="row">
+        <div><label for="pmAtt">Katılımcı sayısı</label><input id="pmAtt" type="number" min="0" step="1" placeholder="Etkinlik gerçekleştikten sonra girin"></div>
+        <div><label for="pmStatus">Durum</label>
+      <select id="pmStatus"><option value="planlandi">Planlandı</option><option value="gerceklesti">Gerçekleşti</option><option value="ertelendi">Ertelendi</option><option value="iptal">İptal</option></select></div>
+      </div>
+      <p class="muted" style="font-size:12px;margin-top:4px">Katılımcı sayısı girilen “Planlandı” durumundaki etkinlik “Gerçekleşti” olarak kaydedilir.</p>
       <p class="err" id="pmErr"></p>
       <div class="form-actions">
         <button class="btn danger" type="button" id="pmDel" style="display:none">Sil</button>
@@ -721,6 +736,6 @@
     <pre id="mmBody" class="mail-pre"></pre>
   </div>
 </div>
-<script type="module" src="assets/admin.js?v=43"></script>
+<script type="module" src="assets/admin.js?v=44"></script>
 </body>
 </html>
