@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=62';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=63';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -12,11 +12,30 @@ export const safeHref = (u) => /^(https?:\/\/|[a-z0-9_-]+\.html|#)/i.test(u || '
 
 /** Yönetim panelinden değiştirilen logo vb. ayarları uygular */
 export async function applySettings() {
-  const { data } = await sb.from('site_settings').select('key,value');
-  const s = Object.fromEntries((data || []).map((r) => [r.key, r.value]));
-  if (s.logo_url) document.querySelectorAll('header .logos img').forEach((i) => (i.src = s.logo_url));
-  if (s.footer_logo_url || s.logo_url) document.querySelectorAll('footer .f-logos img').forEach((i) => (i.src = s.footer_logo_url || s.logo_url));
+  let s = {};
+  try {
+    const { data } = await sb.from('site_settings').select('key,value');
+    s = Object.fromEntries((data || []).map((r) => [r.key, r.value]));
+  } catch { /* ayar okunamazsa varsayılan logo */ }
+  const head = s.logo_url || LOGO_HEADER, foot = s.footer_logo_url || s.logo_url || LOGO_FOOTER;
+  setLogos(head, foot);
+  try { localStorage.setItem('logoCache', JSON.stringify({ head, foot })); } catch { /* gizli sekme vb. */ }
   return s;
+}
+/** Logoları yerleştirir; yeni görsel yüklenene kadar alan boş kalır (eski logo bir an görünmesin) */
+function setLogos(head, foot) {
+  const put = (img, src) => {
+    if (!img || img.getAttribute('src') === src) { img?.classList.remove('logo-wait'); return; }
+    const pre = new Image();
+    pre.onload = pre.onerror = () => { img.src = src; img.classList.remove('logo-wait'); };
+    pre.src = src;
+  };
+  document.querySelectorAll('header .logos img').forEach((i) => put(i, head));
+  document.querySelectorAll('footer .f-logos img').forEach((i) => put(i, foot));
+}
+/** Son bilinen logo (önceki ziyaretten); ilk ziyarette boş: ayar gelince yerleşir */
+function cachedLogos() {
+  try { return JSON.parse(localStorage.getItem('logoCache') || 'null') || {}; } catch { return {}; }
 }
 
 /** Görseli Supabase Storage'a yükler, herkese açık adresini döndürür */
@@ -175,12 +194,16 @@ function mobileNav() {
   });
 }
 
+const logoImg = (src) => (src ? `<img src="${esc(src)}" alt="Nilüfer Belediyesi">` : '<img class="logo-wait" alt="Nilüfer Belediyesi">');
+// ayarlar 3 sn içinde gelmezse varsayılan logo
+setTimeout(() => document.querySelectorAll('img.logo-wait').forEach((i) => { i.src = LOGO_HEADER; i.classList.remove('logo-wait'); }), 3000);
+
 export function mountChrome(active = '') {
   const h = $('#site-header');
   if (h) h.outerHTML = `
 <header>
   <div class="header-in">
-    <a href="index.html" class="logos"><img src="${LOGO_HEADER}" alt="Nilüfer Belediyesi"></a>
+    <a href="index.html" class="logos">${logoImg(cachedLogos().head)}</a>
     <div class="header-right">
       <div class="topbar">
         <a href="index.html#sss" class="hide-m">${I.search}Nasıl yardımcı olabiliriz?</a>
@@ -217,7 +240,7 @@ export function mountChrome(active = '') {
 <footer>
   <div class="container">
     <div class="f-top">
-      <div class="f-logos"><img src="${LOGO_FOOTER}" alt="Nilüfer Belediyesi"></div>
+      <div class="f-logos">${logoImg(cachedLogos().foot)}</div>
       <div class="f-call">${I.phone.replace('class="i"', 'class="i big"')}<div><small>Çağrı Merkezi</small><strong><a href="tel:4441603">444 16 03</a></strong></div></div>
       <div class="stores">
         <a href="#" class="store"><div><small>App Store'dan</small><b>İndirin</b></div></a>

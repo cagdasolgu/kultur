@@ -1,8 +1,8 @@
-import { openPlan } from './yillik-plan.js?v=62';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=62';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=62';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=62';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=62';
+import { openPlan } from './yillik-plan.js?v=63';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=63';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=63';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=63';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=63';
 
 mountChrome();
 
