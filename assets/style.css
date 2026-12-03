@@ -1448,10 +1448,4 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
   .hsteps li:not(:last-child)::after{display:none}
 }
 
-/* Ana sayfa kademeli kaydırma (dokunmatik): açılış ve Etkinlik Takvimi birer durak; sonrası serbest */
-@media (hover:none) and (pointer:coarse){
-  html.snap-home{scroll-snap-type:y proximity}
-  html.snap-home body[data-page=home]>main>.hero,html.snap-home body[data-page=home] .hero{scroll-snap-align:start;scroll-margin-top:var(--snap-top,80px)}
-  html.snap-home #etkinlikler,html.snap-home #tesisler,html.snap-home #nasil{scroll-snap-align:start;scroll-margin-top:var(--snap-top,80px)}
-}
-@media (prefers-reduced-motion:reduce){html.snap-home{scroll-snap-type:none}}
+/* Ana sayfa kademeli kaydırma: app.js (fare tekerleği, klavye ve dokunmatik aynı duraklar) */

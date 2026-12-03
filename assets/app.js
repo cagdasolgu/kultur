@@ -1,5 +1,5 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=60';
-import { SUPABASE_URL } from './config.js?v=60';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=61';
+import { SUPABASE_URL } from './config.js?v=61';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -547,7 +547,6 @@ if (banners !== false) {
     .map((el) => Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY - hh() - 12)))]
     .filter((v, i, a) => a.indexOf(v) === i).sort((x, y) => x - y);
   document.documentElement.style.setProperty('--snap-top', `${hh() + 12}px`);
-  document.documentElement.classList.add('snap-home');   // dokunmatik ekranlarda CSS scroll-snap (style.css)
   let busy = false, quiet = 0;
   const go = (y) => {
     busy = true; scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
@@ -577,6 +576,27 @@ if (banners !== false) {
     const t = next(Math.sign(e.deltaY));
     if (t != null) { e.preventDefault(); go(t); }
   }, { passive: false });
+  // Dokunmatik: küçük ya da güçlü her parmak kaydırması tek bir durak ilerler (bölümler arası tek kaydırma)
+  let ty = 0, tx = 0, decided = null;
+  addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { decided = false; return; }
+    ty = e.touches[0].clientY; tx = e.touches[0].clientX; decided = null;
+  }, { passive: true });
+  addEventListener('touchmove', (e) => {
+    if (busy) { e.preventDefault(); return; }
+    if (decided === false || e.touches.length !== 1) return;
+    if (decided === null) {
+      const dy = ty - e.touches[0].clientY, dx = tx - e.touches[0].clientX;
+      if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+      // yatay kaydırma (banner, gün şeridi, tesisler) ya da açık menü/pencere: normal davranış
+      if (Math.abs(dx) > Math.abs(dy) || blocked()) { decided = false; return; }
+      const t = next(Math.sign(dy));
+      decided = t == null ? false : t;
+    }
+    if (typeof decided === 'number') e.preventDefault();
+  }, { passive: false });
+  addEventListener('touchend', () => { if (typeof decided === 'number') go(decided); decided = null; }, { passive: true });
+  addEventListener('touchcancel', () => { decided = null; }, { passive: true });
   addEventListener('keydown', (e) => {
     if (typing() || blocked() || e.altKey || e.ctrlKey || e.metaKey) return;
     const dir = ['PageDown', 'ArrowDown'].includes(e.key) || (e.key === ' ' && !e.shiftKey) ? 1
