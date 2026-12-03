@@ -1467,3 +1467,7 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
 .fact:hover,.fact:focus-visible{background:#e6f6f8;border-color:var(--primary);outline:none}
 @media (max-width:960px){.facility-track{grid-auto-columns:calc((100% - 28px)/3)}}
 @media (max-width:640px){.facility-track{grid-auto-columns:68%}.fcard .fimg{height:120px}.fact{width:34px;height:34px}.fcard .ffoot{min-height:42px}}
+
+/* Logo, doğru görsel yüklenene kadar yer tutar ama görünmez (eski logo bir an görünmesin) */
+img.logo-wait{visibility:hidden;min-width:150px}
+@media (max-width:560px){img.logo-wait{min-width:110px}}
