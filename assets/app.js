@@ -1,5 +1,5 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=65';
-import { SUPABASE_URL } from './config.js?v=65';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=66';
+import { SUPABASE_URL } from './config.js?v=66';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -134,6 +134,21 @@ function weekShows() {
   return out;
 }
 const extOf = (kind) => externals.filter((x) => categories.find((c) => c.id === x.category_id)?.kind === kind);
+/* ---------- Haberler (nilufer.bel.tr kültür-sanat haberleri) ---------- */
+async function renderNews() {
+  const sec = $('#haberler'); if (!sec) return;
+  const { data } = await sb.from('news').select('slug,title,published_on,image_url').order('published_on', { ascending: false }).order('id', { ascending: false }).limit(12);
+  if (!data?.length) return;
+  const d = (x) => new Date(`${x}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  $('#newsTrack').innerHTML = data.map((n) => `<a class="ncard" href="haber.html?s=${encodeURIComponent(n.slug)}">
+    <div class="nimg" style="background-image:${cssUrl(n.image_url)}"></div>
+    <div class="nbody"><time>${esc(d(n.published_on))}</time><h3>${esc(n.title)}</h3></div></a>`).join('');
+  sec.style.display = '';
+  const track = $('#newsTrack'), step = () => (track.querySelector('.ncard')?.getBoundingClientRect().width || 280) + 14;
+  $('#nPrev').onclick = () => track.scrollBy({ left: -step(), behavior: 'smooth' });
+  $('#nNext').onclick = () => track.scrollBy({ left: step(), behavior: 'smooth' });
+}
+if (PAGE === 'home') renderNews().catch(() => {});
 /* ---------- Tesisler ---------- */
 function renderFacilities() {
   if (!venues.length || !$('#tesisler')) return;
@@ -545,7 +560,7 @@ if (banners !== false) {
 // Her kaydırma bir sonraki bölümün başlığı üst menünün hemen altına gelince durur; son duraktan sonrası serbest.
 // Bir bölüm ekrandan uzunsa içinde normal kaydırılır, sonraki bölüm bir ekran yakına gelince yine o başlıkta durur.
 (function stepScroll() {
-  const IDS = ['etkinlikler', 'tesisler', 'nasil'];
+  const IDS = ['etkinlikler', 'haberler', 'tesisler', 'nasil'];
   if (!$('#etkinlikler')) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hh = () => document.querySelector('header')?.offsetHeight || 0;
@@ -576,7 +591,7 @@ if (banners !== false) {
   const blocked = () => document.body.classList.contains('nav-open') || document.querySelector('.overlay.open, .cal-pop.open, #calSub:not([hidden])');
   addEventListener('wheel', (e) => {
     if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX) || blocked()) return;
-    if (e.target.closest?.('#dayBar, .tesis-track, .hsteps')) { if (Math.abs(e.deltaX) > 0) return; }
+    if (e.target.closest?.('#dayBar, .facility-track, .news-track, .hsteps')) { if (Math.abs(e.deltaX) > 0) return; }
     if (busy) {   // dokunmatik yüzeyin süren kaydırması (ivme) bitene kadar sayfa durakta kalsın
       e.preventDefault(); clearTimeout(quiet); quiet = setTimeout(() => (busy = false), 250); return;
     }

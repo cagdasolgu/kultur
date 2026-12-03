@@ -1,8 +1,8 @@
-import { openPlan } from './yillik-plan.js?v=65';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=65';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=65';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=65';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=65';
+import { openPlan } from './yillik-plan.js?v=66';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=66';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=66';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=66';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=66';
 
 mountChrome();
 
@@ -1044,7 +1044,7 @@ const SOURCES = { nilufersanatatolye: 'Nilüfer Sanat Atölyeleri', biletnilufer
 async function loadExt() {
   const [{ data, error }, { data: st }] = await Promise.all([
     sb.from('external_events').select('*').order('removed_at', { nullsFirst: true }).order('title'),
-    sb.from('site_settings').select('key,value,updated_at').in('key', ['sanatatolye_sync', 'biletnilufer_sync']),
+    sb.from('site_settings').select('key,value,updated_at').in('key', ['sanatatolye_sync', 'biletnilufer_sync', 'haber_sync']),
   ]);
   if (error) { $('#extBody').innerHTML = `<tr><td colspan="7" class="empty">${esc(errMsg(error))}</td></tr>`; return; }
   externals = data || [];
@@ -1056,7 +1056,8 @@ async function loadExt() {
                   : `${label}: son deneme başarısız (${fmtDateTime(r.at)}) — ${r.error}`;
     } catch { return `${label}: —`; }
   };
-  $('#extSync').innerHTML = `${esc(line('sanatatolye_sync', 'Nilüfer Sanat', 'atölye'))}<br>${esc(line('biletnilufer_sync', 'Nilüfer Bilet', 'etkinlik'))}`;
+  const hs = (() => { try { const r = JSON.parse((st || []).find((x) => x.key === 'haber_sync')?.value || 'null'); return !r ? 'Haberler: henüz güncellenmedi' : r.ok ? `Haberler: ${fmtDateTime(r.at)} · ${r.added} yeni haber` : `Haberler: son deneme başarısız (${fmtDateTime(r.at)}) — ${r.error}`; } catch { return 'Haberler: —'; } })();
+  $('#extSync').innerHTML = `${esc(line('sanatatolye_sync', 'Nilüfer Sanat', 'atölye'))}<br>${esc(line('biletnilufer_sync', 'Nilüfer Bilet', 'etkinlik'))}<br>${esc(hs)}`;
   $('#extCat').innerHTML = '<option value="">Tüm kategoriler</option>' + categories.filter((c) => c.kind && c.kind !== 'kisa').map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')
     + '<option value="none">Kategorisiz</option>';
   renderExt();
@@ -1101,6 +1102,7 @@ $('#extBody').addEventListener('change', async (e) => {
 $('#extRun').addEventListener('click', async (e) => {
   const b = e.currentTarget; b.disabled = true; b.textContent = 'Güncelleniyor…';
   const res = await Promise.all(['sanatatolye-sync', 'biletnilufer-sync'].map((f) => sb.functions.invoke(f, { body: {} })));
+  sb.functions.invoke('nilufer-haber-sync', { body: {} }).catch(() => {});   // haberler (arka planda)
   b.disabled = false; b.textContent = 'Şimdi güncelle';
   const bad = res.find((r) => r.error || !r.data?.ok);
   if (bad) toast('Güncellenemedi: ' + (bad.data?.error || errMsg(bad.error)), 'err');
