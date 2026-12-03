@@ -1340,3 +1340,21 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
 .hcards .wcard .times{margin:4px 0 0}
 .hcards .wcard.ev .times,.hcards .wcard.ev>.seat-txt,.hcards .wcard.ev>.meta:last-of-type{margin-bottom:0}
 .hcards .wcard .my-regs{font-size:11px;margin-top:4px}
+
+/* Etkinlikleri takvime ekle (abonelik) */
+.cal-sub{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 28px;align-items:center;margin-top:22px;padding:18px 22px;border:1px solid #cdeef2;border-radius:var(--radius);background:linear-gradient(135deg,#f0fafb,#f8fbff)}
+.cal-sub h3{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;color:var(--text)}
+.cal-sub h3 .i{width:20px;height:20px;color:var(--primary)}
+.cal-sub-txt p{font-size:13px;color:#475467;margin:4px 0 10px}
+.cal-sub-seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.cal-sub-seg button{padding:5px 10px;font-size:12px}
+.cal-sub-seg button.on{background:var(--primary);color:#fff;box-shadow:none}
+.cal-sub-btns{display:grid;grid-template-columns:repeat(2,minmax(150px,1fr));gap:8px}
+.cal-btn{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:600 13px "Ubuntu Sans",sans-serif;color:var(--text);text-decoration:none;cursor:pointer;line-height:1.15;transition:border-color .15s,box-shadow .15s}
+.cal-btn:hover{border-color:var(--primary);box-shadow:0 4px 12px rgba(0,146,168,.12)}
+.cal-btn svg{width:20px;height:20px;flex:0 0 auto}
+.cal-btn small{display:block;font-size:10.5px;font-weight:500;color:var(--muted);margin-left:auto}
+.cal-btn.ghost{color:var(--primary)}
+.cal-sub-note{grid-column:1/-1;font-size:11.5px;color:var(--muted);margin:0}
+@media (max-width:760px){.cal-sub{grid-template-columns:1fr;padding:16px}.cal-sub-btns{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.cal-sub{gap:10px}.cal-sub-txt p{margin-bottom:8px}.cal-btn{padding:9px 10px;font-size:12.5px}.cal-btn small{display:none}.cal-sub-seg{display:flex}.cal-sub-seg button{flex:1 1 auto;padding:6px 8px}}
