@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=41">
+<link rel="stylesheet" href="assets/style.css?v=42">
 </head>
 <body>
 <div id="site-header"></div>
@@ -697,8 +697,8 @@
       <label for="pmTitleI">Etkinliğin adı *</label><input id="pmTitleI" maxlength="200">
       <label for="pmPlace">Etkinliğin yapılacağı alan</label><input id="pmPlace" maxlength="200" list="pmPlaces" placeholder="ör. Nâzım Hikmet Kültürevi">
       <datalist id="pmPlaces"></datalist>
-      <label for="pmOffice">Sorumlu büro</label><input id="pmOffice" maxlength="120" list="pmOffices" placeholder="ör. Sanat Bürosu">
-      <datalist id="pmOffices"></datalist>
+      <label for="pmOffice">Sorumlu büro</label><select id="pmOffice"><option value="">Seçiniz</option></select>
+      <p class="muted" style="font-size:12px;margin-top:4px">Büroları ve sorumlularını “Müdürlükler ve Bürolar” bölümünden değiştirebilirsiniz.</p>
       <label for="pmNotes">Açıklamalar</label><textarea id="pmNotes" rows="2" maxlength="1000"></textarea>
       <label for="pmStatus">Durum</label>
       <select id="pmStatus"><option value="planlandi">Planlandı</option><option value="gerceklesti">Gerçekleşti</option><option value="ertelendi">Ertelendi</option><option value="iptal">İptal</option></select>
@@ -719,6 +719,6 @@
     <pre id="mmBody" class="mail-pre"></pre>
   </div>
 </div>
-<script type="module" src="assets/admin.js?v=41"></script>
+<script type="module" src="assets/admin.js?v=42"></script>
 </body>
 </html>

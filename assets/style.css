@@ -1057,3 +1057,9 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
 .pl-cancel td{opacity:.5;text-decoration:line-through}
 @media (max-width:900px){.pl-months{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media (max-width:520px){.pl-months{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.office-table{width:100%;margin:10px 0 4px;border-collapse:collapse}
+.office-table th{font-size:12px;color:var(--muted);text-align:left;padding:4px 6px;font-weight:600;background:none;border:0}
+.office-table td{padding:4px 6px;border:0}
+.office-table input{width:100%}
+.office-table td .btn{margin-left:4px}
+[data-addoffice] input{flex:1}

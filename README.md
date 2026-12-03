@@ -48,6 +48,7 @@ Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de
 16. `supabase/016_ust_kategoriler.sql` – üst kategoriler `top_groups` tablosunda (ad, menü adı, kısa not, açıklama, renk, sıra); hazır olanlar etkinlik / kisa / uzun / egitim, personel yeni üst kategori (tür `ozel`, kaydı bu sitede alınan programlar) ekleyebilir. `categories.kind` artık bu tablodaki anahtarlar + `koro`. Eklenen üst kategorinin sayfası: `ucretsiz.html?g=<anahtar>`.
 17. `supabase/017_bilet_kategori_esitleme.sql` – `categories.source_slug`, `source_active`: bilet.nilufer.bel.tr üst menüsündeki kategoriler `biletnilufer-sync` ile otomatik eşitlenir (yeni → eklenir, menüden kalkan → pasif, geri gelen → aktif; yalnız kaynakta durum değişince).
 18. `supabase/018_yillik_plan.sql` – yıllık etkinlik planı `plan_items` (tarih/bitiş, saat, ad, alan, sorumlu büro, açıklama, durum). Yönetimde ay ay görüntülenir; her ay kalite dokümanı H3.01.F01 şablonuyla (`assets/sablon/etkinlik-programi.xlsx`, doldurma: `assets/xlsx-sablon.js`) Excel olarak indirilir.
+19. `supabase/019_buro_sorumlulari.sql` – `offices.manager_name` (büro sorumlusu); Kültür ve Sosyal İşler Müdürlüğü büroları ve sorumluları eklenir; `plan_items.office_id` (yıllık planda büro listeden seçilir).
 
 **Sayfa yapısı:**
 - `index.html` → **Etkinlikler**: yalnızca önümüzdeki 7 gün içinde seansı olan ücretsiz etkinlikler, güne göre (Bugün / Yarın / gün adı); üstte iki üst kategori kartı ve alt kategori bağlantıları.

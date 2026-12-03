@@ -1,7 +1,7 @@
 // Yönetim paneli: Yıllık Etkinlik Planı (kalite dokümanı H3.01.F01 "Etkinlik Programı")
 // Ay ay listelenir; her ay dokümanın Excel şablonuyla indirilir (assets/xlsx-sablon.js).
-import { sb, $, esc, errMsg, toast } from './lib.js?v=41';
-import { buildProgramXlsx } from './xlsx-sablon.js?v=41';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=42';
+import { buildProgramXlsx } from './xlsx-sablon.js?v=42';
 
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -9,7 +9,7 @@ const ST = { planlandi: ['Planlandı', 'yedek'], gerceklesti: ['Gerçekleşti', 
 const modal = $('#planModal');
 const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
 let year = +today.slice(0, 4), month = +today.slice(5, 7) - 1;
-let items = [], editing = null, loadedLists = false;
+let items = [], editing = null, loadedLists = false, offices = [];
 
 const pad = (n) => String(n).padStart(2, '0');
 const trDate = (d) => d.split('-').reverse().join('.');
@@ -25,8 +25,7 @@ function dateText(x) {
 }
 
 export async function openPlan() {
-  if (!loadedLists) { loadLists(); loadedLists = true; }
-  await load();
+  await Promise.all([loadLists(), load()]);   // bürolar başka sekmede değişmiş olabilir
 }
 async function load() {
   $('#plYear').textContent = year;
@@ -38,15 +37,24 @@ async function load() {
   render();
 }
 async function loadLists() {
-  const [r, v, o] = await Promise.all([
+  const [r, v, o, of] = await Promise.all([
     sb.from('rooms').select('name,venues(name)'), sb.from('venues').select('name').eq('is_active', true),
-    sb.from('plan_items').select('place,office').limit(2000),
+    sb.from('plan_items').select('place').limit(2000),
+    sb.from('offices').select('id,name,manager_name,sort,departments(name)').order('sort').order('name'),
   ]);
   const places = new Set([...(v.data || []).map((x) => x.name), ...(r.data || []).map((x) => `${x.venues?.name} - ${x.name}`), ...(o.data || []).map((x) => x.place)].filter(Boolean));
-  const offices = new Set(['Kültür ve Sosyal İşler Müdürlüğü', ...(o.data || []).map((x) => x.office)].filter(Boolean));
   $('#pmPlaces').innerHTML = [...places].sort((a, b) => a.localeCompare(b, 'tr')).map((p) => `<option value="${esc(p)}">`).join('');
-  $('#pmOffices').innerHTML = [...offices].sort((a, b) => a.localeCompare(b, 'tr')).map((p) => `<option value="${esc(p)}">`).join('');
+  offices = of.data || [];
+  fillOfficeSelect();
+  if (items.length) render();
 }
+function fillOfficeSelect(sel = $('#pmOffice').value, legacy = '') {
+  $('#pmOffice').innerHTML = '<option value="">Seçiniz</option>' + offices.map((x) => `<option value="${x.id}">${esc(x.name)}${x.manager_name ? ` — ${esc(x.manager_name)}` : ''}</option>`).join('')
+    + (legacy ? `<option value="legacy" selected>${esc(legacy)} (eski kayıt)</option>` : '');
+  if (sel && !legacy) $('#pmOffice').value = sel;
+}
+const officeOf = (x) => offices.find((o) => o.id === x.office_id);
+const officeText = (x) => officeOf(x)?.name || x.office || '';
 
 function render() {
   $('#plMonths').innerHTML = AYLAR.map((a, i) => {
@@ -66,7 +74,7 @@ function render() {
         <td style="min-width:150px">${esc(dateText(x))}</td>
         <td><b>${esc(x.title)}</b></td>
         <td>${esc(x.place || '')}</td>
-        <td>${esc(x.office || '')}</td>
+        <td>${esc(officeText(x))}${officeOf(x)?.manager_name ? `<div class="muted" style="font-size:12px">${esc(officeOf(x).manager_name)}</div>` : ''}</td>
         <td style="white-space:normal;max-width:260px">${esc(x.notes || '')}</td>
         <td><span class="status ${ST[x.status][1]}">${ST[x.status][0]}</span></td></tr>`).join('')
         || `<tr><td colspan="7" class="empty" style="padding:28px;text-align:center">${AYLAR[month]} ayı için henüz plan yok. “+ Bu aya etkinlik ekle” ile başlayın.</td></tr>`}</tbody>
@@ -81,7 +89,8 @@ function openForm(x = null, preset = {}) {
   $('#pmTitle').textContent = x ? 'Etkinliği düzenle' : preset.copy ? 'Etkinliği kopyala' : 'Etkinlik ekle';
   const def = `${year}-${pad(month + 1)}` === today.slice(0, 7) ? today : monthStart(year, month);
   $('#pmDate').value = src?.plan_date || def; $('#pmEnd').value = src?.end_date || ''; $('#pmTime').value = src?.time_text || '';
-  $('#pmTitleI').value = src?.title || ''; $('#pmPlace').value = src?.place || ''; $('#pmOffice').value = src?.office || '';
+  $('#pmTitleI').value = src?.title || ''; $('#pmPlace').value = src?.place || '';
+  if (src?.office_id) fillOfficeSelect(String(src.office_id)); else fillOfficeSelect('', src?.office || '');
   $('#pmNotes').value = src?.notes || ''; $('#pmStatus').value = x?.status || 'planlandi';
   $('#pmDel').style.display = x ? '' : 'none'; $('#pmCopy').style.display = x ? '' : 'none';
   $('#pmDel').textContent = 'Sil'; $('#pmDel').dataset.sure = '';
@@ -93,7 +102,9 @@ $('#pmForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const v = (s) => $(s).value.trim();
   const row = { plan_date: v('#pmDate'), end_date: v('#pmEnd') || null, time_text: v('#pmTime') || null, title: v('#pmTitleI'),
-    place: v('#pmPlace') || null, office: v('#pmOffice') || null, notes: v('#pmNotes') || null, status: $('#pmStatus').value };
+    place: v('#pmPlace') || null, notes: v('#pmNotes') || null, status: $('#pmStatus').value };
+  const ov = $('#pmOffice').value;
+  if (ov !== 'legacy') { const o = offices.find((x) => x.id === +ov); row.office_id = o?.id ?? null; row.office = o?.name ?? null; }
   if (!row.plan_date) return ($('#pmErr').textContent = 'Tarihi seçin.');
   if (row.title.length < 2) return ($('#pmErr').textContent = 'Etkinliğin adını yazın.');
   if (row.end_date && row.end_date < row.plan_date) return ($('#pmErr').textContent = 'Bitiş tarihi başlangıçtan önce olamaz.');
@@ -104,7 +115,7 @@ $('#pmForm').addEventListener('submit', async (e) => {
   toast(editing ? 'Etkinlik güncellendi.' : 'Etkinlik plana eklendi.');
   const y = +row.plan_date.slice(0, 4), m = +row.plan_date.slice(5, 7) - 1;
   if (y === year) month = m; else { year = y; month = m; }
-  loadLists(); await load();
+  await load();
 });
 $('#pmDel').addEventListener('click', async () => {
   const b = $('#pmDel');
@@ -132,7 +143,7 @@ $('#plBody').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const
 $('#plXlsx').addEventListener('click', async () => {
   const b = $('#plXlsx'), label = b.textContent;
   const rows = items.filter((x) => x.status !== 'iptal' && inMonth(x, year, month)).map((x) => ({
-    date: dateText(x), title: x.title, place: x.place || '', office: x.office || '',
+    date: dateText(x), title: x.title, place: x.place || '', office: officeText(x),
     notes: [x.status === 'ertelendi' ? 'Ertelendi' : '', x.notes || ''].filter(Boolean).join(' – '),
   }));
   b.disabled = true; b.textContent = 'Hazırlanıyor…';
@@ -148,8 +159,8 @@ $('#plXlsx').addEventListener('click', async () => {
 /* Yılın tamamı: CSV (Excel'de açılır) */
 $('#plCsv').addEventListener('click', () => {
   const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const head = ['Ay', 'Tarih', 'Etkinliğin adı', 'Etkinliğin yapılacağı alan', 'Sorumlu büro', 'Açıklamalar', 'Durum'];
-  const lines = items.map((x) => [AYLAR[+x.plan_date.slice(5, 7) - 1], dateText(x), x.title, x.place, x.office, x.notes, ST[x.status][0]].map(cell).join(';'));
+  const head = ['Ay', 'Tarih', 'Etkinliğin adı', 'Etkinliğin yapılacağı alan', 'Sorumlu büro', 'Büro sorumlusu', 'Açıklamalar', 'Durum'];
+  const lines = items.map((x) => [AYLAR[+x.plan_date.slice(5, 7) - 1], dateText(x), x.title, x.place, officeText(x), officeOf(x)?.manager_name || '', x.notes, ST[x.status][0]].map(cell).join(';'));
   const blob = new Blob(['﻿' + [head.map(cell).join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = `Yillik-Etkinlik-Plani-${year}.csv`; document.body.append(a); a.click(); a.remove();
