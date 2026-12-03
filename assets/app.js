@@ -1,5 +1,5 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=59';
-import { SUPABASE_URL } from './config.js?v=59';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=60';
+import { SUPABASE_URL } from './config.js?v=60';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -534,14 +534,18 @@ if (banners !== false) {
   set(false);
 })();
 
-/* ---------- Kademeli kaydırma: açılıştan ilk kaydırmada Etkinlik Takvimi başa gelir ---------- */
-// 1. kademe: açılış (banner). Aşağı kaydırınca sayfa, "Etkinlik Takvimi" başlığı üst menünün hemen altına gelince durur.
-// Oradan sonrası serbest kaydırılır; geri yukarı kaydırırken takvim başındayken bir kez daha kaydırınca açılışa döner.
+/* ---------- Kademeli kaydırma: açılış → Etkinlik Takvimi → Tesisler → Nasıl kayıt olurum ---------- */
+// Her kaydırma bir sonraki bölümün başlığı üst menünün hemen altına gelince durur; son duraktan sonrası serbest.
+// Bir bölüm ekrandan uzunsa içinde normal kaydırılır, sonraki bölüm bir ekran yakına gelince yine o başlıkta durur.
 (function stepScroll() {
-  const sec = $('#etkinlikler'); if (!sec) return;
+  const IDS = ['etkinlikler', 'tesisler', 'nasil'];
+  if (!$('#etkinlikler')) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hh = () => document.querySelector('header')?.offsetHeight || 0;
-  const target = () => Math.max(0, Math.round(sec.getBoundingClientRect().top + scrollY - hh() - 12));
+  const stops = () => [0, ...IDS.map((id) => document.getElementById(id))
+    .filter((el) => el && el.offsetParent !== null && el.getClientRects().length)
+    .map((el) => Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY - hh() - 12)))]
+    .filter((v, i, a) => a.indexOf(v) === i).sort((x, y) => x - y);
   document.documentElement.style.setProperty('--snap-top', `${hh() + 12}px`);
   document.documentElement.classList.add('snap-home');   // dokunmatik ekranlarda CSS scroll-snap (style.css)
   let busy = false, quiet = 0;
@@ -549,23 +553,36 @@ if (banners !== false) {
     busy = true; scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
     clearTimeout(quiet); quiet = setTimeout(() => (busy = false), 750);
   };
+  /** Gidilecek durak: aşağı/yukarı yöndeki ilk durak, bir ekran yükseklikten yakınsa */
+  const next = (dir) => {
+    const st = stops(), y = scrollY, room = innerHeight - hh();
+    const last = st[st.length - 1];
+    if (dir > 0) {
+      if (y >= last - 4) return null;                       // son duraktan sonrası serbest
+      const n = st.find((v) => v > y + 4);
+      return n != null && n - y <= room + 4 ? n : null;
+    }
+    if (y > last + room) return null;                       // son durağın çok altında: serbest
+    const pv = [...st].reverse().find((v) => v < y - 4);
+    return pv != null && y - pv <= room + 4 ? pv : null;
+  };
   const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable;
   const blocked = () => document.body.classList.contains('nav-open') || document.querySelector('.overlay.open, .cal-pop.open, #calSub:not([hidden])');
   addEventListener('wheel', (e) => {
     if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX) || blocked()) return;
-    if (busy) {   // dokunmatik yüzeyin süren kaydırması (ivme) bitene kadar sayfa yerinde kalsın
+    if (e.target.closest?.('#dayBar, .tesis-track, .hsteps')) { if (Math.abs(e.deltaX) > 0) return; }
+    if (busy) {   // dokunmatik yüzeyin süren kaydırması (ivme) bitene kadar sayfa durakta kalsın
       e.preventDefault(); clearTimeout(quiet); quiet = setTimeout(() => (busy = false), 250); return;
     }
-    const t = target(), y = scrollY;
-    if (e.deltaY > 0 && y < t - 4) { e.preventDefault(); go(t); }
-    else if (e.deltaY < 0 && y > 4 && y <= t + 4) { e.preventDefault(); go(0); }
+    const t = next(Math.sign(e.deltaY));
+    if (t != null) { e.preventDefault(); go(t); }
   }, { passive: false });
   addEventListener('keydown', (e) => {
     if (typing() || blocked() || e.altKey || e.ctrlKey || e.metaKey) return;
-    const down = ['PageDown', 'ArrowDown'].includes(e.key) || (e.key === ' ' && !e.shiftKey);
-    const up = ['PageUp', 'ArrowUp'].includes(e.key) || (e.key === ' ' && e.shiftKey);
-    const t = target(), y = scrollY;
-    if (down && y < t - 4) { e.preventDefault(); go(t); }
-    else if (up && y > 4 && y <= t + 4) { e.preventDefault(); go(0); }
+    const dir = ['PageDown', 'ArrowDown'].includes(e.key) || (e.key === ' ' && !e.shiftKey) ? 1
+      : ['PageUp', 'ArrowUp'].includes(e.key) || (e.key === ' ' && e.shiftKey) ? -1 : 0;
+    if (!dir) return;
+    const t = next(dir);
+    if (t != null) { e.preventDefault(); go(t); }
   });
 })();
