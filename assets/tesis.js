@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, mountChrome, initAccount, cssUrl, fmtDate, requirementParts } from './lib.js?v=55';
+import { sb, $, esc, errMsg, mountChrome, initAccount, cssUrl, fmtDate, requirementParts } from './lib.js?v=56';
 
 mountChrome('tesis');
 initAccount();
