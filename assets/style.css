@@ -1305,7 +1305,8 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
 .hcards .wcard{display:grid;grid-template-columns:104px minmax(0,1fr);column-gap:14px;row-gap:0;align-content:start;padding:10px}
 .hcards .wcard>*{grid-column:2;min-width:0}
 .hcards .wcard>.wimg{grid-column:1;grid-row:1/span 30;width:104px;height:auto;aspect-ratio:3/4;align-self:start}
-.hcards .wcard>.wimg .badge{font-size:9px;padding:2px 6px;top:6px;left:6px;right:6px;text-align:center;white-space:normal;line-height:1.25}
+.hcards .wcard>.wimg .badge{font-size:9px;padding:2px 6px;top:6px;left:6px}
+.hcards .wcard.ext>.wimg .badge{right:6px;text-align:center;white-space:normal;line-height:1.25}
 .hcards .wcard>.wimg>svg{width:32px;height:32px}
 .hcards .wcard .dept{margin-top:0;font-size:10px}
 .hcards .wcard h3{font-size:14px;margin:3px 0 4px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -1333,3 +1334,9 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
 @media (max-width:900px){.koro-list.hcards{grid-template-columns:1fr}}
 @media (max-width:640px){.grid.hcards{grid-template-columns:1fr}}
 @media (max-width:560px){.hcards .koro{grid-template-columns:96px minmax(0,1fr)}.hcards .koro-img{width:96px}}
+/* listelerde de takvim kartlarındaki gibi: uzun açıklama, doluluk çubuğu ve ek etiketler kartta gösterilmez */
+.hcards .wcard>p.muted,.hcards .wcard>.seats,.hcards .wcard>.ev-info,.hcards .wcard>.term-chip,.hcards .wcard>.seat-txt:not(:last-of-type){display:none}
+.hcards .wcard>.wimg .badge.kid{display:none}
+.hcards .wcard .times{margin:4px 0 0}
+.hcards .wcard.ev .times,.hcards .wcard.ev>.seat-txt,.hcards .wcard.ev>.meta:last-of-type{margin-bottom:0}
+.hcards .wcard .my-regs{font-size:11px;margin-top:4px}
