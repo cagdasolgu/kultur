@@ -1,7 +1,8 @@
-import { openPlan } from './yillik-plan.js?v=44';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=44';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=44';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=44';
+import { openPlan } from './yillik-plan.js?v=45';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=45';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=45';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=45';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=45';
 
 mountChrome();
 
@@ -82,6 +83,7 @@ async function loadAll() {
   loadHallApps();                // salon tahsisi: yeni başvuru sayısı
   trackBadge();                  // takip çizelgesi: eksik bilgili yaklaşan kayıtlar
   artistBadge();                 // sanatçı başvuruları: yeni başvurular
+  reportBadge();                 // etkinlik raporları: raporu girilmemiş geçmiş etkinlikler
 }
 
 function renderStats() {
@@ -1468,13 +1470,14 @@ $('#hsTabs').addEventListener('click', (e) => {
 [wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
 document.addEventListener('keydown', (e) => e.key === 'Escape' && [wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.classList.remove('open')));
 
-const TABS = ['ws', 'regs', 'absences', 'rules', 'cats', 'plan', 'studio', 'hall', 'track', 'artist', 'ext', 'depts', 'venues', 'staff', 'banners', 'site'];
+const TABS = ['ws', 'regs', 'absences', 'rules', 'cats', 'plan', 'report', 'studio', 'hall', 'track', 'artist', 'ext', 'depts', 'venues', 'staff', 'banners', 'site'];
 function switchTab(t) {
   document.querySelectorAll('#adminTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
-  $('#adminH').textContent = $(`#adminTabs [data-t="${t}"]`).textContent.trim();
+  const tb = $(`#adminTabs [data-t="${t}"]`).cloneNode(true); tb.querySelectorAll('.tab-badge').forEach((x) => x.remove());
+  $('#adminH').textContent = tb.textContent.trim();   // rozet sayısı başlığa karışmasın
   TABS.forEach((x) => ($('#tab-' + x).style.display = x === t ? '' : 'none'));
   history.replaceState(null, '', '#' + t);
-  document.body.classList.toggle('trk', t === 'track' || t === 'plan');   // geniş sayfa, dar yan menü
+  document.body.classList.toggle('trk', t === 'track' || t === 'plan' || t === 'report');   // geniş sayfa, dar yan menü
   applyRail();
   if (t === 'staff') loadStaff();
   if (t === 'ext') loadExt();
@@ -1483,6 +1486,7 @@ function switchTab(t) {
   if (t === 'track') openTrack();
   if (t === 'artist') openArtists();
   if (t === 'plan') openPlan();
+  if (t === 'report') openReports();
 }
 $('#adminTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) switchTab(b.dataset.t); });
 /* Yan menüyü daralt (tercih hatırlanır; takip çizelgesinde varsayılan dar) */
