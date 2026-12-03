@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=46';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=47';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -138,8 +138,42 @@ const I = {
   ig: '<svg class="i" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".5"/></svg>',
   user: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
   menu: '<svg class="i" style="width:26px;height:26px" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>',
+  close: '<svg class="i" style="width:26px;height:26px" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
 };
 export { I as ICONS };
+
+/* Mobil menü: sağdan açılan panel; üst başlık ve logo görünür kalır, alt menüler dokununca açılır */
+function mobileNav() {
+  const nav = $('#mainNav'), burger = $('#burger');
+  if (!nav || !burger) return;
+  const mq = matchMedia('(max-width:960px)');
+  const back = document.createElement('div'); back.className = 'nav-backdrop'; document.body.append(back);
+  const setOpen = (on) => {
+    const hb = document.querySelector('header')?.getBoundingClientRect().bottom || 72;
+    document.documentElement.style.setProperty('--hh', `${Math.max(0, Math.round(hb))}px`);
+    nav.classList.toggle('open', on); document.body.classList.toggle('nav-open', on);
+    burger.setAttribute('aria-expanded', String(on)); burger.setAttribute('aria-label', on ? 'Menüyü kapat' : 'Menü');
+    burger.innerHTML = on ? I.close : I.menu;
+    if (!on) nav.querySelectorAll('.dd.open').forEach((d) => d.classList.remove('open'));
+  };
+  burger.addEventListener('click', () => setOpen(!nav.classList.contains('open')));
+  back.addEventListener('click', () => setOpen(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) setOpen(false); });
+  mq.addEventListener?.('change', () => setOpen(false));
+  nav.addEventListener('click', (e) => {
+    if (!mq.matches) return;
+    const top = e.target.closest('.dd-top');
+    if (top) {   // ilk dokunuş alt menüyü açar (alt menünün ilk satırı zaten "Tümü")
+      e.preventDefault();
+      const dd = top.parentElement, was = dd.classList.contains('open');
+      nav.querySelectorAll('.dd.open').forEach((d) => d.classList.remove('open'));
+      dd.classList.toggle('open', !was);
+      top.blur();
+      return;
+    }
+    if (e.target.closest('a')) setOpen(false);
+  });
+}
 
 export function mountChrome(active = '') {
   const h = $('#site-header');
@@ -150,7 +184,7 @@ export function mountChrome(active = '') {
     <div class="header-right">
       <div class="topbar">
         <a href="index.html#sss" class="hide-m">${I.search}Nasıl yardımcı olabiliriz?</a>
-        <a href="tel:4441603">${I.phone}444 16 03</a>
+        <a href="tel:4441603" aria-label="Çağrı merkezi 444 16 03">${I.phone}<span class="tb-txt">444 16 03</span></a>
         <span class="social hide-m"><a href="https://www.facebook.com/nilufersanat" target="_blank" rel="noopener" aria-label="Nilüfer Sanat Facebook">${I.fb}</a><a href="https://www.instagram.com/nilufersanat" target="_blank" rel="noopener" aria-label="Nilüfer Sanat Instagram">${I.ig}</a></span>
         <span class="acc-wrap" id="accWrap"><a href="giris.html" class="acc" id="accBtn">${I.user}<span id="accName">Giriş / Üye Ol</span></a></span>
       </div>
@@ -170,8 +204,10 @@ export function mountChrome(active = '') {
             <div class="dd-menu" id="ddVen"><a href="index.html#tesisler">Tüm tesisler</a></div></div>
           <a href="hesabim.html" ${active === 'hesap' ? 'class="active"' : ''}>Kayıtlarım</a>
           <a href="index.html#sss">S.S.S.</a>
+          <div class="nav-foot"><a href="tel:4441603">${I.phone}Çağrı Merkezi 444 16 03</a>
+            <span><a href="https://www.facebook.com/nilufersanat" target="_blank" rel="noopener" aria-label="Facebook">${I.fb}</a><a href="https://www.instagram.com/nilufersanat" target="_blank" rel="noopener" aria-label="Instagram">${I.ig}</a></span></div>
         </nav>
-        <button class="burger" id="burger" aria-label="Menü">${I.menu}</button>
+        <button class="burger" id="burger" aria-label="Menü" aria-expanded="false" aria-controls="mainNav">${I.menu}</button>
       </div>
     </div>
   </div>
@@ -195,7 +231,7 @@ export function mountChrome(active = '') {
     <p class="copy">Nilüfer Belediyesi. Copyright ©${new Date().getFullYear()} Tüm Hakları Saklıdır.</p>
   </div>
 </footer>`;
-  $('#burger')?.addEventListener('click', () => $('#mainNav').classList.toggle('open'));
+  mobileNav();
   fillCategoryMenus().catch(() => {});
   applyGroupNames().catch(() => {});
   applySettings().catch(() => {});
