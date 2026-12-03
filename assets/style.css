@@ -1388,3 +1388,22 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
   @keyframes calUp{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
 }
 @media (max-width:380px){.cal-add span{display:none}.cal-add{padding:0 9px}}
+
+/* Kayan banner (yalnız masaüstü/tablet): etiket başlığın sonunda, "Tümünü gör" sayıyla aynı satırda */
+@media (min-width:561px){
+  .ps-body h2 .ptag{display:inline-block;vertical-align:middle;margin:0 0 0 10px;position:relative;top:-2px;align-self:auto;white-space:nowrap}
+  .ps-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .ps-row .btn{margin-top:0!important;align-self:auto}
+}
+/* Mobil: önceki düzen (etiket başlığın üstünde; sayı, alt kategoriler ve düğme ayrı satırlarda) */
+@media (max-width:560px){
+  .ps-body h2{display:flex;flex-direction:column-reverse;align-items:flex-start;gap:5px}
+  .ps-row{display:contents}
+  .ps-body>h2{order:0}.ps-body>p{order:1}.ps-body .pcount{order:2}.ps-body>.subs{order:3}.ps-body .btn{order:4}
+}
+
+/* Yatay kartlarda içerik çerçevede dikey ortalı */
+#dayTrack .wcard,.hcards .wcard,.hcards .koro{align-content:center;align-items:center}
+#dayTrack .wcard>.wimg,.hcards .wcard>.wimg,.hcards .koro-img{align-self:center}
+.hcards .koro-body{justify-content:center}
+.hcards .koro-actions{margin-top:0}

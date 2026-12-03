@@ -1,5 +1,5 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=51';
-import { SUPABASE_URL } from './config.js?v=51';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=55';
+import { SUPABASE_URL } from './config.js?v=55';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -46,10 +46,9 @@ function renderHero(banners) {
   // 2) Üst kategoriler
   const prog = (href, tag, title, text, count, imgs, color, subs) => slides.push(`<div class="slide prog-slide" style="${imgs[0] ? `--img:${cssUrl(imgs[0])}` : ''};--c:${esc(color)}">
       <div class="ps-bg"></div>
-      <div class="ps-body"><span class="ptag">${tag}</span><h2>${title}</h2><p>${text}</p>
-        <div class="pcount">${count}</div>
-        ${subs.length ? `<div class="subs">${subs.join('')}</div>` : ''}
-        <a class="btn lg" href="${href}">Tümünü gör →</a></div>
+      <div class="ps-body"><h2>${title}<span class="ptag">${tag}</span></h2><p>${text}</p>
+        <div class="ps-row"><span class="pcount">${count}</span><a class="btn lg" href="${href}">Tümünü gör →</a></div>
+        ${subs.length ? `<div class="subs">${subs.join('')}</div>` : ''}</div>
       ${imgs.length > 1 ? `<div class="ps-thumbs">${imgs.slice(0, 3).map((u) => `<span style="background-image:${cssUrl(u)}"></span>`).join('')}</div>` : ''}
     </div>`);
   const ev = shows(), evc = evCats().filter((c) => ev.some((x) => x.category_id === c.id));
@@ -75,9 +74,9 @@ function renderHero(banners) {
   // Müzik stüdyosu randevusu
   slides.push(`<div class="slide prog-slide" style="--c:#0f766e">
       <div class="ps-bg" style="background:linear-gradient(120deg,#0f766e,#134e4a)"></div>
-      <div class="ps-body"><span class="ptag">Randevu</span><h2>23 Nisan Müzik Stüdyosu</h2>
+      <div class="ps-body"><h2>23 Nisan Müzik Stüdyosu<span class="ptag">Randevu</span></h2>
         <p>Prova ve kayıt için boş saatleri takvimden görün, çevrimiçi randevu alın.</p>
-        <a class="btn lg" href="studyo.html">Boş saatleri gör →</a></div>
+        <div class="ps-row"><a class="btn lg" href="studyo.html">Boş saatleri gör →</a></div></div>
     </div>`);
   // 3) Yönetici bannerları
   banners.forEach((b) => {
