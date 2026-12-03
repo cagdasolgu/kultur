@@ -1036,3 +1036,24 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
 .grp-table td:nth-child(5) input{min-width:260px}
 .grp-table tfoot td{background:#f0fbfc;border-top:2px solid var(--line)}
 #grpErr:not(:empty){display:block}
+
+/* Yönetim: yıllık etkinlik planı */
+.pl-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.pl-top .tr-act{margin-left:auto}
+.pl-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.pl-m{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 4px;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;transition:all .15s}
+.pl-m b{font-size:13px;color:var(--text)}
+.pl-m span{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.pl-m.now{border-color:var(--primary)}
+.pl-m:hover{border-color:var(--primary)}
+.pl-m.on{background:var(--primary);border-color:var(--primary)}
+.pl-m.on b,.pl-m.on span{color:#fff}
+.pl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.pl-head h3{font-size:18px;font-weight:700}
+.pl-head h3 small{font-size:12px;color:var(--muted);font-weight:500;margin-left:6px}
+.pl-table tbody tr{cursor:pointer}
+.pl-table tbody tr:hover td{background:#f8fafc}
+.pl-table td{vertical-align:top}
+.pl-cancel td{opacity:.5;text-decoration:line-through}
+@media (max-width:900px){.pl-months{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (max-width:520px){.pl-months{grid-template-columns:repeat(4,minmax(0,1fr))}}

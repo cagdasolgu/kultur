@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=40';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=41';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
