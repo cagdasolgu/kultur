@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=64">
+<link rel="stylesheet" href="assets/style.css?v=65">
 </head>
 <body>
 <div id="site-header"></div>
@@ -400,11 +400,16 @@
     <section id="tab-plan" style="display:none">
       <div class="pl-top">
         <div class="tr-month"><button class="nav-btn" id="plPrev" aria-label="Önceki yıl">‹</button><b id="plYear"></b><button class="nav-btn" id="plNext" aria-label="Sonraki yıl">›</button></div>
-        <div class="tr-act">
-          <button class="btn sm ghost" id="plCsv">Yılın tamamı (CSV)</button>
-          <button class="btn sm ghost" id="plXlsx">Excel indir</button>
-          <button class="btn sm ghost" id="plPdf">PDF / Yazdır</button>
-          <button class="btn" id="plNew">+ Etkinlik ekle</button>
+        <div class="tr-act pl-act">
+          <div class="pl-dlwrap">
+            <button class="btn sm ghost pl-dlbtn" type="button" id="plDlBtn" aria-expanded="false" aria-controls="plDl"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>İndir ▾</button>
+            <div class="pl-dl" id="plDl">
+              <button class="btn sm ghost" id="plXlsx">Excel indir</button>
+              <button class="btn sm ghost" id="plPdf">PDF / Yazdır</button>
+              <button class="btn sm ghost" id="plCsv">Yılın tamamı (CSV)</button>
+            </div>
+          </div>
+          <button class="btn" id="plNew"><span class="pl-new-l">+ Etkinlik ekle</span><span class="pl-new-s">+ Ekle</span></button>
         </div>
       </div>
       <div class="pl-months" id="plMonths"></div><div id="plBody"></div>
@@ -828,6 +833,6 @@
     <pre id="mmBody" class="mail-pre"></pre>
   </div>
 </div>
-<script type="module" src="assets/admin.js?v=64"></script>
+<script type="module" src="assets/admin.js?v=65"></script>
 </body>
 </html>

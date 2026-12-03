@@ -1498,3 +1498,54 @@ img.logo-wait{visibility:hidden;min-width:150px}
   .admin-bar .page-sub{font-size:13px}
   .admin-main>.admin-h{display:none}   /* bölüm adı zaten düğmede yazıyor */
 }
+
+/* Yıllık Etkinlik Planı: indirme menüsü ve mobil kart görünümü */
+.pl-dlwrap,.pl-dl{display:contents}
+.pl-dlbtn,.pl-new-s,.pl-cards{display:none}
+@media (max-width:640px){
+  .pl-top{flex-wrap:nowrap;gap:8px;margin-bottom:10px}
+  .pl-top .tr-month{flex:0 0 auto}
+  .pl-top .tr-month b{font-size:17px;min-width:44px;text-align:center}
+  .pl-act{width:auto!important;margin-left:auto!important;gap:6px;align-items:center}
+  .pl-dlwrap{display:block;position:relative}
+  .pl-dlbtn{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  .pl-dlbtn .i{width:15px;height:15px}
+  .pl-dl{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:25;flex-direction:column;gap:2px;min-width:210px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.16);padding:6px}
+  .pl-dl.open{display:flex}
+  .pl-dl .btn{width:100%;justify-content:flex-start;text-align:left;border:0;border-radius:8px;padding:10px 12px;background:none}
+  .pl-dl .btn:hover{background:var(--soft)}
+  .pl-new-l{display:none}.pl-new-s{display:inline}
+  #plNew{padding:8px 14px;font-size:13px;white-space:nowrap}
+  /* aylar: tek satır, yana kaydırılır */
+  .pl-months{display:flex!important;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:2px 16px 4px;scroll-snap-type:x proximity}
+  .pl-months::-webkit-scrollbar{display:none}
+  .pl-m{flex:0 0 auto;min-width:64px;padding:6px 10px;scroll-snap-align:center}
+  .pl-m b{font-size:13px}.pl-m span{font-size:10px}
+  /* liste: tablo yerine kartlar */
+  #plBody .table-wrap,#plBody .pl-note{display:none}
+  .pl-head{margin-bottom:8px}
+  .pl-head h3{font-size:16px}
+  .pl-head .btn{padding:6px 10px;font-size:12px}
+  .pl-cards{display:flex;flex-direction:column;gap:8px}
+  .pl-card{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;background:#fff;border:1px solid var(--line);border-left:4px solid #f59e0b;border-radius:12px;padding:10px 12px 10px 10px;cursor:pointer}
+  .pl-card:active{background:#f8fafc}
+  .pl-card.st-gerceklesti{border-left-color:#16a34a}
+  .pl-card.st-ertelendi{border-left-color:#ea580c}
+  .pl-card.st-iptal{border-left-color:#cbd5e1;opacity:.6}
+  .pl-card.st-iptal h4{text-decoration:line-through}
+  .plc-date{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f0fafb;border-radius:10px;padding:6px 2px;align-self:start;text-align:center}
+  .plc-date b{font-size:22px;line-height:1.05;color:var(--primary);font-weight:800}
+  .plc-date b.long{font-size:15px}
+  .plc-date span{font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;white-space:nowrap}
+  .plc-date span.long{font-size:9.5px;letter-spacing:-.2px}
+  .plc-date small{font-size:10.5px;color:var(--muted);margin-top:1px}
+  .plc-body{min-width:0;display:flex;flex-direction:column;gap:3px}
+  .plc-body h4{font-size:15px;font-weight:700;color:var(--text);line-height:1.3}
+  .plc-line{font-size:12.5px;color:#475467;line-height:1.35}
+  .plc-time{font-weight:700;color:var(--text)}
+  .plc-off{color:var(--muted);font-size:12px}
+  .plc-note{font-size:12px;color:#475467;background:#f8fafc;border-radius:6px;padding:4px 8px;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .plc-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px}
+  .plc-ck{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-left:auto}
+  .pl-empty{text-align:center;color:var(--muted);font-size:13px;padding:28px 12px;border:1px dashed var(--line);border-radius:12px}
+}

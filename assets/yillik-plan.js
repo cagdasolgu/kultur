@@ -1,8 +1,8 @@
 // Yönetim paneli: Yıllık Etkinlik Planı (kalite dokümanı H3.01.F01 "Etkinlik Programı")
 // Ay ay listelenir; her ay dokümanın Excel şablonuyla indirilir (assets/xlsx-sablon.js).
-import { sb, $, esc, errMsg, toast } from './lib.js?v=64';
-import { buildProgramXlsx } from './xlsx-sablon.js?v=64';
-import { openChecklist, checkCounts } from './kontrol-listesi.js?v=64';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=65';
+import { buildProgramXlsx } from './xlsx-sablon.js?v=65';
+import { openChecklist, checkCounts } from './kontrol-listesi.js?v=65';
 
 export const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -68,6 +68,7 @@ function render() {
     const now = `${year}-${pad(i + 1)}` === today.slice(0, 7);
     return `<button type="button" class="pl-m ${i === month ? 'on' : ''} ${now ? 'now' : ''}" data-m="${i}"><b>${a}</b><span>${n ? `${n} etkinlik` : '—'}</span></button>`;
   }).join('');
+  requestAnimationFrame(() => { const on = $('#plMonths .pl-m.on'), w = $('#plMonths'); if (on && w.scrollWidth > w.clientWidth) w.scrollTo({ left: on.offsetLeft - (w.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' }); });
   const list = items.filter((x) => inMonth(x, year, month));
   const active = list.filter((x) => x.status !== 'iptal');
   $('#plXlsx').textContent = `Excel indir (${AYLAR[month]} ${year})`;
@@ -86,7 +87,29 @@ function render() {
         <td><span class="status ${ST[x.status][1]}">${ST[x.status][0]}</span></td></tr>`).join('')
         || `<tr><td colspan="8" class="empty" style="padding:28px;text-align:center">${AYLAR[month]} ayı için henüz plan yok. “+ Bu aya etkinlik ekle” ile başlayın.</td></tr>`}</tbody>
     </table></div>
-    <p class="muted" style="font-size:12px;margin-top:8px">Excel, kalite dokümanı H3.01.F01 “Etkinlik Programı” şablonuyla oluşturulur. İptal edilen etkinlikler Excel'e yazılmaz; ertelenenler “Ertelendi” notuyla yazılır. Katılım sayıları, değerlendirmeler ve kontrol listeleri bu dosyalara yazılmaz. Aynı adlı etkinlik ertesi yıl plana eklendiğinde kontrol listesi otomatik kopyalanır.</p>`;
+    <div class="pl-cards">${list.map((x) => planCard(x)).join('') || `<p class="pl-empty">${AYLAR[month]} ayı için henüz plan yok.<br>“+ Ekle” ile başlayın.</p>`}</div>
+    <p class="muted pl-note" style="font-size:12px;margin-top:8px">Excel, kalite dokümanı H3.01.F01 “Etkinlik Programı” şablonuyla oluşturulur. İptal edilen etkinlikler Excel'e yazılmaz; ertelenenler “Ertelendi” notuyla yazılır. Katılım sayıları, değerlendirmeler ve kontrol listeleri bu dosyalara yazılmaz. Aynı adlı etkinlik ertesi yıl plana eklendiğinde kontrol listesi otomatik kopyalanır.</p>`;
+}
+
+/** Mobil: tablo yerine kart (tarih kutusu + başlık, saat/alan, büro, açıklama, durum ve kontrol listesi) */
+const AY3 = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const GUN3 = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+function planCard(x) {
+  const d = new Date(`${x.plan_date}T12:00:00`), e = x.end_date && x.end_date !== x.plan_date ? new Date(`${x.end_date}T12:00:00`) : null;
+  const day = e ? `${d.getDate()}–${e.getDate()}` : String(d.getDate());
+  const mon = e && e.getMonth() !== d.getMonth() ? `${AY3[d.getMonth()]}–${AY3[e.getMonth()]}` : AY3[d.getMonth()];
+  const sub = e ? `${Math.round((e - d) / 864e5) + 1} gün` : GUN3[d.getDay()];
+  const mgr = officeOf(x)?.manager_name;
+  return `<article class="pl-card st-${x.status}" data-id="${x.id}" tabindex="0">
+    <div class="plc-date"><b class="${day.length > 3 ? 'long' : ''}">${day}</b><span class="${mon.length > 3 ? 'long' : ''}">${mon}</span><small>${sub}</small></div>
+    <div class="plc-body">
+      <h4>${esc(x.title)}</h4>
+      ${x.time_text || x.place ? `<div class="plc-line">${[x.time_text ? `<span class="plc-time">${esc(x.time_text)}</span>` : '', x.place ? esc(x.place) : ''].filter(Boolean).join(' · ')}</div>` : ''}
+      ${officeText(x) ? `<div class="plc-line plc-off">${esc(officeText(x))}${mgr ? ` — ${esc(mgr)}` : ''}</div>` : ''}
+      ${x.notes ? `<div class="plc-note">${esc(x.notes)}</div>` : ''}
+      <div class="plc-foot"><span class="status ${ST[x.status][1]}">${ST[x.status][0]}</span><span class="plc-ck">Kontrol listesi ${ckPill(x)}</span></div>
+    </div>
+  </article>`;
 }
 
 /** Kontrol listesi ilerlemesi: tamamlanan / toplam */
@@ -151,13 +174,17 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') modal.clas
 $('#plPrev').addEventListener('click', () => { year--; load(); });
 $('#plNext').addEventListener('click', () => { year++; load(); });
 $('#plMonths').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; month = +b.dataset.m; render(); });
+/* İndir menüsü (mobilde tek düğme altında) */
+const setDl = (on) => { $('#plDl').classList.toggle('open', on); $('#plDlBtn').setAttribute('aria-expanded', String(on)); };
+$('#plDlBtn').addEventListener('click', (e) => { e.stopPropagation(); setDl(!$('#plDl').classList.contains('open')); });
+document.addEventListener('click', (e) => { if (!e.target.closest('#plDlBtn')) setDl(false); });
 $('#plNew').addEventListener('click', () => openForm());
 $('#plBody').addEventListener('click', (e) => {
   if (e.target.closest('[data-add]')) return openForm();
   const ck = e.target.closest('[data-ck]'); if (ck) return openCk(items.find((x) => x.id === +ck.dataset.ck));
-  const tr = e.target.closest('tr[data-id]'); if (tr) openForm(items.find((x) => x.id === +tr.dataset.id));
+  const tr = e.target.closest('tr[data-id], .pl-card[data-id]'); if (tr) openForm(items.find((x) => x.id === +tr.dataset.id));
 });
-$('#plBody').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.target.closest('button')) { const tr = e.target.closest('tr[data-id]'); if (tr) openForm(items.find((x) => x.id === +tr.dataset.id)); } });
+$('#plBody').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.target.closest('button')) { const tr = e.target.closest('tr[data-id], .pl-card[data-id]'); if (tr) openForm(items.find((x) => x.id === +tr.dataset.id)); } });
 
 /* ---------- Excel (kalite dokümanı şablonu) ---------- */
 $('#plXlsx').addEventListener('click', async () => {

@@ -1,6 +1,6 @@
 // Ücretli Atölye ve Kurslar: alt kategoriler (Enstrüman, Dans, Güzel Sanatlar, Drama, Korolar).
 // Veriler nilufersanatatolye.com'dan günde iki kez çekilir (external_events); kayıt kaynak sitede yapılır.
-import { sb, esc, $, errMsg, mountChrome, initAccount, cssUrl, safeHref } from './lib.js?v=64';
+import { sb, esc, $, errMsg, mountChrome, initAccount, cssUrl, safeHref } from './lib.js?v=65';
 
 const PAID = ['uzun', 'koro'];            // koro: ayrı başvuru süreci, farklı kart
 mountChrome('ucretli');
