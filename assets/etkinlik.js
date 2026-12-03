@@ -1,5 +1,5 @@
 // Kültür-sanat etkinlikleri (sinema, tiyatro, konser, Pancar Deposu) — bilet.nilufer.bel.tr'den günde üç kez çekilir.
-import { sb, esc, $, errMsg, mountChrome, initAccount, eventCard, isUpcoming, dayKey, fmtDay } from './lib.js?v=47';
+import { sb, esc, $, errMsg, mountChrome, initAccount, eventCard, isUpcoming, dayKey, fmtDay } from './lib.js?v=49';
 
 mountChrome('etkinlik');
 initAccount();
@@ -56,11 +56,11 @@ function render() {
     const xs = days.get(k).sort((a, b) => firstAt(a, k).localeCompare(firstAt(b, k)));
     const label = k === today ? `Bugün <small>${fmtDay(k + 'T12:00:00+03:00')}</small>` : k === tomorrow ? `Yarın <small>${fmtDay(k + 'T12:00:00+03:00')}</small>` : fmtDay(k + 'T12:00:00+03:00');
     return `<div class="cat-section"><h3 class="cat-title"><i style="background:var(--primary)"></i>${label} <small>${xs.length} etkinlik</small></h3>
-      <div class="grid">${xs.map((x) => eventCard(x, catOf(x.category_id), k)).join('')}</div></div>`;
+      <div class="grid hcards">${xs.map((x) => eventCard(x, catOf(x.category_id), k)).join('')}</div></div>`;
   }).join('');
   const pending = limit ? [] : list.filter((i) => !i.next_at);
   if (pending.length) html += `<div class="cat-section"><h3 class="cat-title"><i style="background:#9ca3af"></i>Tarihi yakında açıklanacak <small>${pending.length} etkinlik</small></h3>
-      <div class="grid">${pending.map((x) => eventCard(x, catOf(x.category_id))).join('')}</div></div>`;
+      <div class="grid hcards">${pending.map((x) => eventCard(x, catOf(x.category_id))).join('')}</div></div>`;
   $('#list').innerHTML = html || '<div class="empty" style="margin-top:20px">Bu kriterlere uygun etkinlik bulunamadı.</div>';
 }
 const firstAt = (x, k) => (x.sessions || []).find((s) => dayKey(s.at) === k)?.at || x.next_at || '';

@@ -1,6 +1,6 @@
 // Ücretli Atölye ve Kurslar: alt kategoriler (Enstrüman, Dans, Güzel Sanatlar, Drama, Korolar).
 // Veriler nilufersanatatolye.com'dan günde iki kez çekilir (external_events); kayıt kaynak sitede yapılır.
-import { sb, esc, $, errMsg, mountChrome, initAccount, cssUrl, safeHref } from './lib.js?v=47';
+import { sb, esc, $, errMsg, mountChrome, initAccount, cssUrl, safeHref } from './lib.js?v=49';
 
 const PAID = ['uzun', 'koro'];            // koro: ayrı başvuru süreci, farklı kart
 mountChrome('ucretli');
@@ -113,7 +113,7 @@ function render() {
     const koro = c.kind === 'koro';
     return `<div class="cat-section" id="kategori-${c.id}"><h3 class="cat-title"><i style="background:${esc(c.color)}"></i>${esc(c.name)} <small>${xs.length} ${koro ? 'koro' : 'atölye'}</small></h3>
       ${c.description ? `<p class="muted" style="margin:-8px 0 14px">${esc(c.description)}</p>` : ''}
-      ${koro ? `<div class="koro-list">${xs.map(koroCard).join('')}</div>` : `<div class="grid">${xs.map(card).join('')}</div>`}</div>`;
+      ${koro ? `<div class="koro-list hcards">${xs.map(koroCard).join('')}</div>` : `<div class="grid hcards">${xs.map(card).join('')}</div>`}</div>`;
   }).join('');
   $('#list').innerHTML = html || '<div class="empty" style="margin-top:20px">Bu kriterlere uygun atölye bulunamadı.</div>';
 }

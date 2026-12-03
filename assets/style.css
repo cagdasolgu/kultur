@@ -1299,3 +1299,44 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
   .hero-box{height:236px}
   .ps-body h2{font-size:18px}
 }
+
+/* ===== Yatay kompakt kartlar (Etkinlik Takvimi kartlarıyla aynı ölçü) — Uzun Dönem Sanat Eğitimleri ve korolar ===== */
+.grid.hcards{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.hcards .wcard{display:grid;grid-template-columns:104px minmax(0,1fr);column-gap:14px;row-gap:0;align-content:start;padding:10px}
+.hcards .wcard>*{grid-column:2;min-width:0}
+.hcards .wcard>.wimg{grid-column:1;grid-row:1/span 30;width:104px;height:auto;aspect-ratio:3/4;align-self:start}
+.hcards .wcard>.wimg .badge{font-size:9px;padding:2px 6px;top:6px;left:6px}
+.hcards .wcard.ext>.wimg .badge{right:6px;text-align:center;white-space:normal;line-height:1.25}
+.hcards .wcard>.wimg>svg{width:32px;height:32px}
+.hcards .wcard .dept{margin-top:0;font-size:10px}
+.hcards .wcard h3{font-size:14px;margin:3px 0 4px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hcards .wcard .meta{font-size:11.5px;margin-top:2px;align-items:flex-start}
+.hcards .wcard .meta svg{flex:0 0 auto;margin-top:1px}
+.hcards .wcard .meta span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hcards .wcard .reqs{margin:0 0 2px}
+.hcards .wcard .req{font-size:10px;padding:1px 6px}
+.hcards .wcard .btn{width:auto;justify-self:start;margin-top:8px;padding:7px 14px;font-size:12px}
+/* korolar */
+.koro-list.hcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hcards .koro{grid-template-columns:104px minmax(0,1fr);column-gap:14px;padding:10px;border-radius:var(--radius);transition:box-shadow .2s}
+.hcards .koro:hover{box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.hcards .koro-img{width:104px;min-height:0;aspect-ratio:3/4;border-radius:8px;align-self:start}
+.hcards .koro-img .i,.hcards .koro-img svg{width:32px;height:32px}
+.hcards .koro-body{padding:0;min-width:0}
+.hcards .koro-body .status{font-size:10px;padding:2px 8px}
+.hcards .koro-body h3{font-size:14px;margin:4px 0 4px;line-height:1.3}
+.hcards .koro-body .reqs{margin-top:0}
+.hcards .koro-body .meta{font-size:11.5px;margin-top:2px}
+.hcards .koro-body p.muted{font-size:12px!important;margin-top:4px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hcards .koro-actions{padding-top:8px}
+.hcards .koro-actions .btn{padding:7px 14px;font-size:12px}
+@media (max-width:1100px){.grid.hcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.koro-list.hcards{grid-template-columns:1fr}}
+@media (max-width:640px){.grid.hcards{grid-template-columns:1fr}}
+@media (max-width:560px){.hcards .koro{grid-template-columns:96px minmax(0,1fr)}.hcards .koro-img{width:96px}}
+/* listelerde de takvim kartlarındaki gibi: uzun açıklama, doluluk çubuğu ve ek etiketler kartta gösterilmez */
+.hcards .wcard>p.muted,.hcards .wcard>.seats,.hcards .wcard>.ev-info,.hcards .wcard>.term-chip,.hcards .wcard>.seat-txt:not(:last-of-type){display:none}
+.hcards .wcard>.wimg .badge.kid{display:none}
+.hcards .wcard .times{margin:4px 0 0}
+.hcards .wcard.ev .times,.hcards .wcard.ev>.seat-txt,.hcards .wcard.ev>.meta:last-of-type{margin-bottom:0}
+.hcards .wcard .my-regs{font-size:11px;margin-top:4px}
