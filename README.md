@@ -51,6 +51,7 @@ Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de
 19. `supabase/019_buro_sorumlulari.sql` – `offices.manager_name` (büro sorumlusu); Kültür ve Sosyal İşler Müdürlüğü büroları ve sorumluları eklenir; `plan_items.office_id` (yıllık planda büro listeden seçilir).
 20. `supabase/020_plan_katilim.sql` – `plan_items.attendance` (etkinlik katılımcı sayısı); yıllık planda girilir, “Katılım raporu” görünümünde Excel/PDF olarak alınır.
 21. `supabase/021_etkinlik_degerlendirme.sql` – plan etkinlikleri için değerlendirme puanı, değerlendirme, iyileştirme önerileri ve notlar; “Etkinlik Raporları” sayfasında girilir. Plan Excel/PDF dosyalarına katılım ve değerlendirme yazılmaz.
+22. `supabase/022_kontrol_listeleri.sql` – etkinlik kontrol listeleri (`plan_checks`, H3.01.F04) ve hazır maddeler (`check_library`). Aynı adlı etkinlik (adındaki sayılar yok sayılır) ertesi yıl plana girince önceki yılın listesi durumları sıfırlanarak otomatik kopyalanır; `plan_checks_ensure`, `plan_checks_copy_from`.
 
 **Sayfa yapısı:**
 - `index.html` → **Etkinlikler**: yalnızca önümüzdeki 7 gün içinde seansı olan ücretsiz etkinlikler, güne göre (Bugün / Yarın / gün adı); üstte iki üst kategori kartı ve alt kategori bağlantıları.
