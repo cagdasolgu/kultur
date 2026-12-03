@@ -1447,3 +1447,11 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;min-width:1100px;t
   .hsteps li::before{width:26px;height:26px;font-size:13px}
   .hsteps li:not(:last-child)::after{display:none}
 }
+
+/* Ana sayfa kademeli kaydırma (dokunmatik): açılış ve Etkinlik Takvimi birer durak; sonrası serbest */
+@media (hover:none) and (pointer:coarse){
+  html.snap-home{scroll-snap-type:y proximity}
+  html.snap-home body[data-page=home]>main>.hero,html.snap-home body[data-page=home] .hero{scroll-snap-align:start;scroll-margin-top:var(--snap-top,80px)}
+  html.snap-home #etkinlikler{scroll-snap-align:start;scroll-margin-top:var(--snap-top,80px)}
+}
+@media (prefers-reduced-motion:reduce){html.snap-home{scroll-snap-type:none}}
