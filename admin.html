@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=42">
+<link rel="stylesheet" href="assets/style.css?v=43">
 </head>
 <body>
 <div id="site-header"></div>
@@ -401,6 +401,7 @@
         <div class="tr-act">
           <button class="btn sm ghost" id="plCsv">Yılın tamamı (CSV)</button>
           <button class="btn sm ghost" id="plXlsx">Excel indir</button>
+          <button class="btn sm ghost" id="plPdf">PDF / Yazdır</button>
           <button class="btn" id="plNew">+ Etkinlik ekle</button>
         </div>
       </div>
@@ -685,6 +686,7 @@
     <div id="amBody"></div>
   </div>
 </div>
+<div id="plPrint" aria-hidden="true"></div>
 <div class="overlay" id="planModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pmTitle" style="max-width:680px">
     <div class="modal-head"><h3 id="pmTitle">Etkinlik ekle</h3><button class="x" data-close aria-label="Kapat">×</button></div>
@@ -719,6 +721,6 @@
     <pre id="mmBody" class="mail-pre"></pre>
   </div>
 </div>
-<script type="module" src="assets/admin.js?v=42"></script>
+<script type="module" src="assets/admin.js?v=43"></script>
 </body>
 </html>

@@ -8,8 +8,16 @@ const FIRST_ROW = 8, TEMPLATE_ROWS = 20;            // şablonda 8–27. satırl
 /* ---------- zip okuma / yazma ---------- */
 const u16 = (b, o) => b[o] | (b[o + 1] << 8);
 const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
-async function inflate(data) {
-  const s = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+const hasRaw = (() => { try { new DecompressionStream('deflate-raw'); return true; } catch { return false; } })();
+async function inflate(data, crc, size) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('Tarayıcınız Excel dosyası oluşturmayı desteklemiyor; tarayıcıyı güncelleyin ya da PDF olarak indirin.');
+  let s;
+  if (hasRaw) s = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  else {   // eski tarayıcılar: ham veriyi gzip kabına sarıp açar
+    const w32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+    const gz = new Blob([new Uint8Array([0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 255]), data, new Uint8Array([...w32(crc), ...w32(size)])]);
+    s = gz.stream().pipeThrough(new DecompressionStream('gzip'));
+  }
   return new Uint8Array(await new Response(s).arrayBuffer());
 }
 async function unzip(buf) {
@@ -20,17 +28,18 @@ async function unzip(buf) {
   const n = u16(b, e + 10); let p = u32(b, e + 16);
   const files = [];
   for (let i = 0; i < n; i++) {
-    const method = u16(b, p + 10), csize = u32(b, p + 20), nlen = u16(b, p + 28), xlen = u16(b, p + 30), clen = u16(b, p + 32), off = u32(b, p + 42);
+    const method = u16(b, p + 10), crc = u32(b, p + 16), csize = u32(b, p + 20), usize = u32(b, p + 24), nlen = u16(b, p + 28), xlen = u16(b, p + 30), clen = u16(b, p + 32), off = u32(b, p + 42);
     const name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + nlen));
     const data0 = off + 30 + u16(b, off + 26) + u16(b, off + 28);
     const raw = b.subarray(data0, data0 + csize);
-    files.push({ name, data: method === 0 ? raw.slice() : await inflate(raw) });
+    files.push({ name, data: method === 0 ? raw.slice() : await inflate(raw, crc, usize) });
     p += 46 + nlen + xlen + clen;
   }
   return files;
 }
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc32 = (d) => { let c = 0xffffffff; for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+const canDeflate = (() => { try { new CompressionStream('deflate-raw'); return true; } catch { return false; } })();
 async function deflate(data) {
   const s = new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   return new Uint8Array(await new Response(s).arrayBuffer());
@@ -39,8 +48,8 @@ async function zip(files) {
   const parts = [], central = []; let off = 0;
   const w16 = (v) => [v & 255, (v >>> 8) & 255], w32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
   for (const f of files) {
-    const name = new TextEncoder().encode(f.name), crc = crc32(f.data), comp = await deflate(f.data);
-    const head = [...w16(20), ...w16(0x0800), ...w16(8), ...w16(0), ...w16(0x21), ...w32(crc), ...w32(comp.length), ...w32(f.data.length), ...w16(name.length), ...w16(0)];
+    const name = new TextEncoder().encode(f.name), crc = crc32(f.data), comp = canDeflate ? await deflate(f.data) : f.data;   // sıkıştırma yoksa saklanır
+    const head = [...w16(20), ...w16(0x0800), ...w16(canDeflate ? 8 : 0), ...w16(0), ...w16(0x21), ...w32(crc), ...w32(comp.length), ...w32(f.data.length), ...w16(name.length), ...w16(0)];
     parts.push(new Uint8Array([...w32(0x04034b50), ...head]), name, comp);
     central.push(new Uint8Array([...w32(0x02014b50), ...w16(20), ...head, ...w16(0), ...w16(0), ...w16(0), ...w32(0), ...w32(off)]), name);
     off += 30 + name.length + comp.length;

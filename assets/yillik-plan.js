@@ -1,7 +1,7 @@
 // Yönetim paneli: Yıllık Etkinlik Planı (kalite dokümanı H3.01.F01 "Etkinlik Programı")
 // Ay ay listelenir; her ay dokümanın Excel şablonuyla indirilir (assets/xlsx-sablon.js).
-import { sb, $, esc, errMsg, toast } from './lib.js?v=42';
-import { buildProgramXlsx } from './xlsx-sablon.js?v=42';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=43';
+import { buildProgramXlsx } from './xlsx-sablon.js?v=43';
 
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -166,3 +166,29 @@ $('#plCsv').addEventListener('click', () => {
   a.href = url; a.download = `Yillik-Etkinlik-Plani-${year}.csv`; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 });
+
+/* ---------- PDF / yazdır: dokümanla aynı düzende yazdırma sayfası ---------- */
+function monthRows() {
+  return items.filter((x) => x.status !== 'iptal' && inMonth(x, year, month)).map((x) => ({
+    date: dateText(x), title: x.title, place: x.place || '', office: officeText(x),
+    notes: [x.status === 'ertelendi' ? 'Ertelendi' : '', x.notes || ''].filter(Boolean).join(' – '),
+  }));
+}
+$('#plPdf').addEventListener('click', () => {
+  const rows = monthRows(), n = Math.max(20, rows.length);
+  $('#plPrint').innerHTML = `<div class="pp-doc">
+    <table class="pp-head"><tr>
+      <td class="pp-logo"><img src="assets/sablon/logo.jpg" alt="Nilüfer Belediyesi"></td>
+      <td class="pp-title">ETKİNLİK PROGRAMI</td>
+      <td class="pp-meta"><div><span>Tarih</span>: ${trDate(today)}</div><div><span>Sayfa No</span>: 1</div><div><span>Revizyon No</span>:</div><div><span>Revizyon Tarihi</span>:</div></td>
+    </tr><tr><td colspan="3" class="pp-month">Program Ay / Yıl : ${AYLAR[month].toLocaleUpperCase('tr')} / ${year}</td></tr></table>
+    <table class="pp-table"><thead><tr><th style="width:5%">SIRA NO</th><th style="width:14%">ETKİNLİĞİN YAPILACAĞI TARİH</th><th style="width:22%">ETKİNLİĞİN ADI</th>
+      <th style="width:19%">ETKİNLİĞİN YAPILACAĞI ALAN</th><th style="width:17%">SORUMLU BÜRO</th><th style="width:23%">AÇIKLAMALAR</th></tr></thead>
+      <tbody>${Array.from({ length: n }, (_, i) => { const x = rows[i] || {}; return `<tr><td>${i + 1}</td><td>${esc(x.date || '')}</td><td>${esc(x.title || '')}</td><td>${esc(x.place || '')}</td><td>${esc(x.office || '')}</td><td>${esc(x.notes || '')}</td></tr>`; }).join('')}</tbody></table>
+    <div class="pp-foot"><span>H3.01.F01</span><span>Rev.:11.11.2021/2</span></div></div>`;
+  document.body.classList.add('print-plan');
+  const img = $('#plPrint img');
+  const go = () => { document.title = `Etkinlik Programı ${AYLAR[month]} ${year}`; window.print(); };
+  img.complete ? go() : (img.onload = img.onerror = go);
+});
+window.addEventListener('afterprint', () => { document.body.classList.remove('print-plan'); document.title = 'Yönetim Paneli | Nilüfer Belediyesi Etkinlikler'; });
