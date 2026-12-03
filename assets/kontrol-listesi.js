@@ -1,8 +1,8 @@
 // Yönetim paneli: etkinlik kontrol listeleri (kalite dokümanı H3.01.F04 "Organizasyon / Etkinlik Genel Kontrol Listesi")
 // Her plan etkinliğinin (plan_items) bir listesi olur. Aynı adlı etkinlik ertesi yıl plana girince liste otomatik kopyalanır (022).
 // check_library: her listede tekrar eden maddeler, gruplar halinde tek tıkla eklenir.
-import { sb, $, esc, errMsg, toast } from './lib.js?v=46';
-import { buildReportXlsx } from './xlsx-sablon.js?v=46';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=47';
+import { buildReportXlsx } from './xlsx-sablon.js?v=47';
 
 const modal = $('#ckModal'), libModal = $('#ckLibModal'), copyModal = $('#ckCopyModal');
 const GENEL = 'Genel';
