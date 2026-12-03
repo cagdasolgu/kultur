@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=63">
+<link rel="stylesheet" href="assets/style.css?v=64">
 </head>
 <body>
 <div id="site-header"></div>
@@ -25,6 +25,7 @@
     <div class="stats" id="stats"></div>
 
     <div class="admin-layout">
+    <button type="button" class="admin-mbtn" id="adminMenuBtn" aria-expanded="false" aria-controls="adminTabs"><span class="amb-label"><small>Bölüm</small><b id="adminMenuCur">Programlar ve Dönemler</b></span><span class="tab-badge" id="adminMenuBadge" style="display:none" title="Bekleyen işler"></span><svg class="i amb-caret" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
     <nav class="admin-side" id="adminTabs" aria-label="Yönetim menüsü">
       <button class="side-toggle" type="button" id="railBtn" title="Menüyü daralt / genişlet"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Menüyü daralt</button>
       <span class="side-group">Etkinlik Yönetimi</span>
@@ -827,6 +828,6 @@
     <pre id="mmBody" class="mail-pre"></pre>
   </div>
 </div>
-<script type="module" src="assets/admin.js?v=63"></script>
+<script type="module" src="assets/admin.js?v=64"></script>
 </body>
 </html>
