@@ -744,7 +744,7 @@
       <p class="ck-from" id="ckFrom"></p>
       <div class="ck-tools">
         <button class="btn sm" type="button" id="ckLibBtn">+ Hazır maddelerden ekle</button>
-        <button class="btn sm ghost" type="button" id="ckCopyBtn">Başka etkinlikten kopyala</button>
+        <button class="btn sm ghost" type="button" id="ckCopyBtn">Geçmiş listeden seç</button>
         <div class="seg" id="ckFilter"><button class="on" data-f="">Tümü</button><button data-f="bekliyor">Bekleyen</button><button data-f="yapildi">Yapılan</button></div>
         <span style="flex:1"></span>
         <button class="btn sm ghost" type="button" id="ckXlsx">Excel</button>
@@ -784,8 +784,8 @@
 </div>
 <div class="overlay" id="ckCopyModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ckCopyTitle" style="max-width:640px">
-    <div class="modal-head"><div><h3 id="ckCopyTitle">Başka etkinlikten kopyala</h3><p class="sub">Seçilen etkinliğin maddeleri, durumları sıfırlanarak bu listeye kopyalanır. Bu etkinlik o etkinliğe bağlanır; sonraki yıllarda da liste otomatik gelir.</p></div><button class="x" data-close aria-label="Kapat">×</button></div>
-    <input id="ckCopyQ" type="search" placeholder="Etkinlik ara…" style="margin-top:12px">
+    <div class="modal-head"><div><h3 id="ckCopyTitle">Geçmiş bir etkinliğin listesini seç</h3><p class="sub">Seçilen etkinliğin maddeleri, durumları sıfırlanarak bu listeye kopyalanır. Bu etkinlik o etkinliğe bağlanır; sonraki yıllarda da liste otomatik gelir.</p></div><button class="x" data-close aria-label="Kapat">×</button></div>
+    <input id="ckCopyQ" type="search" placeholder="Etkinlik adı ya da madde ara…" style="margin-top:12px">
     <div id="ckCopyList" class="ck-copy-list"></div>
     <label class="check" style="font-size:13px;color:var(--text)"><input type="checkbox" id="ckCopyReplace"> Bu listedeki mevcut maddeleri silip yerine koy</label>
     <p class="err" id="ckCopyErr"></p>

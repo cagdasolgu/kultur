@@ -76,9 +76,10 @@ function render() {
   $('#ckBar').parentElement.style.display = checks.length ? '' : 'none';
   if (!checks.length) {
     $('#ckBody').innerHTML = `<div class="ck-empty">
-      <p><b>Bu etkinliğin henüz kontrol listesi yok.</b><br>Hazır maddelerden seçerek ya da geçmiş bir etkinliğin listesini kopyalayarak başlayabilirsiniz. Liste bir kez hazırlandığında, aynı adlı etkinlik ertesi yıl plana girince otomatik gelir.</p>
-      <div class="ck-empty-act"><button class="btn" type="button" data-act="lib">+ Hazır maddelerden ekle</button><button class="btn ghost" type="button" data-act="copy">Başka etkinlikten kopyala</button></div>
-    </div>${newSectionRow()}`;
+      <p><b>Bu etkinliğin henüz kontrol listesi yok.</b><br>Hazır maddelerden seçerek ya da geçmiş bir etkinliğin listesini seçerek başlayabilirsiniz. Liste bir kez hazırlandığında, aynı adlı etkinlik ertesi yıl plana girince otomatik gelir.</p>
+      <div class="ck-empty-act"><button class="btn" type="button" data-act="lib">+ Hazır maddelerden ekle</button><button class="btn ghost" type="button" data-act="copy">Geçmiş bir etkinliğin listesini seç</button></div>
+    </div><div class="ck-suggest" id="ckSuggest" hidden></div>${newSectionRow()}`;
+    suggest();
     return;
   }
   const late = (c) => c.status === 'bekliyor' && c.due_date && c.due_date < today;
@@ -274,38 +275,86 @@ $('#ckNlAdd').addEventListener('click', async () => {
 });
 
 /* ---------- başka etkinlikten kopyala ---------- */
-$('#ckCopyBtn').addEventListener('click', () => openCopy());
+// Otomatik eşleşme yalnız adı (sayılar ve noktalama dışında) aynı olan etkinliklerde olur.
+// Adı biraz değişmişse ("Festivali" → "Fest", eklenen bir kelime…) benzer adlı geçmiş listeler öneri olarak öne çıkar.
+const norm = (t) => (t || '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLocaleLowerCase('tr').replace(/[0-9]+/g, ' ').replace(/[^\p{L}]+/gu, ' ').trim();
+const STOP = new Set(['ve', 'ile', 'için', 'de', 'da', 'the', 'etkinliği', 'etkinlik', 'nilüfer', 'belediyesi']);
+function similarity(a, b) {
+  const A = norm(a), B = norm(b);
+  if (!A || !B) return 0;
+  if (A === B) return 1;
+  const ta = [...new Set(A.split(' ').filter((w) => w.length > 1 && !STOP.has(w)))], tb = [...new Set(B.split(' ').filter((w) => w.length > 1 && !STOP.has(w)))];
+  const same = (x, y) => x === y || (x.length >= 4 && y.length >= 4 && (x.startsWith(y) || y.startsWith(x)));   // fest ~ festivali, söyleşi ~ söyleşileri
+  const hit = ta.filter((x) => tb.some((y) => same(x, y))).length;
+  const tok = ta.length && tb.length ? hit / Math.max(1, Math.min(ta.length, tb.length)) * (0.75 + 0.25 * Math.min(ta.length, tb.length) / Math.max(ta.length, tb.length)) : 0;
+  const bi = (x) => { const r = new Map(), z = x.replace(/ /g, ''); for (let i = 0; i < z.length - 1; i++) { const k = z.slice(i, i + 2); r.set(k, (r.get(k) || 0) + 1); } return r; };
+  const ba = bi(A), bb = bi(B); let inter = 0, na = 0, nb = 0;
+  ba.forEach((v, k) => { na += v; inter += Math.min(v, bb.get(k) || 0); }); bb.forEach((v) => (nb += v));
+  const dice = na + nb ? (2 * inter) / (na + nb) : 0;
+  return Math.max(tok, dice);
+}
+const SIM = 0.5;
 let copyList = [];
+/** Kontrol listesi olan diğer etkinlikler; ada benzerliğe göre sıralı, ilk maddelerden önizleme ile */
+async function loadCandidates() {
+  const { data: cs } = await sb.from('plan_checks').select('plan_item_id,text,sort').neq('plan_item_id', ev.id).order('sort').limit(20000);
+  const by = new Map(); (cs || []).forEach((c) => { if (!by.has(c.plan_item_id)) by.set(c.plan_item_id, []); by.get(c.plan_item_id).push(c.text); });
+  const ids = [...by.keys()];
+  const { data } = ids.length ? await sb.from('plan_items').select('id,title,plan_date,place').in('id', ids).order('plan_date', { ascending: false }) : { data: [] };
+  copyList = (data || []).filter((x) => x.id !== ev.id && by.has(x.id))
+    .map((x) => ({ ...x, n: by.get(x.id).length, preview: by.get(x.id).slice(0, 4), sim: similarity(ev.title, x.title) }))
+    .sort((x, y) => (y.sim >= SIM) - (x.sim >= SIM) || (y.sim >= SIM ? y.sim - x.sim : 0) || y.plan_date.localeCompare(x.plan_date));
+  return copyList;
+}
+/** Liste boşsa: benzer adlı geçmiş etkinlikleri öner */
+async function suggest() {
+  const box = $('#ckSuggest'); if (!box) return;
+  await loadCandidates();
+  const top = copyList.filter((x) => x.sim >= SIM).slice(0, 3);
+  if (!checks.length && top.length) {
+    box.innerHTML = `<h4>Geçmiş yıllardan benzer adlı etkinlikler</h4><p class="muted">Adı birebir aynı olmadığı için liste otomatik gelmedi. Aynı etkinlikse listesini kullanın; bu etkinlik ona bağlanır ve gelecek yıllarda otomatik gelir.</p>
+      ${top.map((x) => `<div class="ck-sug"><div><b>${esc(x.title)}</b><small>${esc([trDate(x.plan_date), x.place, `${x.n} madde`].filter(Boolean).join(' · '))}</small>
+        <span class="ck-prev">${x.preview.map(esc).join(' · ')}${x.n > x.preview.length ? ' …' : ''}</span></div>
+        <button class="btn sm" type="button" data-use="${x.id}">Bu listeyi kullan</button></div>`).join('')}`;
+    box.hidden = false;
+  }
+}
+async function copyFrom(src, replace = false) {
+  const { data: n, error } = await sb.rpc('plan_checks_copy_from', { p_dst: ev.id, p_src: src, p_replace: replace });
+  if (error) { toast(errMsg(error), 'err'); return false; }
+  const x = copyList.find((y) => y.id === src);
+  if (x) $('#ckFrom').textContent = `Bu liste ${trDate(x.plan_date)} tarihli “${x.title}” etkinliğinin listesinden kopyalandı. Gelecek yıllarda da buradan devam eder.`;
+  toast(`${n} madde kopyalandı.`);
+  await load(); onChange?.();
+  return true;
+}
+$('#ckBody').addEventListener('click', (e) => { const b = e.target.closest('[data-use]'); if (b) { b.disabled = true; copyFrom(+b.dataset.use); } });
+
+$('#ckCopyBtn').addEventListener('click', () => openCopy());
 async function openCopy() {
   copySrc = null; $('#ckCopyQ').value = ''; $('#ckCopyErr').textContent = ''; $('#ckCopyReplace').checked = false;
   $('#ckCopyReplace').parentElement.style.display = checks.length ? '' : 'none';
   $('#ckCopyList').innerHTML = '<p class="muted" style="padding:12px">Yükleniyor…</p>';
   copyModal.classList.add('open');
-  const { data: cs } = await sb.from('plan_checks').select('plan_item_id').neq('plan_item_id', ev.id).limit(20000);
-  const cnt = new Map(); (cs || []).forEach((c) => cnt.set(c.plan_item_id, (cnt.get(c.plan_item_id) || 0) + 1));
-  const ids = [...cnt.keys()];
-  const { data } = ids.length ? await sb.from('plan_items').select('id,title,plan_date,place').in('id', ids).order('plan_date', { ascending: false }) : { data: [] };
-  copyList = (data || []).filter((x) => x.id !== ev.id && cnt.has(x.id)).map((x) => ({ ...x, n: cnt.get(x.id) }));
+  await loadCandidates();
   renderCopy();
+  setTimeout(() => $('#ckCopyQ').focus(), 50);
 }
 function renderCopy() {
-  const q = $('#ckCopyQ').value.trim().toLocaleLowerCase('tr');
-  const xs = copyList.filter((x) => !q || x.title.toLocaleLowerCase('tr').includes(q));
+  const q = norm($('#ckCopyQ').value);
+  const xs = copyList.filter((x) => !q || norm(x.title).includes(q) || x.preview.some((t) => norm(t).includes(q)));
   $('#ckCopyList').innerHTML = xs.map((x) => `<label class="ck-copy-item ${copySrc === x.id ? 'on' : ''}"><input type="radio" name="ckSrc" value="${x.id}" ${copySrc === x.id ? 'checked' : ''}>
-    <span><b>${esc(x.title)}</b><small>${esc([trDate(x.plan_date), x.place].filter(Boolean).join(' · '))}</small></span><em>${x.n} madde</em></label>`).join('')
+    <span><b>${esc(x.title)}${x.sim >= SIM ? ' <i class="ck-sim">Benzer ad</i>' : ''}</b><small>${esc([trDate(x.plan_date), x.place].filter(Boolean).join(' · '))}</small>
+      <span class="ck-prev">${x.preview.map(esc).join(' · ')}${x.n > x.preview.length ? ' …' : ''}</span></span><em>${x.n} madde</em></label>`).join('')
     || `<p class="muted" style="padding:12px">${copyList.length ? 'Aramaya uyan etkinlik yok.' : 'Henüz kontrol listesi olan başka etkinlik yok. “Hazır maddelerden ekle” ile başlayın.'}</p>`;
   $('#ckCopyGo').disabled = !copySrc;
 }
 $('#ckCopyQ').addEventListener('input', renderCopy);
 $('#ckCopyList').addEventListener('change', (e) => { copySrc = +e.target.value; renderCopy(); });
 $('#ckCopyGo').addEventListener('click', async () => {
-  const { data: n, error } = await sb.rpc('plan_checks_copy_from', { p_dst: ev.id, p_src: copySrc, p_replace: $('#ckCopyReplace').checked });
-  if (error) return ($('#ckCopyErr').textContent = errMsg(error));
-  copyModal.classList.remove('open');
-  const src = copyList.find((x) => x.id === copySrc);
-  $('#ckFrom').textContent = `Bu liste ${trDate(src.plan_date)} tarihli “${src.title}” etkinliğinin listesinden kopyalandı.`;
-  toast(`${n} madde kopyalandı.`);
-  await load(); onChange?.();
+  $('#ckCopyGo').disabled = true;
+  if (await copyFrom(copySrc, $('#ckCopyReplace').checked)) copyModal.classList.remove('open');
+  else $('#ckCopyGo').disabled = false;
 });
 
 /* ---------- kapatma ---------- */
