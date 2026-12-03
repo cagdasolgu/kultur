@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, NEIGHBORHOODS, normPhone, validPhone, GENDERS, EDUCATION, options, ageOn } from './lib.js?v=38';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, NEIGHBORHOODS, normPhone, validPhone, GENDERS, EDUCATION, options, ageOn } from './lib.js?v=39';
 
 mountChrome();
 initAccount();
