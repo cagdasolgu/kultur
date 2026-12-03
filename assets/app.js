@@ -1,4 +1,5 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=49';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay } from './lib.js?v=50';
+import { SUPABASE_URL } from './config.js?v=50';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -493,3 +494,25 @@ if (banners !== false) {
     document.querySelector(`[data-reg="${+pending}"]`)?.click();
   }
 }
+
+/* ---------- Takvime abone ol (Google / Apple / Outlook) ---------- */
+// Abonelik adresi supabase/functions/takvim: iCalendar akışı; takvim uygulaması düzenli olarak yeniler.
+(function calendarSubscribe() {
+  const box = $('#calSub'); if (!box) return;
+  const NAMES = { '': 'Nilüfer Kültür-Sanat', etkinlik: 'Nilüfer Kültür-Sanat Etkinlikleri', atolye: 'Nilüfer Ücretsiz Atölyeler' };
+  const set = (tur) => {
+    const https = `${SUPABASE_URL}/functions/v1/takvim${tur ? `?tur=${tur}` : ''}`, webcal = https.replace(/^https:/, 'webcal:');
+    $('#calGoogle').href = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`;
+    $('#calApple').href = webcal;
+    $('#calOutlook').href = `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(https)}&name=${encodeURIComponent(NAMES[tur])}`;
+    $('#calCopy').dataset.url = https;
+    box.querySelectorAll('[data-tur]').forEach((b) => { const on = b.dataset.tur === tur; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+  };
+  $('#calSubTur').addEventListener('click', (e) => { const b = e.target.closest('[data-tur]'); if (b) set(b.dataset.tur); });
+  $('#calCopy').addEventListener('click', async () => {
+    const u = $('#calCopy').dataset.url;
+    try { await navigator.clipboard.writeText(u); toast('Takvim bağlantısı kopyalandı. Takvim uygulamanızda “URL ile takvim ekle / abone ol” bölümüne yapıştırın.'); }
+    catch { window.prompt('Takvim bağlantısı:', u); }
+  });
+  set('');
+})();

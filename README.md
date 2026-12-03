@@ -53,6 +53,8 @@ Supabase projesine uygulanmıştır. Yeni bir projeye kurmak için SQL Editor'de
 21. `supabase/021_etkinlik_degerlendirme.sql` – plan etkinlikleri için değerlendirme puanı, değerlendirme, iyileştirme önerileri ve notlar; “Etkinlik Raporları” sayfasında girilir. Plan Excel/PDF dosyalarına katılım ve değerlendirme yazılmaz.
 22. `supabase/022_kontrol_listeleri.sql` – etkinlik kontrol listeleri (`plan_checks`, H3.01.F04) ve hazır maddeler (`check_library`). Aynı adlı etkinlik (adındaki sayılar yok sayılır) ertesi yıl plana girince önceki yılın listesi durumları sıfırlanarak otomatik kopyalanır; `plan_checks_ensure`, `plan_checks_copy_from`.
 
+**Takvim aboneliği** – `supabase/functions/takvim` (JWT doğrulaması kapalı, yalnız herkese açık veriler): biletli etkinlik seansları ve ücretsiz atölye seanslarından iCalendar akışı üretir (`?tur=etkinlik` / `?tur=atolye`). Ana sayfadaki “Etkinlikleri takviminize ekleyin” bölümü bu adrese Google Takvim, Apple Takvim (webcal) ve Outlook abonelik bağlantıları verir.
+
 **Sayfa yapısı:**
 - `index.html` → **Etkinlikler**: yalnızca önümüzdeki 7 gün içinde seansı olan ücretsiz etkinlikler, güne göre (Bugün / Yarın / gün adı); üstte iki üst kategori kartı ve alt kategori bağlantıları.
 - `etkinlikler.html` → **Kültür-Sanat Etkinlikleri** (bilet.nilufer.bel.tr): Sinema, Tiyatro, Konser, Pancar Deposu; güne göre program, `?c=<kategori>`. Bu haftanın seansları ana sayfadaki haftalık programa da girer.
