@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=50';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=51';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -342,6 +342,8 @@ export function eventCard(x, cat, day = null) {
   // Kartta yalnız en yakın gün gösterilir (diğer / tekrarlayan günler yer kaplamasın; hepsi bilet sayfasında)
   const upc = sess.filter((s) => Date.parse(s.at) >= Date.now() - 3 * 3600e3).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const first = upc[0] || sess[0];
+  // Takvime ekle: seçili günün seansları; gün yoksa en yakın günün seansları
+  const calSlots = (today.length ? today : first ? sess.filter((s) => dayKey(s.at) === dayKey(first.at)) : []).map((s) => s.at);
   const when = today.length
     ? `<div class="times">${today.map((s) => `<span>${fmtTime(s.at)}</span>`).join('')}</div>`
     : sess.length
@@ -356,8 +358,82 @@ export function eventCard(x, cat, day = null) {
     ${info ? `<div class="ev-info">${esc(info)}</div>` : ''}
     ${venues.length ? `<div class="meta">${PIN_I}<span>${esc(venues.join(', '))}</span></div>` : ''}
     ${when}
-    <a class="btn" href="${esc(safeHref(x.url))}" target="_blank" rel="noopener">${TICKET} ${sess.length ? 'Bilet Al' : 'Ayrıntılar'} ↗</a>
+    <div class="card-acts"><a class="btn" href="${esc(safeHref(x.url))}" target="_blank" rel="noopener">${TICKET} ${sess.length ? 'Bilet Al' : 'Ayrıntılar'} ↗</a>
+      ${calSlots.length ? calButton({ title: x.title, url: x.url, loc: venues[0] || '', mins: durMins(d.sure), desc: [cat?.name, d.format, d.sure].filter(Boolean).join(' · '), slots: calSlots }) : ''}</div>
   </article>`;
 }
+/* ---------- Tek etkinliği takvime ekle (Google / Apple .ics / Outlook) ---------- */
+const durMins = (t) => { const m = /(\d+)\s*(dk|dakika)/i.exec(t || ''); return m ? +m[1] : 0; };
+const CALI = '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/></svg>';
+/** o: { title, url, loc, desc, mins, slots: [ISO başlangıç…], ends?: [ISO bitiş…] } */
+export function calButton(o) {
+  return `<button type="button" class="cal-add" data-cal="${esc(JSON.stringify(o))}" aria-label="Takvime ekle" title="Takvime ekle">${CALI}<span>Takvime ekle</span></button>`;
+}
+const icsDate = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const icsEsc = (t) => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+function calLinks(o, i) {
+  const start = new Date(o.slots[i]), end = o.ends?.[i] ? new Date(o.ends[i]) : new Date(+start + (o.mins || 120) * 6e4);
+  const details = [o.desc, o.url].filter(Boolean).join('\n');
+  const google = 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: o.title, dates: `${icsDate(start)}/${icsDate(end)}`, details, location: o.loc || '', ctz: 'Europe/Istanbul' });
+  const outlook = 'https://outlook.live.com/calendar/0/deeplink/compose?' + new URLSearchParams({ path: '/calendar/action/compose', rru: 'addevent', subject: o.title, startdt: start.toISOString(), enddt: end.toISOString(), location: o.loc || '', body: details });
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nilufer Belediyesi//Kultur Sanat//TR', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    `UID:${icsDate(start)}-${encodeURIComponent(o.title).slice(0, 40)}@kultur.nilufer`, `DTSTAMP:${icsDate(new Date())}`, `DTSTART:${icsDate(start)}`, `DTEND:${icsDate(end)}`,
+    `SUMMARY:${icsEsc(o.title)}`, o.loc ? `LOCATION:${icsEsc(o.loc)}` : '', `DESCRIPTION:${icsEsc(details)}`, o.url ? `URL:${o.url}` : '',
+    'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(o.title)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+  return { google, outlook, ics };
+}
+let calPop = null, calCur = null;
+function closeCal() { calPop?.classList.remove('open'); calCur?.setAttribute('aria-expanded', 'false'); calCur = null; }
+function openCal(btn) {
+  const o = JSON.parse(btn.dataset.cal);
+  if (!calPop) {
+    calPop = document.createElement('div'); calPop.className = 'cal-pop'; calPop.setAttribute('role', 'dialog'); calPop.setAttribute('aria-label', 'Takvime ekle');
+    document.body.append(calPop);
+    calPop.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-slot]');
+      if (t) { calPop.querySelectorAll('[data-slot]').forEach((x) => x.classList.toggle('on', x === t)); fillCal(JSON.parse(calPop.dataset.o), +t.dataset.slot); return; }
+      const d = e.target.closest('[data-ics]');
+      if (d) {
+        e.preventDefault();
+        const o2 = JSON.parse(calPop.dataset.o), i = +calPop.dataset.i;
+        const blob = new Blob([calLinks(o2, i).ics], { type: 'text/calendar;charset=utf-8' }), u = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = u; a.download = `${o2.title.replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 50) || 'etkinlik'}.ics`; document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(u), 3000); closeCal(); return;
+      }
+      if (e.target.closest('a,[data-x]')) setTimeout(closeCal, 50);
+    });
+  }
+  const t = (iso) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
+  const day = new Date(o.slots[0]).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'Europe/Istanbul' });
+  calPop.dataset.o = btn.dataset.cal;
+  calPop.innerHTML = `<div class="cal-pop-h"><b>${esc(o.title)}</b><span>${esc(day)}${o.slots.length === 1 ? ` · ${t(o.slots[0])}` : ''}</span><button type="button" class="cal-pop-x" data-x aria-label="Kapat">×</button></div>
+    ${o.slots.length > 1 ? `<div class="cal-pop-slots"><small>Seans seçin</small>${o.slots.map((s, i) => `<button type="button" data-slot="${i}" class="${i ? '' : 'on'}">${t(s)}</button>`).join('')}</div>` : ''}
+    <div class="cal-pop-opts">
+      <a data-k="google" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.7h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.5l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.8 9.4 6 12 6z"/></svg>Google Takvim</a>
+      <a href="#" data-ics><svg viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.5 2-3.7 2.1-3.7a4.6 4.6 0 0 0-3.6-2c-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.9a4.8 4.8 0 0 0-4 2.5c-1.8 3-.5 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.5s1.7-.8 3.1-.8 1.9.8 3.2.8 2.1-1.2 2.9-2.4c.9-1.3 1.3-2.6 1.3-2.7 0 0-2.4-.9-2.3-4zM14 5.2c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>Apple Takvim / diğer<small>.ics</small></a>
+      <a data-k="outlook" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="13" height="16" rx="2" fill="#0F6CBD"/><path fill="#fff" d="M8.5 8.2c-2 0-3.3 1.6-3.3 3.8s1.3 3.8 3.3 3.8 3.3-1.6 3.3-3.8-1.3-3.8-3.3-3.8zm0 6c-1 0-1.6-.9-1.6-2.2s.6-2.2 1.6-2.2 1.6.9 1.6 2.2-.6 2.2-1.6 2.2z"/><path fill="#28A8EA" d="M15 7h6a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-6z"/></svg>Outlook</a>
+    </div>`;
+  fillCal(o, 0);
+  calPop.classList.add('open'); calCur = btn; btn.setAttribute('aria-expanded', 'true');
+  // konum: düğmenin altı (mobilde alttan açılan sayfa, CSS)
+  const r = btn.getBoundingClientRect(), w = calPop.offsetWidth, h = calPop.offsetHeight;
+  const left = Math.min(Math.max(8, r.left), innerWidth - w - 8), top = r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6;
+  calPop.style.left = `${left}px`; calPop.style.top = `${top}px`;
+  calPop.querySelector('a')?.focus({ preventScroll: true });
+}
+function fillCal(o, i) {
+  const l = calLinks(o, i);
+  calPop.dataset.i = String(i);
+  calPop.querySelector('[data-k=google]').href = l.google;
+  calPop.querySelector('[data-k=outlook]').href = l.outlook;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.cal-add');
+  if (b) { e.preventDefault(); e.stopPropagation(); if (calCur === b) return closeCal(); return openCal(b); }
+  if (calPop && !e.target.closest('.cal-pop')) closeCal();
+}, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && calCur) { const b = calCur; closeCal(); b.focus(); } });
+addEventListener('scroll', () => { if (calCur && innerWidth > 640) closeCal(); }, { passive: true });
+
 /** Bir etkinlik "yaklaşan" mı? (gelecekte seansı ya da duyurulmuş tarihi var) */
 export const isUpcoming = (x) => !!x.next_at && Date.parse(x.next_at) >= Date.now() - 3 * 3600e3;
