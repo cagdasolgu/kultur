@@ -1,6 +1,7 @@
-import { openArtists, artistBadge } from './sanatci-admin.js?v=40';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=40';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=40';
+import { openPlan } from './yillik-plan.js?v=42';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=42';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=42';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=42';
 
 mountChrome();
 
@@ -657,9 +658,13 @@ function renderDepts() {
         <div><h4 data-dname="${d.id}">${esc(d.name)}</h4><span class="muted">${n} etkinlik · ${offs.length} büro</span></div>
         <div><button class="btn sm ghost" data-drename="${d.id}">Adını değiştir</button><button class="btn sm danger" data-ddel="${d.id}">Sil</button></div>
       </div>
-      <div class="office-list">${offs.map((o) => `<span class="office-chip">${esc(o.name)}
-        <button title="Adını değiştir" data-orename="${o.id}">✎</button><button title="Sil" data-odel="${o.id}">×</button></span>`).join('') || '<span class="muted">Henüz büro eklenmemiş.</span>'}</div>
-      <form class="inline-form" data-addoffice="${d.id}"><input placeholder="Yeni büro adı" maxlength="120"><button class="btn sm" type="submit">+ Büro Ekle</button></form>
+      <table class="office-table"><thead><tr><th>Büro</th><th>Büro sorumlusu</th><th style="width:70px">Sıra</th><th></th></tr></thead><tbody>
+      ${offs.map((o) => `<tr data-office="${o.id}"><td><input data-of="name" value="${esc(o.name)}" maxlength="120"></td>
+        <td><input data-of="manager_name" value="${esc(o.manager_name || '')}" maxlength="100" placeholder="Ad soyad"></td>
+        <td><input data-of="sort" type="number" value="${o.sort ?? 0}"></td>
+        <td style="white-space:nowrap"><button class="btn sm" type="button" data-osave="${o.id}">Kaydet</button><button class="btn sm danger" type="button" data-odel="${o.id}">Sil</button></td></tr>`).join('')
+        || '<tr><td colspan="4" class="muted">Henüz büro eklenmemiş.</td></tr>'}</tbody></table>
+      <form class="inline-form" data-addoffice="${d.id}"><input data-new="name" placeholder="Yeni büro adı" maxlength="120"><input data-new="manager" placeholder="Büro sorumlusu" maxlength="100"><button class="btn sm" type="submit">+ Büro Ekle</button></form>
     </div>`;
   }).join('') : '<div class="empty">Henüz müdürlük eklenmemiş.</div>';
 }
@@ -672,8 +677,9 @@ $('#deptForm').addEventListener('submit', async (e) => {
 });
 $('#deptList').addEventListener('submit', async (e) => {
   const f = e.target.closest('[data-addoffice]'); if (!f) return; e.preventDefault();
-  const name = f.querySelector('input').value.trim(); if (name.length < 2) return toast('Büro adını girin.', 'err');
-  const { error } = await sb.from('offices').insert({ department_id: +f.dataset.addoffice, name });
+  const name = f.querySelector('[data-new=name]').value.trim(); if (name.length < 2) return toast('Büro adını girin.', 'err');
+  const manager = f.querySelector('[data-new=manager]').value.trim() || null;
+  const { error } = await sb.from('offices').insert({ department_id: +f.dataset.addoffice, name, manager_name: manager, sort: offices.filter((o) => o.department_id === +f.dataset.addoffice).length + 1 });
   if (error) return toast(errMsg(error), 'err');
   toast('Büro eklendi.'); loadAll();
 });
@@ -695,12 +701,11 @@ $('#deptList').addEventListener('click', async (e) => {
       if (error) return toast(errMsg(error), 'err'); toast('Müdürlük adı güncellendi.'); loadAll();
     });
   }
-  if (b.dataset.orename) {
-    const o = offices.find((x) => x.id === +b.dataset.orename);
-    inlineRename(b.closest('.office-chip'), o.name, async (name) => {
-      const { error } = await sb.from('offices').update({ name }).eq('id', o.id);
-      if (error) return toast(errMsg(error), 'err'); toast('Büro adı güncellendi.'); loadAll();
-    });
+  if (b.dataset.osave) {
+    const tr = b.closest('tr'), v = (f) => tr.querySelector(`[data-of=${f}]`).value.trim();
+    if (v('name').length < 2) return toast('Büro adını girin.', 'err');
+    const { error } = await sb.from('offices').update({ name: v('name'), manager_name: v('manager_name') || null, sort: +v('sort') || 0 }).eq('id', +b.dataset.osave);
+    if (error) return toast(errMsg(error), 'err'); toast('Büro bilgileri kaydedildi.'); loadAll();
   }
   if (b.dataset.ddel) {
     const id = +b.dataset.ddel;
@@ -1463,13 +1468,13 @@ $('#hsTabs').addEventListener('click', (e) => {
 [wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
 document.addEventListener('keydown', (e) => e.key === 'Escape' && [wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.classList.remove('open')));
 
-const TABS = ['ws', 'regs', 'absences', 'rules', 'cats', 'studio', 'hall', 'track', 'artist', 'ext', 'depts', 'venues', 'staff', 'banners', 'site'];
+const TABS = ['ws', 'regs', 'absences', 'rules', 'cats', 'plan', 'studio', 'hall', 'track', 'artist', 'ext', 'depts', 'venues', 'staff', 'banners', 'site'];
 function switchTab(t) {
   document.querySelectorAll('#adminTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   $('#adminH').textContent = $(`#adminTabs [data-t="${t}"]`).textContent.trim();
   TABS.forEach((x) => ($('#tab-' + x).style.display = x === t ? '' : 'none'));
   history.replaceState(null, '', '#' + t);
-  document.body.classList.toggle('trk', t === 'track');
+  document.body.classList.toggle('trk', t === 'track' || t === 'plan');   // geniş sayfa, dar yan menü
   applyRail();
   if (t === 'staff') loadStaff();
   if (t === 'ext') loadExt();
@@ -1477,6 +1482,7 @@ function switchTab(t) {
   if (t === 'hall') loadHall();
   if (t === 'track') openTrack();
   if (t === 'artist') openArtists();
+  if (t === 'plan') openPlan();
 }
 $('#adminTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) switchTab(b.dataset.t); });
 /* Yan menüyü daralt (tercih hatırlanır; takip çizelgesinde varsayılan dar) */
