@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=66';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=67';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -318,11 +318,12 @@ async function fillCategoryMenus() {
 /** Oturum durumuna göre sağ üstteki hesap menüsünü günceller. Profil ve admin bilgisini döndürür. */
 export async function initAccount() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) return { session: null, profile: null, isAdmin: false, isChecker: false };
-  const [{ data: profile }, { data: isAdmin }, { data: isChecker }] = await Promise.all([
+  if (!session) return { session: null, profile: null, isAdmin: false, isChecker: false, isStaff: false };
+  const [{ data: profile }, { data: isAdmin }, { data: isChecker }, { data: isStaff }] = await Promise.all([
     sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle(),
     sb.rpc('is_admin'),
     sb.rpc('is_checker'),
+    sb.rpc('is_staff'),
   ]);
   const name = profile?.first_name ? `${profile.first_name} ${profile.last_name}` : session.user.email;
   const wrap = $('#accWrap');
@@ -332,14 +333,14 @@ export async function initAccount() {
       <div class="acc-menu" id="accMenu">
         <a href="hesabim.html">Kayıtlarım ve Profilim</a>
         ${isChecker ? '<a href="yoklama.html">Bilet Kontrol / Yoklama</a>' : ''}
-        ${isAdmin ? '<a href="admin.html">Yönetim Paneli</a>' : ''}
+        ${isAdmin || isStaff ? '<a href="admin.html">Yönetim Paneli</a>' : ''}
         <button id="logoutBtn">Çıkış Yap</button>
       </div>`;
     $('#accBtn').addEventListener('click', (e) => { e.stopPropagation(); $('#accMenu').classList.toggle('open'); });
     document.addEventListener('click', () => $('#accMenu')?.classList.remove('open'));
     $('#logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); location.href = 'index.html'; });
   }
-  return { session, profile, isAdmin: !!isAdmin, isChecker: !!isChecker };
+  return { session, profile, isAdmin: !!isAdmin, isChecker: !!isChecker, isStaff: !!isStaff };
 }
 
 export const fmtDate = (d) => d ? new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' }) : '';
