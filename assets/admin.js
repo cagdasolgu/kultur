@@ -13,7 +13,7 @@ let editing = null, editingCat = null, editingBan = null;
 let participants = [];
 /** Birim personeli ise { id, name } — yalnız kendi müdürlüğünü görür; genel yöneticide null */
 let unit = null;
-const PT_COLS = 'first_name,last_name,phone,birth_year,birth_date,education,tc_no,gender,neighborhood,guardian_name,guardian_phone';
+const PT_COLS = 'first_name,last_name,phone,birth_year,birth_date,education,tc_no,guardian_tc,gender,neighborhood,guardian_name,guardian_phone';
 
 const deptName = (id) => departments.find((d) => d.id === id)?.name || '';
 const officeName = (id) => offices.find((o) => o.id === id)?.name || '';
@@ -1518,15 +1518,14 @@ function renderPeople() {
       <td>${esc(x.neighborhood || '') || '<span class="muted">—</span>'}</td>
       <td style="white-space:normal;max-width:240px">${rs.length ? rs.map((r) => `<div>${esc(wTitle(r.workshop_id))} <span class="status ${r.status}">${STATUS[r.status]}</span></div>`).join('') : '<span class="muted">—</span>'}</td>
       <td>${fmtDate(x.consent_at)}</td>
-      <td>${x.user_id ? `<span class="status kayitli">Üye</span><br><button class="btn sm ghost" data-ppsms="${x.id}" title="Şifre belirleme bağlantısını yeniden gönder">Şifre SMS'i</button>`
-        : !x.guardian_name && x.phone ? `<button class="btn sm ghost" data-ppmember="${x.id}" title="Telefonla üyelik açar, şifre belirleme SMS'i gönderir">Üyelik aç</button>` : '<span class="muted">—</span>'}</td>
+      <td>${x.user_id ? `<span class="status kayitli">${x.dependent_id ? 'Veli üyeliğinde' : 'Üye'}</span><br><button class="btn sm ghost" data-ppsms="${x.id}" title="Şifre belirleme bağlantısını yeniden gönder">Şifre SMS'i</button>`
+        : `<span class="status iptal">Açılamadı</span><br><button class="btn sm ghost" data-ppmember="${x.id}" title="Üyeliği açmayı yeniden dener">Üyeliği tamamla</button>`}</td>
       <td><button class="btn sm" data-ppreg="${x.id}">Kayıt Et</button><button class="btn sm ghost" data-ppedit="${x.id}">Düzenle</button>${ptAnyReg(x) || x.user_id ? '' : `<button class="btn sm danger" data-ppdel="${x.id}">Sil</button>`}</td></tr>`;
   }).join('') : '<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">Katılımcı yok. “+ Yeni Katılımcı” veya Kayıtlar bölümündeki “+ Vatandaş Adına Kayıt” ile ekleyin.</td></tr>';
 }
 $('#ppSearch').addEventListener('input', renderPeople);
 $('#ppDept').addEventListener('change', renderPeople);
 $('#ppNew').addEventListener('click', () => openStaffReg({ noWs: true }));
-$('#ppNewMember').addEventListener('click', () => { openStaffReg({ noWs: true }); $('#srMember').checked = true; $('#srTitle').textContent = 'Yeni Üyelik Aç'; });
 $('#staffRegBtn').addEventListener('click', () => openStaffReg({ wsId: +$('#fWs').value || null }));
 $('#ppBody').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -1534,8 +1533,8 @@ $('#ppBody').addEventListener('click', async (e) => {
   if (b.dataset.ppmember) {
     const miss = memberMissing(x);
     if (miss.length) { toast('Üyelik için eksik: ' + miss.join(', ') + '. Bilgileri tamamlayın.', 'err'); return openStaffReg({ pt: x, edit: true }); }
-    if (b.dataset.link !== '1' && !confirmTwice(b, 'Üyelik aç', 'SMS gönderilsin mi?')) return;
-    return openMembership(x, b);
+    if (!confirmTwice(b, 'Üyeliği tamamla')) return;
+    return membershipCall({ action: 'create', participant_id: x.id }, x);
   }
   if (b.dataset.ppsms) {
     if (!confirmTwice(b, "Şifre SMS'i", 'Gönderilsin mi?')) return;
@@ -1555,17 +1554,17 @@ $('#ppBody').addEventListener('click', async (e) => {
 async function membershipCall(body, x) {
   const { data, error } = await sb.functions.invoke('uyelik', { body });
   if (error || data?.error) { toast(data?.error || errMsg(error), 'err'); return null; }
-  if (data.exists) return data;
   if (data.linked) toast(`${x.first_name} ${x.last_name} mevcut üyeliğine bağlandı; kayıtları artık kendi hesabında.`);
   else if (data.sms === 'gonderildi') toast('Şifre belirleme bağlantısı SMS ile gönderildi.');
-  else showLink(x, data.link, data.sms);
+  else if (data.created) showLink(x, data.link, data.sms, data.guardian);
+  else toast('Üyelik mevcut üyeye bağlandı.');
   loadAll();
   return data;
 }
 /** SMS gönderilemediyse bağlantı personele gösterilir (kişiye iletilebilsin) */
-function showLink(x, link, st) {
+function showLink(x, link, st, guardian = false) {
   const el = $('#ppLink');
-  el.innerHTML = `<b>${esc(x.first_name)} ${esc(x.last_name)}</b>: ${st === 'hata' ? 'SMS gönderilemedi' : 'SMS servisi henüz tanımlı değil'}. Şifre belirleme bağlantısını kişiye iletin (7 gün geçerli, tek kullanımlık):
+  el.innerHTML = `<b>${esc(x.first_name)} ${esc(x.last_name)}</b>: ${st === 'hata' ? 'SMS gönderilemedi' : 'SMS servisi henüz tanımlı değil'}. Şifre belirleme bağlantısını ${guardian ? 'veliye' : 'kişiye'} iletin (7 gün geçerli, tek kullanımlık):
     <div class="pp-link"><input readonly value="${esc(link)}"><button type="button" class="btn sm" data-copy>Kopyala</button><button type="button" class="btn sm ghost" data-hide>Kapat</button></div>`;
   el.style.display = '';
   if (!$('#tab-people').offsetParent) switchTab('people');
@@ -1575,23 +1574,19 @@ $('#ppLink').addEventListener('click', async (e) => {
   if (e.target.closest('[data-copy]')) { const i = $('#ppLink input'); i.select(); try { await navigator.clipboard.writeText(i.value); toast('Bağlantı kopyalandı.'); } catch { document.execCommand('copy'); } }
   if (e.target.closest('[data-hide]')) $('#ppLink').style.display = 'none';
 });
-async function openMembership(x, b) {
-  const r = await membershipCall({ action: 'create', participant_id: x.id, link_existing: b?.dataset.link === '1' }, x);
-  if (r?.exists && b) {
-    b.dataset.link = '1'; b.dataset.sure = '';
-    b.textContent = `Mevcut üyeye bağla (${r.name || 'üye'})`;
-    toast(`Bu telefonla zaten üye var: ${r.name}. Aynı kişiyse “Mevcut üyeye bağla”ya basın; yeni üyelik açılmaz.`, 'err');
-  } else if (r?.exists) toast(`Bu telefonla zaten üye var: ${r.name}. Katılımcılar bölümünde “Üyelik aç” ile mevcut üyeye bağlayabilirsiniz.`, 'err');
-}
 
 let sr = { pid: null, edit: false, noWs: false };
-const srFields = ['#srFirst', '#srLast', '#srBirth', '#srGender', '#srHood', '#srEdu', '#srTc', '#srChild', '#srGName', '#srGPhone', '#srPhone'];
+const srFields = ['#srFirst', '#srLast', '#srBirth', '#srGender', '#srHood', '#srEdu', '#srTc', '#srChild', '#srGName', '#srGPhone', '#srGTc', '#srPhone'];
 $('#srEdu').innerHTML = '<option value="">Belirtilmedi</option>' + Object.entries(EDUCATION).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
 $('#srHood').innerHTML = '<option value="">Belirtilmedi</option>' + NEIGHBORHOODS.map((n) => `<option>${esc(n)}</option>`).join('');
 /** Üyelik için eksik bilgiler (boşsa tamam) */
-const memberMissing = (x) => [!validTc(x.tc_no) && 'T.C. kimlik no', !/^05\d{9}$/.test(x.phone || '') && 'kendi cep telefonu', !x.birth_date && 'doğum tarihi',
-  !x.gender && 'cinsiyet', !x.education && 'eğitim durumu', x.guardian_name && '18 yaş üstü olması (çocuk kaydı)',
-  x.birth_date && ageOn(x.birth_date) < 18 && '18 yaş üstü olması'].filter(Boolean);
+const memberMissing = (x) => x.guardian_name
+  ? [!x.birth_date && 'çocuğun doğum tarihi', !x.gender && 'çocuğun cinsiyeti', !x.education && 'çocuğun eğitim durumu',
+     x.birth_date && ageOn(x.birth_date) >= 18 && '18 yaşını doldurmuş kişi çocuk olarak eklenemez',
+     !validTc(x.guardian_tc) && 'velinin T.C. kimlik no', !/^05\d{9}$/.test(x.guardian_phone || '') && 'velinin cep telefonu'].filter(Boolean)
+  : [!validTc(x.tc_no) && 'T.C. kimlik no', !/^05\d{9}$/.test(x.phone || '') && 'cep telefonu', !x.birth_date && 'doğum tarihi',
+     !x.gender && 'cinsiyet', !x.education && 'eğitim durumu',
+     x.birth_date && ageOn(x.birth_date) < 18 && '18 yaşından küçükse “Katılımcı çocuk” seçilip veli bilgisi girilmeli'].filter(Boolean);
 /** Kayıt alınabilecek dönemler: seansı bitmemiş olanlar önce */
 function staffTerms() {
   const own = workshops.filter((w) => !unit || w.department_id === unit.id);
@@ -1604,10 +1599,6 @@ function srDept() {
   const w = workshops.find((x) => x.id === +$('#srWs').value);
   return w && !sr.noWs ? w.department_id : +$('#srDept').value;
 }
-function srMemberVis() {
-  const pt = participants.find((x) => x.id === sr.pid);
-  $('#srMemberWrap').style.display = sr.edit || $('#srChild').checked || pt?.user_id ? 'none' : '';
-}
 function srLock(pt) {
   sr.pid = pt?.id || null;
   const lock = !!pt && !sr.edit;
@@ -1618,11 +1609,12 @@ function srLock(pt) {
   $('#srBirth').value = pt.birth_date || ''; $('#srGender').value = pt.gender || ''; $('#srEdu').value = pt.education || ''; $('#srTc').value = pt.tc_no || '';
   $('#srHood').value = NEIGHBORHOODS.includes(pt.neighborhood) ? pt.neighborhood : pt.neighborhood ? 'Diğer' : '';
   $('#srChild').checked = !!pt.guardian_name; $('#srGuardian').style.display = pt.guardian_name ? '' : 'none';
-  $('#srGName').value = pt.guardian_name || ''; $('#srGPhone').value = pt.guardian_phone || '';
+  $('#srGName').value = pt.guardian_name || ''; $('#srGPhone').value = pt.guardian_phone || ''; $('#srGTc').value = pt.guardian_tc || '';
+  $('#srOwn').style.display = pt.guardian_name ? 'none' : '';
   $('#srMatches').innerHTML = sr.edit ? '' : `<div class="sr-picked">Kayıtlı katılımcı seçildi · KVKK onayı ${fmtDate(pt.consent_at)} <button type="button" class="btn sm ghost" id="srUnpick">Farklı kişi</button></div>`;
 }
 function openStaffReg({ wsId = null, pt = null, edit = false, noWs = false } = {}) {
-  sr = { pid: null, edit, noWs: noWs || edit };
+  sr = { pid: null, edit, noWs: noWs || edit, retry: false };
   const terms = staffTerms();
   if (!sr.noWs && !terms.length) return toast('Önce bir program ve dönem açın.', 'err');
   $('#srTitle').textContent = edit ? 'Katılımcıyı Düzenle' : sr.noWs ? 'Yeni Katılımcı' : 'Vatandaş Adına Kayıt';
@@ -1632,12 +1624,11 @@ function openStaffReg({ wsId = null, pt = null, edit = false, noWs = false } = {
   $('#srDept').innerHTML = opts(departments);
   $('#srWs').innerHTML = terms.map((w) => `<option value="${w.id}">${esc(wTitle(w.id))}${termState(w)[1] === 'Tamamlandı' ? ' (tamamlandı)' : ''}</option>`).join('');
   if (wsId) $('#srWs').value = wsId;
-  $('#srForm').reset(); $('#srGuardian').style.display = 'none'; $('#srMatches').innerHTML = '';
+  $('#srForm').reset(); $('#srGuardian').style.display = 'none'; $('#srOwn').style.display = ''; $('#srMatches').innerHTML = '';
   if (wsId) $('#srWs').value = wsId;
   $('#srErr').classList.remove('show');
   $('#srSubmit').textContent = sr.noWs ? 'Kaydet' : 'Kaydı Oluştur';
   srLock(pt);
-  srMemberVis();
   srWsInfo();
   srModal.classList.add('open');
   setTimeout(() => (pt ? $('#srWs') : $('#srPhone')).focus(), 50);
@@ -1658,7 +1649,7 @@ function srWsInfo() {
 }
 $('#srWs').addEventListener('change', () => { srWsInfo(); if (!sr.pid) srSuggest(); });
 $('#srBirth').addEventListener('input', srWsInfo);
-$('#srChild').addEventListener('change', () => { $('#srGuardian').style.display = $('#srChild').checked ? '' : 'none'; srMemberVis(); });
+$('#srChild').addEventListener('change', () => { const c = $('#srChild').checked; $('#srGuardian').style.display = c ? '' : 'none'; $('#srOwn').style.display = c ? 'none' : ''; });
 /** Aynı kişi ikinci kez eklenmesin: telefon (kendi veya veli) ya da ad soyad eşleşmesi */
 function srSuggest() {
   if (sr.pid || sr.edit) return;
@@ -1672,7 +1663,7 @@ function srSuggest() {
 ['#srPhone', '#srGPhone', '#srFirst', '#srLast', '#srTc'].forEach((f) => $(f).addEventListener('input', srSuggest));
 $('#srMatches').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.id === 'srUnpick') { srLock(null); $('#srForm').reset(); $('#srGuardian').style.display = 'none'; $('#srMatches').innerHTML = ''; srWsInfo(); return; }
+  if (b.id === 'srUnpick') { srLock(null); $('#srForm').reset(); $('#srGuardian').style.display = 'none'; $('#srOwn').style.display = ''; $('#srMatches').innerHTML = ''; srWsInfo(); return; }
   if (b.dataset.pick) { srLock(participants.find((x) => x.id === +b.dataset.pick)); srWsInfo(); }
 });
 $('#srForm').addEventListener('submit', async (e) => {
@@ -1683,34 +1674,31 @@ $('#srForm').addEventListener('submit', async (e) => {
   if (!sr.noWs && !wid) return fail('Dönem / grup seçin.');
   let pid = sr.pid;
   if (wid && pid && ptRegs(pid).some((r) => r.workshop_id === wid)) return fail('Bu kişi bu döneme zaten kayıtlı.');
-  if (pid && !sr.edit && $('#srMember').checked) {
-    const miss = memberMissing(participants.find((x) => x.id === pid) || {});
-    if (miss.length) return fail('Üyelik için eksik: ' + miss.join(', ') + '. Önce Katılımcılar bölümünden kişiyi düzenleyin.');
-  }
+  const picked = participants.find((x) => x.id === pid);
+  const saveRow = !pid || sr.edit || sr.retry;   // seçilmiş (kilitli) kayıtlı kişide form kaydedilmez
   const btn = $('#srSubmit'); btn.disabled = true;
   try {
-    if (!pid || sr.edit) {
+    let row = picked;
+    if (saveRow) {
       const child = $('#srChild').checked;
-      const row = {
+      row = {
         first_name: $('#srFirst').value.trim(), last_name: $('#srLast').value.trim(),
-        phone: $('#srPhone').value.replace(/\D/g, '') || null,
+        phone: child ? null : $('#srPhone').value.replace(/\D/g, '') || null,
         birth_date: $('#srBirth').value || null, birth_year: $('#srBirth').value ? +$('#srBirth').value.slice(0, 4) : null,
         tc_no: $('#srTc').value.replace(/\D/g, '') || null, education: $('#srEdu').value || null,
         gender: $('#srGender').value || null, neighborhood: $('#srHood').value || null,
         guardian_name: child ? $('#srGName').value.trim() || null : null,
         guardian_phone: child ? $('#srGPhone').value.replace(/\D/g, '') || null : null,
+        guardian_tc: child ? $('#srGTc').value.replace(/\D/g, '') || null : null,
         updated_at: new Date().toISOString(),
       };
-      const yr = new Date().getFullYear();
       if (!row.first_name || !row.last_name) throw new Error('Ad ve soyadı girin.');
-      if (row.phone && !PHONE.test(row.phone)) throw new Error('Telefon 05 ile başlayan 11 haneli olmalı.');
-      if (row.guardian_phone && !PHONE.test(row.guardian_phone)) throw new Error('Veli telefonu 05 ile başlayan 11 haneli olmalı.');
-      if (child && !row.guardian_name) throw new Error('Çocuk katılımcı için veli adını girin.');
-      if (!row.phone && !row.guardian_phone) throw new Error(child ? 'Katılımcının ya da velinin telefonunu girin.' : 'Telefon numarasını girin.');
-      if (row.birth_year != null && (row.birth_year < 1900 || row.birth_date > new Date().toISOString().slice(0, 10))) throw new Error('Doğum tarihini kontrol edin.');
       if (row.tc_no && !validTc(row.tc_no)) throw new Error('T.C. kimlik numarası geçersiz.');
-      if (!sr.edit && $('#srMember').checked && !child) { const miss = memberMissing(row); if (miss.length) throw new Error('Üyelik için eksik: ' + miss.join(', ') + '.'); }
-      if (sr.edit) {
+      if (row.guardian_tc && !validTc(row.guardian_tc)) throw new Error('Velinin T.C. kimlik numarası geçersiz.');
+      if (row.birth_date && row.birth_date > new Date().toISOString().slice(0, 10)) throw new Error('Doğum tarihini kontrol edin.');
+      const miss = memberMissing(row);
+      if (miss.length) throw new Error('Eksik ya da hatalı: ' + miss.join(', ') + '.');
+      if (pid) {
         const { error } = await sb.from('participants').update(row).eq('id', pid); if (error) throw error;
       } else {
         if (!$('#srKvkk').checked) throw new Error('KVKK aydınlatma ve açık rıza onayını işaretleyin.');
@@ -1719,17 +1707,27 @@ $('#srForm').addEventListener('submit', async (e) => {
         if (error) throw error; pid = data.id;
       }
     }
-    const wantMember = !sr.edit && $('#srMember').checked && !$('#srChild').checked;
+    // Üyelik: her katılımcıya (çocuksa velisine) açılır
+    let mem = null;
+    if (!(picked?.user_id)) {
+      const { data, error } = await sb.functions.invoke('uyelik', { body: { action: 'create', participant_id: pid } });
+      if (error || data?.error) {
+        sr.pid = pid; sr.retry = true;
+        throw new Error((data?.error || errMsg(error)) + ' Katılımcı kaydedildi; bilgileri düzeltip yeniden “Kaydet”e basın.');
+      }
+      mem = data;
+    }
     if (wid) {
       const { data: st, error } = await sb.rpc('staff_register', { p_workshop_id: wid, p_participant_id: pid, p_note: $('#srNote').value.trim() || null });
-      if (error) throw error;
+      if (error) { sr.pid = pid; sr.retry = false; throw error; }
       toast(st === 'yedek' ? 'Kontenjan dolu: katılımcı yedek listeye alındı.' : 'Kayıt oluşturuldu.');
-    } else toast(sr.edit ? 'Katılımcı güncellendi.' : 'Katılımcı eklendi.');
+    } else toast(sr.edit ? 'Katılımcı güncellendi.' : 'Katılımcı eklendi ve üyeliği açıldı.');
     srModal.classList.remove('open');
-    const x = participants.find((y) => y.id === pid) || { id: pid, first_name: $('#srFirst').value.trim(), last_name: $('#srLast').value.trim() };
-    if (wantMember && !x.user_id) { const r = await membershipCall({ action: 'create', participant_id: pid }, x); if (r?.exists) { await loadAll(); switchTab('people'); openMembership(x); } }
-    else loadAll();
-  } catch (err) { fail(errMsg(err)); if (pid && !sr.pid) sr.pid = pid; }   // kişi eklendi ama kayıt başarısızsa tekrar eklenmesin
+    const name = { first_name: $('#srFirst').value.trim() || picked?.first_name, last_name: $('#srLast').value.trim() || picked?.last_name };
+    if (mem && mem.created && mem.sms !== 'gonderildi') showLink(name, mem.link, mem.sms, mem.guardian);
+    else if (mem?.created) setTimeout(() => toast(mem.guardian ? 'Veliye şifre belirleme SMS’i gönderildi.' : 'Şifre belirleme SMS’i gönderildi.'), 1200);
+    loadAll();
+  } catch (err) { fail(errMsg(err)); if (pid && !sr.pid) { sr.pid = pid; sr.retry = true; } }
   finally { btn.disabled = false; }
 });
 
