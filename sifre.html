@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=69">
+<link rel="stylesheet" href="assets/style.css?v=70">
 </head>
 <body>
 <div id="site-header"></div>
@@ -16,21 +16,28 @@
 <main class="page">
   <div class="auth-box">
     <div class="panel">
-      <form id="setForm" novalidate>
-        <h1 class="page-title" style="font-size:24px">Şifrenizi belirleyin</h1>
-        <p class="page-sub">Üyeliğiniz birim personelimiz tarafından açıldı. Şifrenizi belirledikten sonra <b>cep telefonunuz</b> ve bu şifreyle giriş yaparak kayıtlarınızı görebilir, sitedeki açık etkinliklere kendiniz kayıt olabilirsiniz.</p>
+      <form id="setForm" novalidate style="display:none">
+        <h1 class="page-title" style="font-size:24px" id="setTitle">Şifrenizi belirleyin</h1>
+        <div id="confirmBox" style="display:none">
+          <p class="page-sub">Nilüfer Belediyesi birim personelimiz sizin adınıza atölye kayıt üyeliği açtı. Bilgileriniz doğruysa üyeliğinizi onaylayın ve şifrenizi belirleyin.</p>
+          <div class="panel confirm-card" id="whoCard"></div>
+        </div>
+        <p class="page-sub" id="plainSub">Yeni şifrenizi belirleyin. Sonra <b>cep telefonunuz</b> ve bu şifreyle giriş yapabilirsiniz.</p>
         <label for="nPass">Yeni şifre</label><input id="nPass" type="password" minlength="8" autocomplete="new-password" required>
         <label for="nPass2">Yeni şifre (tekrar)</label><input id="nPass2" type="password" autocomplete="new-password" required>
         <p class="muted" style="margin-top:6px">En az 8 karakter.</p>
+        <label class="check" id="acceptWrap" style="display:none"><input type="checkbox" id="accept"> <span>Bilgilerimin doğru olduğunu onaylıyorum; <a href="kvkk.html" target="_blank">KVKK Aydınlatma Metni</a>'ni okudum, kişisel verilerimin atölye kayıt işlemleri için işlenmesini kabul ediyorum.</span></label>
+        <p class="muted" id="wrongInfo" style="display:none;margin-top:8px">Bilgiler size ait değilse ya da yanlışsa bu sayfayı kapatın ve kaydınızı yapan birimle görüşün.</p>
         <p class="err" id="nErr"></p>
-        <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit">Şifreyi Kaydet</button></div>
+        <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit" id="setBtn">Şifreyi Kaydet</button></div>
       </form>
+      <p class="muted" id="loading">Bağlantı kontrol ediliyor…</p>
       <div class="info" id="doneMsg" style="display:none"></div>
     </div>
   </div>
 </main>
 
 <div id="site-footer"></div>
-<script type="module" src="assets/sifre.js?v=69"></script>
+<script type="module" src="assets/sifre.js?v=70"></script>
 </body>
 </html>
