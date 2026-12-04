@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, toast, mountChrome, phoneLogin } from './lib.js?v=67';
+import { sb, $, esc, errMsg, toast, mountChrome, phoneLogin } from './lib.js?v=68';
 
 mountChrome();
 const token = new URLSearchParams(location.search).get('t') || '';

@@ -1,6 +1,6 @@
 // Personelin vatandaş adına üyelik açması ve SMS ile şifre belirleme.
 // İşlemler (POST JSON { action, ... }):
-//   create        (personel) { participant_id, link_existing? } → telefonla üyelik açar, katılımcının kayıtlarını üyeye taşır, SMS gönderir
+//   create        (personel) { participant_id } → yetişkine üyelik (T.C. ile varsa bağlar), çocuğa velinin üyeliği + çocuk kaydı; kayıtları taşır, SMS gönderir
 //   resend        (personel) { participant_id }                  → yeni şifre belirleme bağlantısı gönderir
 //   forgot        (herkes)   { phone }                           → telefonla açılmış üyeliğe şifre bağlantısı (saatte en çok 3)
 //   set_password  (herkes)   { token, password }                 → şifreyi belirler; { login } döner
@@ -86,7 +86,7 @@ async function dataportSend(phone: string, text: string): Promise<{ ok: boolean;
 }
 
 /** SMS kuyruğa yazılır ve gönderilmeye çalışılır */
-async function sms(phone: string, text: string, userId: string | null, by: string | null) {
+async function smsSend(phone: string, text: string, userId: string | null, by: string | null) {
   const { data: row } = await admin.from("sms_outbox").insert({ phone, body: text, kind: "sifre", user_id: userId, created_by: by }).select("id").single();
   const res = await dataportSend(phone, text);
   if (row) {
@@ -111,6 +111,36 @@ async function staffOf(req: Request) {
 const TXT_NEW = (link: string) => `Nilufer Belediyesi atolye kayit uyeliginiz acildi. Giris: cep telefonunuz. Sifrenizi belirleyin (7 gun gecerli): ${link}`;
 const TXT_RESET = (link: string) => `Nilufer Belediyesi atolye kayit sifre yenileme baglantiniz (7 gun gecerli): ${link}`;
 
+/** T.C. kimlik no ile üyeyi bulur; yoksa telefonla üyelik açar ve şifre SMS'i gönderir */
+type Person = { first_name: string; last_name: string; phone: string; tc: string; birth_date: string | null; gender: string | null;
+  education: string | null; neighborhood: string | null; consent_at: string };
+async function ensureAccount(req: Request, by: string, p: Person):
+  Promise<{ uid: string; created: boolean; sms?: string; link?: string } | { error: string }> {
+  const { data: byTc } = await admin.from("profiles").select("id").eq("tc_no", p.tc).maybeSingle();
+  if (byTc) return { uid: byTc.id, created: false };
+  const { data: byPhone } = await admin.from("profiles").select("id,first_name,last_name,tc_no").eq("phone", p.phone).limit(1);
+  const ph = byPhone?.[0];
+  if (ph) {
+    const norm = (x: string) => x.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
+    if (!ph.tc_no && norm(`${ph.first_name} ${ph.last_name}`) === norm(`${p.first_name} ${p.last_name}`)) {
+      await admin.from("profiles").update({ tc_no: p.tc }).eq("id", ph.id);   // eski üyede T.C. eksikti; aynı kişi
+      return { uid: ph.id, created: false };
+    }
+    return { error: `Bu telefon numarası başka bir üyede kayıtlı (${ph.first_name} ${ph.last_name}). Kişinin kendi cep telefonunu girin.` };
+  }
+  const { data: cu, error: ce } = await admin.auth.admin.createUser({
+    email: loginEmail(p.phone), password: randomPassword(), email_confirm: true,
+    user_metadata: { first_name: p.first_name, last_name: p.last_name, phone: p.phone, gender: p.gender, neighborhood: p.neighborhood,
+      birth_date: p.birth_date, education: p.education, tc_no: p.tc, kvkk: "true", by_staff: true },
+  });
+  if (ce || !cu.user) return { error: "Üyelik açılamadı: " + (ce?.message || "bilinmeyen hata") };
+  const uid = cu.user.id;
+  await admin.from("profiles").update({ created_by_staff: by, kvkk_accepted_at: p.consent_at }).eq("id", uid);
+  const link = await newLink(req, uid, by);
+  const sms = await smsSend(p.phone, TXT_NEW(link), uid, by);
+  return { uid, created: true, sms, link };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST gerekli" }, 405);
@@ -129,50 +159,51 @@ Deno.serve(async (req) => {
         const { data: pr } = await admin.from("profiles").select("email,phone").eq("id", pt.user_id).single();
         if (!isPhoneAccount(pr?.email)) return json({ error: "Bu kişi e-postasıyla üye; şifresini girişteki “Şifremi unuttum” ile yenileyebilir." });
         const link = await newLink(req, pt.user_id, st.id);
-        const s = await sms(pr!.phone, TXT_RESET(link), pt.user_id, st.id);
+        const s = await smsSend(pr!.phone, TXT_RESET(link), pt.user_id, st.id);
         return json({ ok: true, sms: s, link: s === "gonderildi" ? undefined : link });
       }
 
-      // create
-      if (pt.user_id) return json({ error: "Bu katılımcının zaten üyeliği var." });
-      if (pt.guardian_name) return json({ error: "Çocuk katılımcıya üyelik açılmaz; velisine üyelik açın, çocuk velinin hesabından kaydedilir." });
-      const phone = normPhone(pt.phone);
-      const age = pt.birth_date ? (Date.now() - new Date(pt.birth_date + "T00:00:00Z").getTime()) / (365.2425 * 864e5) : 0;
-      const miss = [!pt.tc_no && "T.C. kimlik no", !PHONE.test(phone) && "kendi cep telefonu", !pt.birth_date && "doğum tarihi",
-        !pt.gender && "cinsiyet", !pt.education && "eğitim durumu"].filter(Boolean);
+      // create: yetişkine kendi üyeliği, çocuğa velinin üyeliği + velinin hesabında çocuk kaydı
+      if (pt.user_id) return json({ error: "Bu katılımcının üyeliği zaten açılmış." });
+      const now = new Date().toISOString();
+      const ageOf = (d?: string | null) => d ? (Date.now() - new Date(d + "T00:00:00Z").getTime()) / (365.2425 * 864e5) : -1;
+      const child = !!pt.guardian_name;
+      const miss = child
+        ? [!pt.birth_date && "çocuğun doğum tarihi", !pt.gender && "çocuğun cinsiyeti", !pt.education && "çocuğun eğitim durumu",
+           !pt.guardian_tc && "velinin T.C. kimlik no", !PHONE.test(normPhone(pt.guardian_phone)) && "velinin cep telefonu"].filter(Boolean)
+        : [!pt.tc_no && "T.C. kimlik no", !PHONE.test(normPhone(pt.phone)) && "kendi cep telefonu", !pt.birth_date && "doğum tarihi",
+           !pt.gender && "cinsiyet", !pt.education && "eğitim durumu"].filter(Boolean);
       if (miss.length) return json({ error: "Üyelik için eksik: " + miss.join(", ") + "." });
-      if (age < 18) return json({ error: "Üyelik 18 yaş ve üzeri içindir; çocuk velinin hesabından kaydedilir." });
+      if (!child && ageOf(pt.birth_date) < 18) return json({ error: "18 yaşından küçük katılımcıyı çocuk olarak (veli bilgisiyle) ekleyin." });
+      if (child && ageOf(pt.birth_date) >= 18) return json({ error: "18 yaşını doldurmuş katılımcı çocuk olarak eklenemez; kendi bilgileriyle ekleyin." });
 
-      // Bu telefon ya da T.C. kimlik no ile zaten üye var mı?
-      const { data: same } = await admin.from("profiles").select("id,first_name,last_name,email")
-        .or(`phone.eq.${phone},tc_no.eq.${pt.tc_no}`).limit(1);
-      const ex = same?.[0];
-      if (ex) {
-        if (!b.link_existing) {
-          return json({ exists: true, name: `${ex.first_name} ${ex.last_name}`.trim(), phone_account: isPhoneAccount(ex.email) });
+      const parts = String(pt.guardian_name || "").trim().split(/\s+/);
+      const acc = await ensureAccount(req, st.id, child
+        ? { first_name: parts.length > 1 ? parts.slice(0, -1).join(" ") : parts[0], last_name: parts.length > 1 ? parts[parts.length - 1] : "",
+            phone: normPhone(pt.guardian_phone), tc: pt.guardian_tc, birth_date: null, gender: null, education: null, neighborhood: pt.neighborhood, consent_at: pt.consent_at }
+        : { first_name: pt.first_name, last_name: pt.last_name, phone: normPhone(pt.phone), tc: pt.tc_no, birth_date: pt.birth_date,
+            gender: pt.gender, education: pt.education, neighborhood: pt.neighborhood, consent_at: pt.consent_at });
+      if ("error" in acc) return json({ error: acc.error });
+
+      let depId: number | null = null;
+      if (child) {
+        const { data: deps } = await admin.from("dependents").select("id,first_name,last_name,birth_date").eq("parent_id", acc.uid);
+        const norm = (x: string) => x.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
+        const same = (deps || []).find((d: any) => d.birth_date === pt.birth_date && norm(`${d.first_name} ${d.last_name}`) === norm(`${pt.first_name} ${pt.last_name}`));
+        if (same) depId = same.id;
+        else {
+          const { data: nd, error: de } = await admin.from("dependents").insert({ parent_id: acc.uid, first_name: pt.first_name, last_name: pt.last_name,
+            birth_date: pt.birth_date, gender: pt.gender, education: pt.education }).select("id").single();
+          if (de) return json({ error: "Çocuk velinin hesabına eklenemedi: " + de.message });
+          depId = nd.id;
         }
-        const { data: taken } = await admin.from("participants").select("id").eq("user_id", ex.id).maybeSingle();
-        if (taken) return json({ error: "Bu üye başka bir katılımcı kaydına bağlı." });
-        await admin.from("participants").update({ user_id: ex.id, updated_at: new Date().toISOString() }).eq("id", pt.id);
-        await admin.from("registrations").update({ user_id: ex.id, participant_id: null, updated_at: new Date().toISOString() })
-          .eq("participant_id", pt.id);
-        return json({ ok: true, linked: true });
       }
-
-      const { data: cu, error: ce } = await admin.auth.admin.createUser({
-        email: loginEmail(phone), password: randomPassword(), email_confirm: true,
-        user_metadata: { first_name: pt.first_name, last_name: pt.last_name, phone, gender: pt.gender, neighborhood: pt.neighborhood,
-          birth_date: pt.birth_date, education: pt.education, tc_no: pt.tc_no, kvkk: "true", by_staff: true },
-      });
-      if (ce || !cu.user) return json({ error: "Üyelik açılamadı: " + (ce?.message || "bilinmeyen hata") });
-      const uid = cu.user.id;
-      await admin.from("profiles").update({ created_by_staff: st.id, kvkk_accepted_at: pt.consent_at }).eq("id", uid);
-      await admin.from("participants").update({ user_id: uid, updated_at: new Date().toISOString() }).eq("id", pt.id);
-      await admin.from("registrations").update({ user_id: uid, participant_id: null, updated_at: new Date().toISOString() })
+      const { error: ue } = await admin.from("participants").update({ user_id: acc.uid, dependent_id: depId, updated_at: now }).eq("id", pt.id);
+      if (ue) return json({ error: "Katılımcı üyeliğe bağlanamadı: " + ue.message });
+      const { error: re } = await admin.from("registrations").update({ user_id: acc.uid, dependent_id: depId, participant_id: null, updated_at: now })
         .eq("participant_id", pt.id);
-      const link = await newLink(req, uid, st.id);
-      const s = await sms(phone, TXT_NEW(link), uid, st.id);
-      return json({ ok: true, sms: s, link: s === "gonderildi" ? undefined : link });
+      if (re) return json({ error: "Kayıtlar üyeliğe taşınamadı: " + re.message });
+      return json({ ok: true, created: acc.created, guardian: child, sms: acc.sms, link: acc.sms === "gonderildi" ? undefined : acc.link });
     }
 
     if (b.action === "forgot") {
@@ -182,7 +213,7 @@ Deno.serve(async (req) => {
       const { count } = await admin.from("sms_outbox").select("id", { count: "exact", head: true }).eq("phone", phone).gte("created_at", since);
       if ((count ?? 0) >= 3) return json({ ok: true });   // sessizce sınırla
       const { data: pr } = await admin.from("profiles").select("id").eq("email", loginEmail(phone)).maybeSingle();
-      if (pr) { const link = await newLink(req, pr.id, null); await sms(phone, TXT_RESET(link), pr.id, null); }
+      if (pr) { const link = await newLink(req, pr.id, null); await smsSend(phone, TXT_RESET(link), pr.id, null); }
       return json({ ok: true });   // hesap var/yok bilgisi verilmez
     }
 
