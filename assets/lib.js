@@ -95,7 +95,16 @@ export function requirementParts(w) {
   return out;
 }
 export const isChildEvent = (w) => w.max_age != null && w.max_age < 18;
-export const profileComplete = (p) => !!(p && p.first_name && p.last_name && /^05\d{9}$/.test(p.phone || '') && p.birth_date && p.gender && p.education);
+/** T.C. kimlik numarası denetimi (11 hane, ilk hane 0 olamaz, 10. ve 11. hane kontrolü) */
+export function validTc(v) {
+  const t = String(v || '').replace(/\D/g, '');
+  if (!/^[1-9]\d{10}$/.test(t)) return false;
+  const d = [...t].map(Number), s1 = d[0] + d[2] + d[4] + d[6] + d[8], s2 = d[1] + d[3] + d[5] + d[7];
+  return ((s1 * 7 - s2) % 10 + 10) % 10 === d[9] && (s1 + s2 + d[9]) % 10 === d[10];
+}
+/** Listelerde T.C. kimlik no maskelenir: 123******90 */
+export const maskTc = (t) => (t ? `${t.slice(0, 3)}******${t.slice(-2)}` : '');
+export const profileComplete = (p) => !!(p && p.first_name && p.last_name && /^05\d{9}$/.test(p.phone || '') && p.birth_date && p.gender && p.education && p.tc_no);
 
 /** Bilet kodunu okunaklı yazar: K7P29XQM → K7P2-9XQM */
 export const fmtTicket = (c) => (c || '').replace(/^(.{4})(.{4})$/, '$1-$2');
@@ -126,6 +135,10 @@ export function errMsg(e) {
     [/Unable to validate email|invalid format/i, 'Geçerli bir e-posta adresi girin.'],
     [/Failed to fetch|NetworkError/i, 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.'],
     [/violates foreign key/i, 'Bu kayda bağlı etkinlikler var. Önce o etkinlikleri başka bir yere taşıyın veya silin.'],
+    [/TC_KAYITLI|profiles_tc_idx/i, 'Bu T.C. kimlik numarasıyla kayıtlı bir üyelik var. Giriş yapmayı ya da şifrenizi yenilemeyi deneyin.'],
+    [/participants_dept_tc_idx/i, 'Bu T.C. kimlik numarasıyla kayıtlı bir katılımcı zaten var.'],
+    [/tc_no_check/i, 'T.C. kimlik numarası geçersiz.'],
+    [/Database error saving new user/i, 'Üyelik oluşturulamadı. Bu T.C. kimlik numarasıyla kayıtlı bir üyelik olabilir; giriş yapmayı deneyin.'],
     [/duplicate key|already exists/i, 'Bu ad zaten kullanılıyor.'],
     [/row-level security/i, 'Bu işlem için yetkiniz yok.'],
     [/exceeded the maximum allowed size|Payload too large/i, 'Görsel en fazla 5 MB olabilir.'],

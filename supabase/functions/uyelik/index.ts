@@ -137,10 +137,15 @@ Deno.serve(async (req) => {
       if (pt.user_id) return json({ error: "Bu katılımcının zaten üyeliği var." });
       if (pt.guardian_name) return json({ error: "Çocuk katılımcıya üyelik açılmaz; velisine üyelik açın, çocuk velinin hesabından kaydedilir." });
       const phone = normPhone(pt.phone);
-      if (!PHONE.test(phone)) return json({ error: "Üyelik için katılımcının kendi cep telefonu gerekli." });
+      const age = pt.birth_date ? (Date.now() - new Date(pt.birth_date + "T00:00:00Z").getTime()) / (365.2425 * 864e5) : 0;
+      const miss = [!pt.tc_no && "T.C. kimlik no", !PHONE.test(phone) && "kendi cep telefonu", !pt.birth_date && "doğum tarihi",
+        !pt.gender && "cinsiyet", !pt.education && "eğitim durumu"].filter(Boolean);
+      if (miss.length) return json({ error: "Üyelik için eksik: " + miss.join(", ") + "." });
+      if (age < 18) return json({ error: "Üyelik 18 yaş ve üzeri içindir; çocuk velinin hesabından kaydedilir." });
 
-      // Bu telefonla zaten üye var mı?
-      const { data: same } = await admin.from("profiles").select("id,first_name,last_name,email").eq("phone", phone).limit(1);
+      // Bu telefon ya da T.C. kimlik no ile zaten üye var mı?
+      const { data: same } = await admin.from("profiles").select("id,first_name,last_name,email")
+        .or(`phone.eq.${phone},tc_no.eq.${pt.tc_no}`).limit(1);
       const ex = same?.[0];
       if (ex) {
         if (!b.link_existing) {
@@ -156,7 +161,8 @@ Deno.serve(async (req) => {
 
       const { data: cu, error: ce } = await admin.auth.admin.createUser({
         email: loginEmail(phone), password: randomPassword(), email_confirm: true,
-        user_metadata: { first_name: pt.first_name, last_name: pt.last_name, phone, gender: pt.gender, neighborhood: pt.neighborhood, kvkk: "true", by_staff: true },
+        user_metadata: { first_name: pt.first_name, last_name: pt.last_name, phone, gender: pt.gender, neighborhood: pt.neighborhood,
+          birth_date: pt.birth_date, education: pt.education, tc_no: pt.tc_no, kvkk: "true", by_staff: true },
       });
       if (ce || !cu.user) return json({ error: "Üyelik açılamadı: " + (ce?.message || "bilinmeyen hata") });
       const uid = cu.user.id;

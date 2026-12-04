@@ -2,7 +2,7 @@ import { openPlan } from './yillik-plan.js?v=67';
 import { openReports, reportBadge } from './etkinlik-rapor.js?v=67';
 import { openArtists, artistBadge } from './sanatci-admin.js?v=67';
 import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=67';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount } from './lib.js?v=67';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=67';
 
 mountChrome();
 
@@ -13,7 +13,7 @@ let editing = null, editingCat = null, editingBan = null;
 let participants = [];
 /** Birim personeli ise { id, name } — yalnız kendi müdürlüğünü görür; genel yöneticide null */
 let unit = null;
-const PT_COLS = 'first_name,last_name,phone,birth_year,gender,neighborhood,guardian_name,guardian_phone';
+const PT_COLS = 'first_name,last_name,phone,birth_year,birth_date,education,tc_no,gender,neighborhood,guardian_name,guardian_phone';
 
 const deptName = (id) => departments.find((d) => d.id === id)?.name || '';
 const officeName = (id) => offices.find((o) => o.id === id)?.name || '';
@@ -53,7 +53,7 @@ const pImg = imgField($('#pImgField')), cImg = imgField($('#cImgField')), bImg =
 async function loadAll() {
   const res = await Promise.all([
     sb.from('workshops').select('*').order('start_date', { ascending: true, nullsFirst: false }),
-    sb.from('registrations').select(`id,status,note,created_at,workshop_id,dependent_id,participant_id,ticket_code,cancel_reason,participants(${PT_COLS}),profiles(first_name,last_name,phone,email,neighborhood,birth_date,gender,education),dependents(first_name,last_name,birth_date,gender,education)`).order('created_at'),
+    sb.from('registrations').select(`id,status,note,created_at,workshop_id,dependent_id,participant_id,ticket_code,cancel_reason,participants(${PT_COLS}),profiles(first_name,last_name,phone,email,neighborhood,birth_date,gender,education,tc_no),dependents(first_name,last_name,birth_date,gender,education)`).order('created_at'),
     sb.from('categories').select('*').order('sort').order('name'),
     sb.from('departments').select('*').order('sort').order('name'),
     sb.from('offices').select('*').order('sort').order('name'),
@@ -526,11 +526,11 @@ $('#csvBtn').addEventListener('click', () => {
   const rows = filteredRegs();
   if (!rows.length) return toast('Aktarılacak kayıt yok.', 'err');
   const cell = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-  const head = ['Katılımcı Ad', 'Katılımcı Soyad', 'Çocuk mu?', 'Doğum Tarihi', 'Yaş', 'Cinsiyet', 'Eğitim Durumu', 'Veli/Üye Ad Soyad', 'Telefon', 'E-posta', 'Mahalle', 'Etkinlik', 'Müdürlük', 'Büro', 'Durum', 'Katılım (seans)', 'Devamsızlık', 'Bilet Kodu', 'Kayıt Tarihi', 'Not'];
+  const head = ['Katılımcı Ad', 'Katılımcı Soyad', 'T.C. Kimlik No', 'Çocuk mu?', 'Doğum Tarihi', 'Yaş', 'Cinsiyet', 'Eğitim Durumu', 'Veli/Üye Ad Soyad', 'Telefon', 'E-posta', 'Mahalle', 'Etkinlik', 'Müdürlük', 'Büro', 'Durum', 'Katılım (seans)', 'Devamsızlık', 'Bilet Kodu', 'Kayıt Tarihi', 'Not'];
   const lines = rows.map((r) => {
     const p = r.profiles || {}, x = participant(r), w = workshops.find((y) => y.id === r.workshop_id) || {};
     const guardian = x.internal ? (x.guardian_name || 'Kendisi') : `${p.first_name} ${p.last_name}`;
-    return [x.first_name, x.last_name, x.child ? 'Evet' : 'Hayır', x.birth_date ? new Date(x.birth_date + 'T00:00:00').toLocaleDateString('tr-TR') : x.birth_year || '', x.birth_date ? ageOn(x.birth_date) : x.birth_year ? new Date().getFullYear() - x.birth_year : '', GENDERS[x.gender] || '', EDUCATION[x.education] || '',
+    return [x.first_name, x.last_name, x.child ? '' : (x.tc_no || ''), x.child ? 'Evet' : 'Hayır', x.birth_date ? new Date(x.birth_date + 'T00:00:00').toLocaleDateString('tr-TR') : x.birth_year || '', x.birth_date ? ageOn(x.birth_date) : x.birth_year ? new Date().getFullYear() - x.birth_year : '', GENDERS[x.gender] || '', EDUCATION[x.education] || '',
       guardian, regPhone(r), x.internal ? 'Personel kaydı (üye değil)' : isPhoneAccount(p.email) ? 'Telefonla üye' : p.email, x.internal ? x.neighborhood : p.neighborhood, w.title, deptName(w.department_id), officeName(w.office_id), STATUS[r.status] + (r.cancel_reason === 'devamsizlik' ? ' (devamsızlık)' : ''), attendanceCount.get(r.id) || 0, absCount(r.id), r.ticket_code || '', fmtDateTime(r.created_at), r.note].map(cell).join(';');
   });
   const blob = new Blob(['﻿' + [head.map(cell).join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -1512,7 +1512,7 @@ function renderPeople() {
     const rs = ptRegs(x.id);
     return `<tr>
       <td><b>${esc(ptName(x))}</b>${x.guardian_name ? ' <span class="status yedek" style="background:#ede9fe;color:#6d28d9">Çocuk</span>' : ''}${unit ? '' : `<br><span class="muted">${esc(deptName(x.department_id))}</span>`}</td>
-      <td>${x.birth_year || '—'}</td>
+      <td>${x.birth_date ? fmtDate(x.birth_date) : x.birth_year || '—'}${x.tc_no ? `<br><span class="muted" title="T.C. kimlik no">TC ${esc(maskTc(x.tc_no))}</span>` : ''}</td>
       <td>${x.phone ? `<a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : '<span class="muted">—</span>'}</td>
       <td>${x.guardian_name ? `${esc(x.guardian_name)}${x.guardian_phone ? `<br><a href="tel:${esc(x.guardian_phone)}">${esc(x.guardian_phone)}</a>` : ''}` : '<span class="muted">—</span>'}</td>
       <td>${esc(x.neighborhood || '') || '<span class="muted">—</span>'}</td>
@@ -1531,6 +1531,8 @@ $('#ppBody').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const x = participants.find((y) => y.id === +(b.dataset.ppreg || b.dataset.ppedit || b.dataset.ppdel || b.dataset.ppmember || b.dataset.ppsms));
   if (b.dataset.ppmember) {
+    const miss = memberMissing(x);
+    if (miss.length) { toast('Üyelik için eksik: ' + miss.join(', ') + '. Bilgileri tamamlayın.', 'err'); return openStaffReg({ pt: x, edit: true }); }
     if (b.dataset.link !== '1' && !confirmTwice(b, 'Üyelik aç', 'SMS gönderilsin mi?')) return;
     return openMembership(x, b);
   }
@@ -1582,7 +1584,13 @@ async function openMembership(x, b) {
 }
 
 let sr = { pid: null, edit: false, noWs: false };
-const srFields = ['#srFirst', '#srLast', '#srBirth', '#srGender', '#srHood', '#srChild', '#srGName', '#srGPhone', '#srPhone'];
+const srFields = ['#srFirst', '#srLast', '#srBirth', '#srGender', '#srHood', '#srEdu', '#srTc', '#srChild', '#srGName', '#srGPhone', '#srPhone'];
+$('#srEdu').innerHTML = '<option value="">Belirtilmedi</option>' + Object.entries(EDUCATION).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+$('#srHood').innerHTML = '<option value="">Belirtilmedi</option>' + NEIGHBORHOODS.map((n) => `<option>${esc(n)}</option>`).join('');
+/** Üyelik için eksik bilgiler (boşsa tamam) */
+const memberMissing = (x) => [!validTc(x.tc_no) && 'T.C. kimlik no', !/^05\d{9}$/.test(x.phone || '') && 'kendi cep telefonu', !x.birth_date && 'doğum tarihi',
+  !x.gender && 'cinsiyet', !x.education && 'eğitim durumu', x.guardian_name && '18 yaş üstü olması (çocuk kaydı)',
+  x.birth_date && ageOn(x.birth_date) < 18 && '18 yaş üstü olması'].filter(Boolean);
 /** Kayıt alınabilecek dönemler: seansı bitmemiş olanlar önce */
 function staffTerms() {
   const own = workshops.filter((w) => !unit || w.department_id === unit.id);
@@ -1606,7 +1614,8 @@ function srLock(pt) {
   $('#srKvkkWrap').style.display = pt ? 'none' : '';
   if (!pt) return;
   $('#srFirst').value = pt.first_name; $('#srLast').value = pt.last_name; $('#srPhone').value = pt.phone || '';
-  $('#srBirth').value = pt.birth_year || ''; $('#srGender').value = pt.gender || ''; $('#srHood').value = pt.neighborhood || '';
+  $('#srBirth').value = pt.birth_date || ''; $('#srGender').value = pt.gender || ''; $('#srEdu').value = pt.education || ''; $('#srTc').value = pt.tc_no || '';
+  $('#srHood').value = NEIGHBORHOODS.includes(pt.neighborhood) ? pt.neighborhood : pt.neighborhood ? 'Diğer' : '';
   $('#srChild').checked = !!pt.guardian_name; $('#srGuardian').style.display = pt.guardian_name ? '' : 'none';
   $('#srGName').value = pt.guardian_name || ''; $('#srGPhone').value = pt.guardian_phone || '';
   $('#srMatches').innerHTML = sr.edit ? '' : `<div class="sr-picked">Kayıtlı katılımcı seçildi · KVKK onayı ${fmtDate(pt.consent_at)} <button type="button" class="btn sm ghost" id="srUnpick">Farklı kişi</button></div>`;
@@ -1637,7 +1646,7 @@ function srWsInfo() {
   if (!w || sr.noWs) { el.textContent = ''; return; }
   const k = count(w.id, 'kayitli'), full = k >= w.capacity;
   const parts = [`Doluluk ${k}/${w.capacity}${full ? ' — kontenjan dolu, kişi yedek listeye alınır' : ''}`];
-  const by = +$('#srBirth').value, first = sessions.find((x) => x.workshop_id === w.id);
+  const by = $('#srBirth').value ? +$('#srBirth').value.slice(0, 4) : 0, first = sessions.find((x) => x.workshop_id === w.id);
   if (by > 1900 && (w.min_age != null || w.max_age != null)) {
     const age = new Date(first?.starts_at || Date.now()).getFullYear() - by;
     if ((w.min_age != null && age < w.min_age) || (w.max_age != null && age > w.max_age)) parts.push(`⚠ Yaş şartı ${w.min_age ?? 0}–${w.max_age ?? '…'}; katılımcı yaklaşık ${age} yaşında`);
@@ -1652,14 +1661,14 @@ $('#srChild').addEventListener('change', () => { $('#srGuardian').style.display 
 /** Aynı kişi ikinci kez eklenmesin: telefon (kendi veya veli) ya da ad soyad eşleşmesi */
 function srSuggest() {
   if (sr.pid || sr.edit) return;
-  const ph = $('#srPhone').value.replace(/\D/g, ''), gph = $('#srGPhone').value.replace(/\D/g, '');
+  const ph = $('#srPhone').value.replace(/\D/g, ''), gph = $('#srGPhone').value.replace(/\D/g, ''), tc = $('#srTc').value.replace(/\D/g, '');
   const nm = normName(`${$('#srFirst').value} ${$('#srLast').value}`), dep = srDept();
-  const hits = participants.filter((x) => x.department_id === dep && (
+  const hits = participants.filter((x) => x.department_id === dep && ((tc.length === 11 && x.tc_no === tc) ||
     (ph.length >= 10 && (x.phone === ph || x.guardian_phone === ph)) || (gph.length >= 10 && (x.phone === gph || x.guardian_phone === gph))
     || (nm.includes(' ') && nm.length > 4 && normName(ptName(x)) === nm))).slice(0, 5);
-  $('#srMatches').innerHTML = hits.length ? `<div class="sr-hits"><b>Daha önce eklenmiş olabilir:</b>${hits.map((x) => `<button type="button" class="btn sm ghost" data-pick="${x.id}">${esc(ptName(x))}${x.birth_year ? ' · ' + x.birth_year : ''} · ${esc(ptPhone(x))}${x.guardian_name ? ' · veli ' + esc(x.guardian_name) : ''}</button>`).join('')}<span class="muted">Aynı kişiyse seçin; değilse formu doldurmaya devam edin.</span></div>` : '';
+  $('#srMatches').innerHTML = hits.length ? `<div class="sr-hits"><b>Daha önce eklenmiş olabilir:</b>${hits.map((x) => `<button type="button" class="btn sm ghost" data-pick="${x.id}">${esc(ptName(x))}${x.birth_date ? ' · ' + x.birth_date.slice(0, 4) : x.birth_year ? ' · ' + x.birth_year : ''} · ${esc(ptPhone(x))}${x.tc_no ? ' · TC ' + esc(maskTc(x.tc_no)) : ''}${x.guardian_name ? ' · veli ' + esc(x.guardian_name) : ''}</button>`).join('')}<span class="muted">Aynı kişiyse seçin; değilse formu doldurmaya devam edin.</span></div>` : '';
 }
-['#srPhone', '#srGPhone', '#srFirst', '#srLast'].forEach((f) => $(f).addEventListener('input', srSuggest));
+['#srPhone', '#srGPhone', '#srFirst', '#srLast', '#srTc'].forEach((f) => $(f).addEventListener('input', srSuggest));
 $('#srMatches').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'srUnpick') { srLock(null); $('#srForm').reset(); $('#srGuardian').style.display = 'none'; $('#srMatches').innerHTML = ''; srWsInfo(); return; }
@@ -1673,6 +1682,10 @@ $('#srForm').addEventListener('submit', async (e) => {
   if (!sr.noWs && !wid) return fail('Dönem / grup seçin.');
   let pid = sr.pid;
   if (wid && pid && ptRegs(pid).some((r) => r.workshop_id === wid)) return fail('Bu kişi bu döneme zaten kayıtlı.');
+  if (pid && !sr.edit && $('#srMember').checked) {
+    const miss = memberMissing(participants.find((x) => x.id === pid) || {});
+    if (miss.length) return fail('Üyelik için eksik: ' + miss.join(', ') + '. Önce Katılımcılar bölümünden kişiyi düzenleyin.');
+  }
   const btn = $('#srSubmit'); btn.disabled = true;
   try {
     if (!pid || sr.edit) {
@@ -1680,8 +1693,9 @@ $('#srForm').addEventListener('submit', async (e) => {
       const row = {
         first_name: $('#srFirst').value.trim(), last_name: $('#srLast').value.trim(),
         phone: $('#srPhone').value.replace(/\D/g, '') || null,
-        birth_year: $('#srBirth').value ? +$('#srBirth').value : null,
-        gender: $('#srGender').value || null, neighborhood: $('#srHood').value.trim() || null,
+        birth_date: $('#srBirth').value || null, birth_year: $('#srBirth').value ? +$('#srBirth').value.slice(0, 4) : null,
+        tc_no: $('#srTc').value.replace(/\D/g, '') || null, education: $('#srEdu').value || null,
+        gender: $('#srGender').value || null, neighborhood: $('#srHood').value || null,
         guardian_name: child ? $('#srGName').value.trim() || null : null,
         guardian_phone: child ? $('#srGPhone').value.replace(/\D/g, '') || null : null,
         updated_at: new Date().toISOString(),
@@ -1692,7 +1706,9 @@ $('#srForm').addEventListener('submit', async (e) => {
       if (row.guardian_phone && !PHONE.test(row.guardian_phone)) throw new Error('Veli telefonu 05 ile başlayan 11 haneli olmalı.');
       if (child && !row.guardian_name) throw new Error('Çocuk katılımcı için veli adını girin.');
       if (!row.phone && !row.guardian_phone) throw new Error(child ? 'Katılımcının ya da velinin telefonunu girin.' : 'Telefon numarasını girin.');
-      if (row.birth_year != null && (row.birth_year < 1900 || row.birth_year > yr)) throw new Error('Doğum yılını kontrol edin.');
+      if (row.birth_year != null && (row.birth_year < 1900 || row.birth_date > new Date().toISOString().slice(0, 10))) throw new Error('Doğum tarihini kontrol edin.');
+      if (row.tc_no && !validTc(row.tc_no)) throw new Error('T.C. kimlik numarası geçersiz.');
+      if (!sr.edit && $('#srMember').checked && !child) { const miss = memberMissing(row); if (miss.length) throw new Error('Üyelik için eksik: ' + miss.join(', ') + '.'); }
       if (sr.edit) {
         const { error } = await sb.from('participants').update(row).eq('id', pid); if (error) throw error;
       } else {

@@ -599,7 +599,7 @@
       <div id="srWsWrap"><label for="srWs">Dönem / grup</label><select id="srWs"></select><p class="muted" id="srWsInfo" style="margin-top:4px"></p></div>
       <div class="row">
         <div><label for="srPhone">Telefon</label><input id="srPhone" inputmode="numeric" maxlength="11" placeholder="05xxxxxxxxx"></div>
-        <div><label for="srBirth">Doğum yılı</label><input id="srBirth" type="number" min="1900" max="2100" placeholder="ör. 1985"></div>
+        <div><label for="srTc">T.C. Kimlik No</label><input id="srTc" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="11 haneli"></div>
       </div>
       <div id="srMatches"></div>
       <div class="row">
@@ -607,8 +607,12 @@
         <div><label for="srLast">Soyad</label><input id="srLast" maxlength="60"></div>
       </div>
       <div class="row">
+        <div><label for="srBirth">Doğum tarihi</label><input id="srBirth" type="date" min="1900-01-01"></div>
         <div><label for="srGender">Cinsiyet</label><select id="srGender"><option value="">Belirtilmedi</option><option value="kadin">Kadın</option><option value="erkek">Erkek</option></select></div>
-        <div><label for="srHood">Mahalle (isteğe bağlı)</label><input id="srHood" maxlength="80"></div>
+      </div>
+      <div class="row">
+        <div><label for="srEdu">Eğitim durumu</label><select id="srEdu"></select></div>
+        <div><label for="srHood">Mahalle</label><select id="srHood"></select></div>
       </div>
       <label class="check"><input type="checkbox" id="srChild"> <span>Katılımcı çocuk (18 yaş altı) — veli bilgisi girilecek</span></label>
       <div class="row" id="srGuardian" style="display:none">
@@ -616,7 +620,7 @@
         <div><label for="srGPhone">Veli telefonu</label><input id="srGPhone" inputmode="numeric" maxlength="11" placeholder="05xxxxxxxxx"></div>
       </div>
       <label for="srNote">Not (isteğe bağlı)</label><input id="srNote" maxlength="500">
-      <label class="check" id="srMemberWrap"><input type="checkbox" id="srMember"> <span><b>Üyelik aç</b> ve şifre belirleme bağlantısını SMS ile gönder (kişi sonra telefonu ve şifresiyle girip açık etkinliklere kendisi de kayıt olabilir)</span></label>
+      <label class="check" id="srMemberWrap"><input type="checkbox" id="srMember"> <span><b>Üyelik aç</b> ve şifre belirleme bağlantısını SMS ile gönder (kişi sonra telefonu ve şifresiyle girip açık etkinliklere kendisi de kayıt olabilir). Üyelik için <b>T.C. kimlik no, telefon, doğum tarihi, cinsiyet ve eğitim durumu</b> zorunludur.</span></label>
       <label class="check" id="srKvkkWrap"><input type="checkbox" id="srKvkk"> <span><a href="kvkk.html" target="_blank" style="color:var(--primary);font-weight:600">KVKK aydınlatma metni</a> katılımcıya (çocuksa velisine) okundu / verildi ve <b>açık rızası alındı</b>.</span></label>
       <p class="err" id="srErr"></p>
       <div class="actions"><button type="button" class="btn ghost lg" data-close>Vazgeç</button><button type="submit" class="btn lg" id="srSubmit">Kaydet</button></div>
