@@ -603,26 +603,40 @@
         <div><label for="srTc">T.C. Kimlik No</label><input id="srTc" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="11 haneli"></div>
       </div>
       <div id="srMatches"></div>
+      <h4 class="sr-sec" id="srChildHead" style="display:none">Çocuğun bilgileri</h4>
       <div class="row">
         <div><label for="srFirst">Ad</label><input id="srFirst" maxlength="60"></div>
         <div><label for="srLast">Soyad</label><input id="srLast" maxlength="60"></div>
       </div>
       <div class="row">
-        <div><label for="srBirth">Doğum tarihi</label><input id="srBirth" type="date" min="1900-01-01"></div>
-        <div><label for="srGender">Cinsiyet</label><select id="srGender"><option value="">Belirtilmedi</option><option value="kadin">Kadın</option><option value="erkek">Erkek</option></select></div>
+        <div><label for="srBirth" id="srBirthL">Doğum tarihi</label><input id="srBirth" type="date" min="1900-01-01"></div>
+        <div><label for="srGender" id="srGenderL">Cinsiyet</label><select id="srGender"><option value="">Belirtilmedi</option><option value="kadin">Kadın</option><option value="erkek">Erkek</option></select></div>
       </div>
       <div class="row">
-        <div><label for="srEdu">Eğitim durumu</label><select id="srEdu"></select></div>
+        <div><label for="srEdu" id="srEduL">Eğitim durumu</label><select id="srEdu"></select></div>
         <div><label for="srHood">Mahalle</label><select id="srHood"></select></div>
       </div>
-      <div id="srGuardian" style="display:none"><div class="row">
-        <div><label for="srGName">Veli ad soyad</label><input id="srGName" maxlength="120"></div>
-        <div><label for="srGPhone">Veli telefonu</label><input id="srGPhone" inputmode="numeric" maxlength="11" placeholder="05xxxxxxxxx"></div>
+      <div id="srGuardian" style="display:none">
+        <h4 class="sr-sec">Velinin bilgileri <span class="muted" id="srGNote"></span></h4>
+        <div class="row">
+          <div><label for="srGTc">Velinin T.C. kimlik no</label><input id="srGTc" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="11 haneli"></div>
+          <div><label for="srGPhone">Velinin cep telefonu</label><input id="srGPhone" inputmode="numeric" maxlength="11" placeholder="05xxxxxxxxx"></div>
+        </div>
+        <div class="row">
+          <div><label for="srGFirst">Velinin adı</label><input id="srGFirst" maxlength="60"></div>
+          <div><label for="srGLast">Velinin soyadı</label><input id="srGLast" maxlength="60"></div>
+        </div>
+        <div id="srGMore">
+          <div class="row">
+            <div><label for="srGBirth">Velinin doğum tarihi</label><input id="srGBirth" type="date" min="1900-01-01"></div>
+            <div><label for="srGGender">Velinin cinsiyeti</label><select id="srGGender"><option value="">Belirtilmedi</option><option value="kadin">Kadın</option><option value="erkek">Erkek</option></select></div>
+          </div>
+          <div class="row">
+            <div><label for="srGEdu">Velinin eğitim durumu</label><select id="srGEdu"></select></div>
+            <div></div>
+          </div>
+        </div>
       </div>
-      <div class="row">
-        <div><label for="srGTc">Velinin T.C. kimlik no</label><input id="srGTc" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="11 haneli"></div>
-        <div></div>
-      </div></div>
       <label for="srNote">Not (isteğe bağlı)</label><input id="srNote" maxlength="500">
       <p class="muted" style="margin-top:10px">Kaydedince kişiye (çocuksa velisine) <b>üyelik açılır</b> ve şifre belirleme bağlantısı SMS ile gider. Kişi sonra cep telefonu ve şifresiyle girip kayıtlarını görür, sitedeki açık etkinliklere kendisi de kayıt olabilir.</p>
       <label class="check" id="srKvkkWrap"><input type="checkbox" id="srKvkk"> <span><a href="kvkk.html" target="_blank" style="color:var(--primary);font-weight:600">KVKK aydınlatma metni</a> katılımcıya (çocuksa velisine) okundu / verildi ve <b>açık rızası alındı</b>.</span></label>

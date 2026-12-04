@@ -1587,3 +1587,4 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .pp-link{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .pp-link input{flex:1;min-width:220px;font-size:13px}
 #ppBody td:nth-child(6){min-width:230px}
+.sr-sec{margin:16px 0 2px;font-size:14px;color:var(--primary)}.sr-sec .muted{font-weight:500;font-size:12px}
