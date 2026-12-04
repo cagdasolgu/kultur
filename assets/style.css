@@ -1577,3 +1577,13 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .news-src{font-size:12.5px;color:var(--muted);margin-top:16px}.news-src a{color:var(--primary)}
 @media (max-width:960px){.news-track{grid-auto-columns:calc((100% - 28px)/3)}.news-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.news-track{grid-auto-columns:72%}.news-grid{grid-template-columns:1fr}.news-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.news-body{font-size:15px}}
+/* Birim personeli / personel kaydı */
+.status.vis-int{background:#e0e7ff;color:#3730a3}
+.sr-hits{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 2px;padding:10px 12px;border-radius:10px;background:#fff7ed;font-size:13px;color:#9a3412}
+.sr-hits b{width:100%}
+.sr-hits .muted{width:100%;font-size:12px}
+.sr-picked{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 2px;padding:10px 12px;border-radius:10px;background:#ecfdf5;color:#065f46;font-size:13px;font-weight:600}
+#srWsInfo.warn{color:#b45309}
+.pp-link{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.pp-link input{flex:1;min-width:220px;font-size:13px}
+#ppBody td:nth-child(6){min-width:230px}

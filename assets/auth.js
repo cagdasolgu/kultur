@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, NEIGHBORHOODS, normPhone, validPhone, GENDERS, EDUCATION, options, ageOn } from './lib.js?v=66';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, NEIGHBORHOODS, normPhone, validPhone, phoneLogin, validTc, GENDERS, EDUCATION, options, ageOn } from './lib.js?v=67';
 
 mountChrome();
 initAccount();
@@ -36,12 +36,16 @@ sb.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') show('
 /* GİRİŞ */
 $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault(); clear('lErr');
-  const email = $('#lEmail').value.trim(), password = $('#lPass').value;
-  if (!email || !password) return fail('lErr', 'E-posta ve şifrenizi girin.');
+  const id = $('#lEmail').value.trim(), password = $('#lPass').value;
+  if (!id || !password) return fail('lErr', 'E-posta (ya da cep telefonu) ve şifrenizi girin.');
+  const byPhone = !id.includes('@');
+  if (byPhone && !validPhone(id)) return fail('lErr', 'Geçerli bir e-posta ya da cep telefonu girin (05xx xxx xx xx).');
   busy(e.target, true, 'Giriş yapılıyor…');
-  const { error } = await sb.auth.signInWithPassword({ email, password });
+  const { error } = await sb.auth.signInWithPassword({ email: byPhone ? phoneLogin(id) : id, password });
   busy(e.target, false, 'Giriş Yap');
-  if (error) return fail('lErr', errMsg(error));
+  if (error) return fail('lErr', byPhone && /invalid/i.test(error.message || '')
+    ? 'Telefon numarası veya şifre hatalı. Telefonla giriş, üyeliği birim personelince açılanlar içindir; siteden kendiniz üye olduysanız e-postanızla girin.'
+    : errMsg(error));
   location.href = safeNext;
 });
 
@@ -50,6 +54,7 @@ $('#signupForm').addEventListener('submit', async (e) => {
   e.preventDefault(); clear('sErr');
   const v = (id) => $('#' + id).value.trim();
   if (v('sAd').length < 2 || v('sSoyad').length < 2) return fail('sErr', 'Ad ve soyadınızı girin.');
+  if (!validTc(v('sTc'))) return fail('sErr', 'Geçerli bir T.C. kimlik numarası girin.');
   if (!validPhone(v('sTel'))) return fail('sErr', 'Geçerli bir cep telefonu girin (05xx xxx xx xx).');
   const bd = v('sDogum');
   if (!bd) return fail('sErr', 'Doğum tarihinizi girin.');
@@ -70,7 +75,7 @@ $('#signupForm').addEventListener('submit', async (e) => {
     password: $('#sPass').value,
     options: {
       emailRedirectTo: redirect,
-      data: { first_name: v('sAd'), last_name: v('sSoyad'), phone: normPhone(v('sTel')), birth_date: bd, gender: v('sCinsiyet'), education: v('sEgitim'), neighborhood: v('sMahalle'), kvkk: 'true' },
+      data: { first_name: v('sAd'), last_name: v('sSoyad'), phone: normPhone(v('sTel')), birth_date: bd, gender: v('sCinsiyet'), education: v('sEgitim'), neighborhood: v('sMahalle'), tc_no: v('sTc').replace(/\D/g, ''), kvkk: 'true' },
     },
   });
   busy(e.target, false, 'Üye Ol');
@@ -83,7 +88,15 @@ $('#signupForm').addEventListener('submit', async (e) => {
 $('#forgotForm').addEventListener('submit', async (e) => {
   e.preventDefault(); clear('fErr');
   const email = $('#fEmail').value.trim();
-  if (!email) return fail('fErr', 'E-posta adresinizi girin.');
+  if (!email) return fail('fErr', 'E-posta adresinizi ya da cep telefonunuzu girin.');
+  if (!email.includes('@')) {
+    if (!validPhone(email)) return fail('fErr', 'Geçerli bir cep telefonu girin (05xx xxx xx xx).');
+    busy(e.target, true, 'Gönderiliyor…');
+    const { data, error } = await sb.functions.invoke('uyelik', { body: { action: 'forgot', phone: normPhone(email) } });
+    busy(e.target, false, 'Bağlantı Gönder');
+    if (error || data?.error) return fail('fErr', data?.error || errMsg(error));
+    return done('Bu numarayla birim personelince açılmış bir üyelik varsa şifre yenileme bağlantısı SMS ile gönderildi. Siteden e-postanızla üye olduysanız e-posta adresinizi yazın.');
+  }
   busy(e.target, true, 'Gönderiliyor…');
   const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: new URL('giris.html', location.href).href });
   busy(e.target, false, 'Bağlantı Gönder');

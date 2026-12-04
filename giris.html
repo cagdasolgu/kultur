@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=66">
+<link rel="stylesheet" href="assets/style.css?v=67">
 </head>
 <body>
 <div id="site-header"></div>
@@ -24,7 +24,7 @@
       <form id="loginForm" novalidate>
         <h1 class="page-title" style="font-size:24px">Hoş geldiniz</h1>
         <p class="page-sub">Atölye kayıtları için hesabınıza giriş yapın.</p>
-        <label for="lEmail">E-posta</label><input id="lEmail" type="email" autocomplete="email" required>
+        <label for="lEmail">E-posta veya cep telefonu</label><input id="lEmail" type="text" inputmode="email" autocomplete="username" placeholder="ornek@mail.com ya da 05xx xxx xx xx" required>
         <label for="lPass">Şifre</label><input id="lPass" type="password" autocomplete="current-password" required>
         <p class="err" id="lErr"></p>
         <div class="form-actions" style="justify-content:space-between">
@@ -43,8 +43,12 @@
           <div><label for="sSoyad">Soyad</label><input id="sSoyad" autocomplete="family-name" required></div>
         </div>
         <div class="row">
+          <div><label for="sTc">T.C. Kimlik No</label><input id="sTc" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="11 haneli" required></div>
           <div><label for="sTel">Cep Telefonu</label><input id="sTel" type="tel" autocomplete="tel" placeholder="05xx xxx xx xx" required></div>
+        </div>
+        <div class="row">
           <div><label for="sDogum">Doğum Tarihi</label><input id="sDogum" type="date" required></div>
+          <div></div>
         </div>
         <div class="row">
           <div><label for="sCinsiyet">Cinsiyet</label><select id="sCinsiyet" required></select></div>
@@ -65,8 +69,8 @@
       <!-- ŞİFRE SIFIRLAMA İSTEĞİ -->
       <form id="forgotForm" novalidate style="display:none">
         <h1 class="page-title" style="font-size:24px">Şifre sıfırlama</h1>
-        <p class="page-sub">E-posta adresinize şifre yenileme bağlantısı göndereceğiz.</p>
-        <label for="fEmail">E-posta</label><input id="fEmail" type="email" required>
+        <p class="page-sub">E-posta adresinize ya da (üyeliğiniz birim personelince telefonla açıldıysa) cep telefonunuza SMS ile şifre yenileme bağlantısı göndereceğiz.</p>
+        <label for="fEmail">E-posta veya cep telefonu</label><input id="fEmail" type="text" inputmode="email" required>
         <p class="err" id="fErr"></p>
         <div class="form-actions" style="justify-content:space-between">
           <button type="button" class="linkbtn" data-back>← Girişe dön</button>
@@ -88,6 +92,6 @@
 </main>
 
 <div id="site-footer"></div>
-<script type="module" src="assets/auth.js?v=66"></script>
+<script type="module" src="assets/auth.js?v=67"></script>
 </body>
 </html>

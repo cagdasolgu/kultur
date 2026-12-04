@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Şifre Belirle | Nilüfer Belediyesi Atölyeler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=67">
+</head>
+<body>
+<div id="site-header"></div>
+
+<main class="page">
+  <div class="auth-box">
+    <div class="panel">
+      <form id="setForm" novalidate>
+        <h1 class="page-title" style="font-size:24px">Şifrenizi belirleyin</h1>
+        <p class="page-sub">Üyeliğiniz birim personelimiz tarafından açıldı. Şifrenizi belirledikten sonra <b>cep telefonunuz</b> ve bu şifreyle giriş yaparak kayıtlarınızı görebilir, sitedeki açık etkinliklere kendiniz kayıt olabilirsiniz.</p>
+        <label for="nPass">Yeni şifre</label><input id="nPass" type="password" minlength="8" autocomplete="new-password" required>
+        <label for="nPass2">Yeni şifre (tekrar)</label><input id="nPass2" type="password" autocomplete="new-password" required>
+        <p class="muted" style="margin-top:6px">En az 8 karakter.</p>
+        <p class="err" id="nErr"></p>
+        <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit">Şifreyi Kaydet</button></div>
+      </form>
+      <div class="info" id="doneMsg" style="display:none"></div>
+    </div>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+<script type="module" src="assets/sifre.js?v=67"></script>
+</body>
+</html>

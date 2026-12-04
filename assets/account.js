@@ -1,5 +1,5 @@
 import { sb, $, esc, errMsg, toast, mountChrome, initAccount, NEIGHBORHOODS, normPhone, validPhone, STATUS, fmtDate,
-  GENDERS, EDUCATION, options, ageOn, profileComplete, fmtTicket, qrDataUrl } from './lib.js?v=66';
+  GENDERS, EDUCATION, options, ageOn, profileComplete, fmtTicket, qrDataUrl, isPhoneAccount, validTc } from './lib.js?v=67';
 
 mountChrome('hesap');
 const { session, profile } = await initAccount();
@@ -16,14 +16,20 @@ function fillProfile(p) {
   $('#pAd').value = p?.first_name || '';
   $('#pSoyad').value = p?.last_name || '';
   $('#pTel').value = p?.phone || '';
+  $('#pTc').value = p?.tc_no || '';
+  $('#pTc').disabled = !!p?.tc_no;   // girildikten sonra değiştirilmez
+  $('#pTc').title = p?.tc_no ? 'Değiştirmek için birimle görüşün.' : '';
   $('#pDogum').value = p?.birth_date || '';
   $('#pCinsiyet').value = p?.gender || '';
   $('#pEgitim').value = p?.education || '';
   $('#pMahalle').value = p?.neighborhood || '';
-  $('#pEmail').value = session?.user.email || '';
+  const byPhone = isPhoneAccount(session?.user.email);
+  $('#pEmail').value = byPhone ? 'Telefon numaranızla giriş yapıyorsunuz' : session?.user.email || '';
+  $('#pTel').disabled = byPhone;   // telefonla açılan üyelikte numara giriş bilgisidir
+  $('#pTel').title = byPhone ? 'Giriş numaranızı değiştirmek için birimle görüşün.' : '';
   const warn = $('#incomplete');
   if (p && !profileComplete(p)) {
-    warn.innerHTML = '<b>Profilinizi tamamlayın.</b> Etkinliklere kayıt olabilmek için doğum tarihi, cinsiyet ve eğitim durumu bilgileriniz gereklidir.';
+    warn.innerHTML = '<b>Profilinizi tamamlayın.</b> Etkinliklere kayıt olabilmek için T.C. kimlik no, doğum tarihi, cinsiyet ve eğitim durumu bilgileriniz gereklidir.';
     warn.style.display = '';
   } else warn.style.display = 'none';
 }
@@ -36,10 +42,12 @@ $('#profileForm').addEventListener('submit', async (e) => {
   const ad = $('#pAd').value.trim(), soyad = $('#pSoyad').value.trim(), tel = $('#pTel').value, bd = $('#pDogum').value;
   if (ad.length < 2 || soyad.length < 2) return fail('Ad ve soyadınızı girin.');
   if (!validPhone(tel)) return fail('Geçerli bir cep telefonu girin (05xx xxx xx xx).');
+  const tc = $('#pTc').value.replace(/\D/g, '');
+  if (!validTc(tc)) return fail('Geçerli bir T.C. kimlik numarası girin.');
   if (!bd) return fail('Doğum tarihinizi girin.');
   if (ageOn(bd) < 18) return fail('Üyelik yalnızca 18 yaş ve üzeri içindir.');
   if (!$('#pCinsiyet').value || !$('#pEgitim').value) return fail('Cinsiyet ve eğitim durumunu seçin.');
-  const row = { first_name: ad, last_name: soyad, phone: normPhone(tel), birth_date: bd, gender: $('#pCinsiyet').value, education: $('#pEgitim').value, neighborhood: $('#pMahalle').value || null };
+  const row = { first_name: ad, last_name: soyad, phone: normPhone(tel), ...(profile?.tc_no ? {} : { tc_no: tc }), birth_date: bd, gender: $('#pCinsiyet').value, education: $('#pEgitim').value, neighborhood: $('#pMahalle').value || null };
   const { error } = await sb.from('profiles').update(row).eq('id', session.user.id);
   if (error) return fail(errMsg(error));
   toast('Bilgileriniz kaydedildi.');

@@ -1,8 +1,8 @@
-import { openPlan } from './yillik-plan.js?v=66';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=66';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=66';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=66';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=66';
+import { openPlan } from './yillik-plan.js?v=67';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=67';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=67';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=67';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=67';
 
 mountChrome();
 
@@ -10,6 +10,10 @@ let workshops = [], regs = [], categories = [], departments = [], offices = [], 
 let venues = [], venueImages = [], rooms = [], attendanceCount = new Map(), programs = [];
 let sessions = [], attendanceRows = [], rules = {}, strikes = [], absences = [];
 let editing = null, editingCat = null, editingBan = null;
+let participants = [];
+/** Birim personeli ise { id, name } — yalnız kendi müdürlüğünü görür; genel yöneticide null */
+let unit = null;
+const PT_COLS = 'first_name,last_name,phone,birth_year,birth_date,education,tc_no,gender,neighborhood,guardian_name,guardian_phone';
 
 const deptName = (id) => departments.find((d) => d.id === id)?.name || '';
 const officeName = (id) => offices.find((o) => o.id === id)?.name || '';
@@ -49,7 +53,7 @@ const pImg = imgField($('#pImgField')), cImg = imgField($('#cImgField')), bImg =
 async function loadAll() {
   const res = await Promise.all([
     sb.from('workshops').select('*').order('start_date', { ascending: true, nullsFirst: false }),
-    sb.from('registrations').select('id,status,note,created_at,workshop_id,dependent_id,ticket_code,cancel_reason,profiles(first_name,last_name,phone,email,neighborhood,birth_date,gender,education),dependents(first_name,last_name,birth_date,gender,education)').order('created_at'),
+    sb.from('registrations').select(`id,status,note,created_at,workshop_id,dependent_id,participant_id,ticket_code,cancel_reason,participants(${PT_COLS}),profiles(first_name,last_name,phone,email,neighborhood,birth_date,gender,education,tc_no),dependents(first_name,last_name,birth_date,gender,education)`).order('created_at'),
     sb.from('categories').select('*').order('sort').order('name'),
     sb.from('departments').select('*').order('sort').order('name'),
     sb.from('offices').select('*').order('sort').order('name'),
@@ -64,6 +68,7 @@ async function loadAll() {
     sb.from('strikes').select('*,profiles(first_name,last_name,phone),dependents(first_name,last_name)').order('created_at', { ascending: false }),
     sb.from('absences').select('*').order('created_at', { ascending: false }),
     sb.from('programs').select('*').order('title'),
+    sb.from('participants').select('*').order('first_name').order('last_name'),
   ]);
   const bad = res.find((r) => r.error);
   if (bad) return toast(errMsg(bad.error), 'err');
@@ -74,10 +79,12 @@ async function loadAll() {
   attendanceRows = res[10].data;
   attendanceRows.forEach((a) => attendanceCount.set(a.registration_id, (attendanceCount.get(a.registration_id) || 0) + 1));
   sessions = res[11].data; rules = res[12].data || {}; strikes = res[13].data; absences = res[14].data; programs = res[15].data;
+  participants = res[16].data || [];
   document.querySelectorAll('.rule-abs').forEach((x) => (x.textContent = rules.absence_limit ?? 3));
   renderAbsences(); fillRules();
   renderVenues();
-  renderStats(); renderWs(); renderRegs(); renderCats(); renderDepts(); renderBanners(); renderSite(); fillSelects();
+  renderStats(); renderWs(); renderRegs(); renderCats(); renderDepts(); renderBanners(); renderSite(); fillSelects(); renderPeople();
+  if (unit) return;              // birim personeli: genel yönetim rozetleri yüklenmez
   loadExt().then(renderCats);   // dış kaynak listesi ve kategori sayıları
   loadStudioBookings();          // stüdyo: onay bekleyen sayısı
   loadHallApps();                // salon tahsisi: yeni başvuru sayısı
@@ -90,7 +97,7 @@ function renderStats() {
   const active = workshops.filter((w) => w.is_published).length;
   const kay = regs.filter((r) => r.status === 'kayitli').length;
   const yed = regs.filter((r) => r.status === 'yedek').length;
-  const people = new Set(regs.filter((r) => r.status !== 'iptal').map((r) => `${r.profiles?.email}|${r.dependent_id ?? ''}`)).size;
+  const people = new Set(regs.filter((r) => r.status !== 'iptal').map((r) => r.participant_id ? `p${r.participant_id}` : `${r.profiles?.email}|${r.dependent_id ?? ''}`)).size;
   $('#stats').innerHTML = [[active, 'Yayındaki dönem'], [kay, 'Aktif kayıt'], [yed, 'Yedek listede'], [people, 'Farklı katılımcı']]
     .map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
 }
@@ -100,6 +107,7 @@ function fillSelects() {
   keep('#wsCat', opts(categories, 'Tüm kategoriler'));
   keep('#wsDept', opts(departments, 'Tüm müdürlükler'));
   keep('#fDept', opts(departments, 'Tüm müdürlükler'));
+  keep('#ppDept', opts(departments, 'Tüm müdürlükler'));
   keep('#fWs', '<option value="">Tüm dönemler</option>' + [...workshops].sort((a, b) => wTitle(a.id).localeCompare(wTitle(b.id), 'tr')).map((w) => `<option value="${w.id}">${esc(wTitle(w.id))}</option>`).join(''));
 }
 
@@ -122,7 +130,7 @@ function renderWs() {
       <div class="prog-head">
         <span class="thumb" style="width:96px;height:58px;background-image:${cssUrl(p.image_url || categories.find((c) => c.id === p.category_id)?.image_url)}"></span>
         <div style="flex:1;min-width:0">
-          <h4>${esc(p.title)} ${p.is_active ? '' : '<span class="status iptal">Pasif</span>'}</h4>
+          <h4>${esc(p.title)} ${p.is_active ? '' : '<span class="status iptal">Pasif</span>'}${p.visibility === 'internal' ? ' <span class="status vis-int" title="Sitede görünmez; kayıtları personel alır">Yalnız personel kaydı</span>' : ''}</h4>
           <div class="muted">${esc(catName(p.category_id))} · ${esc(deptName(p.department_id))}${p.office_id ? ' · ' + esc(officeName(p.office_id)) : ''}</div>
           <div class="muted">Şartlar: ${requirementParts(p).map(esc).join(' · ') || 'Herkes'}</div>
         </div>
@@ -143,7 +151,7 @@ function renderWs() {
             <td><span class="status ${cls}">${st}</span></td>
             <td>${k}/${w.capacity}${y ? ` <span class="status yedek">+${y} yedek</span>` : ''}</td>
             <td><label class="switch"><input type="checkbox" data-pub="${w.id}" ${w.is_published ? 'checked' : ''}> ${w.is_published ? 'Evet' : 'Hayır'}</label></td>
-            <td><button class="btn sm ghost" data-list="${w.id}">Kayıtlar</button><button class="btn sm ghost" data-edit="${w.id}">Düzenle</button><button class="btn sm danger" data-del="${w.id}">Sil</button></td></tr>`;
+            <td><button class="btn sm" data-sreg="${w.id}" title="Vatandaş adına kayıt">+ Kayıt</button><button class="btn sm ghost" data-list="${w.id}">Kayıtlar</button><button class="btn sm ghost" data-edit="${w.id}">Düzenle</button><button class="btn sm danger" data-del="${w.id}">Sil</button></td></tr>`;
         }).join('')}</tbody></table></div>` : '<p class="muted" style="margin-top:10px">Bu programın henüz dönemi yok. “+ Yeni Dönem / Grup” ile açın.</p>'}
     </div>`;
   }).join('') : '<div class="empty">Program bulunamadı.</div>';
@@ -163,6 +171,7 @@ $('#progList').addEventListener('click', async (e) => {
   if (b.dataset.edit) { const w = workshops.find((x) => x.id === +b.dataset.edit); openWs(programs.find((p) => p.id === w.program_id), w); }
   if (b.dataset.newterm) { const p = programs.find((x) => x.id === +b.dataset.newterm); openWs(p, null, termsOf(p.id)[0]); }
   if (b.dataset.pedit) openProg(programs.find((p) => p.id === +b.dataset.pedit));
+  if (b.dataset.sreg) openStaffReg({ wsId: +b.dataset.sreg });
   if (b.dataset.list) { switchTab('regs'); $('#fWs').value = b.dataset.list; renderRegs(); }
   if (b.dataset.del) {
     const n = regs.filter((r) => r.workshop_id === +b.dataset.del).length;
@@ -198,10 +207,12 @@ function openProg(p = null) {
   editingProg = p;
   $('#progTitle').textContent = p ? 'Programı Düzenle' : 'Yeni Program';
   $('#pCat').innerHTML = categories.filter((c) => (c.kind || 'kisa') === 'kisa' || c.id === p?.category_id).map((c) => `<option value="${c.id}">${esc(c.name)}${c.is_active ? '' : ' (gizli)'}</option>`).join('');
-  $('#pDept').innerHTML = opts(departments);
+  $('#pDept').innerHTML = opts(unit ? departments.filter((d) => d.id === unit.id) : departments);
+  $('#pDept').disabled = !!unit;
+  $('#pVis').value = p?.visibility || (unit ? 'internal' : 'public');
   $('#pTitle').value = p?.title || '';
   $('#pCat').value = p?.category_id || $('#pCat').options[0]?.value;
-  $('#pDept').value = p?.department_id || departments[0].id;
+  $('#pDept').value = unit ? unit.id : (p?.department_id || departments[0].id);
   fillProgOffices(p?.office_id);
   $('#pDesc').value = p?.description || '';
   $('#pMinAge').value = p?.min_age ?? ''; $('#pMaxAge').value = p?.max_age ?? ''; $('#pGender').value = p?.gender || '';
@@ -222,7 +233,7 @@ $('#progForm').addEventListener('submit', async (e) => {
     max_age: $('#pMaxAge').value === '' ? null : +$('#pMaxAge').value,
     gender: $('#pGender').value || null,
     education_levels: [...document.querySelectorAll('#pEdu input:checked')].map((c) => c.value),
-    is_active: $('#pActive').checked,
+    is_active: $('#pActive').checked, visibility: $('#pVis').value,
   };
   if (!row.education_levels.length) row.education_levels = null;
   if (row.title.length < 2) return fail('Program adını girin.');
@@ -452,14 +463,19 @@ $('#wsForm').addEventListener('submit', async (e) => {
 
 /* ---------- KAYITLAR ---------- */
 /** Kaydın katılımcısı: çocuk ise çocuk, değilse üyenin kendisi */
-const participant = (r) => r.dependents ? { ...r.dependents, child: true } : { ...(r.profiles || {}), child: false };
+const participant = (r) => r.participants ? { ...r.participants, child: !!r.participants.guardian_name, internal: true }
+  : r.dependents ? { ...r.dependents, child: true } : { ...(r.profiles || {}), child: false };
+/** Kaydın iletişim telefonu (üye, veli veya personelin girdiği katılımcı) */
+const regPhone = (r) => r.participants ? (r.participants.phone || r.participants.guardian_phone || '') : (r.profiles?.phone || '');
+/** Yaş: üyede doğum tarihinden, personel kaydında doğum yılından (yaklaşık) */
+const ageText = (x) => x.birth_date ? ageOn(x.birth_date) + ' yaş' : x.birth_year ? `~${new Date().getFullYear() - x.birth_year} yaş` : '—';
 function filteredRegs() {
   const wid = +$('#fWs').value, dep = +$('#fDept').value, st = $('#fStatus').value, q = $('#fSearch').value.toLocaleLowerCase('tr').trim();
   return regs.filter((r) => {
     if (wid && r.workshop_id !== wid) return false;
     if (dep && workshops.find((w) => w.id === r.workshop_id)?.department_id !== dep) return false;
     if (st && r.status !== st) return false;
-    if (q) { const p = r.profiles || {}, d = r.dependents || {}; if (!`${p.first_name} ${p.last_name} ${d.first_name || ''} ${d.last_name || ''} ${p.phone} ${p.email}`.toLocaleLowerCase('tr').includes(q)) return false; }
+    if (q) { const p = r.profiles || {}, d = r.dependents || r.participants || {}; if (!`${p.first_name || ''} ${p.last_name || ''} ${d.first_name || ''} ${d.last_name || ''} ${regPhone(r)} ${p.email || ''} ${r.participants?.guardian_name || ''}`.toLocaleLowerCase('tr').includes(q)) return false; }
     return true;
   });
 }
@@ -469,12 +485,12 @@ function renderRegs() {
   $('#regBody').innerHTML = rows.length ? rows.map((r) => {
     const p = r.profiles || {}, x = participant(r);
     return `<tr>
-      <td><b>${esc(x.first_name)} ${esc(x.last_name)}</b>${x.child ? ' <span class="status yedek" style="background:#ede9fe;color:#6d28d9">Çocuk</span>' : ''}</td>
-      <td>${x.birth_date ? ageOn(x.birth_date) + ' yaş' : '—'} · ${esc(GENDERS[x.gender] || '—')}</td>
+      <td><b>${esc(x.first_name)} ${esc(x.last_name)}</b>${x.child ? ' <span class="status yedek" style="background:#ede9fe;color:#6d28d9">Çocuk</span>' : ''}${x.internal ? ' <span class="status vis-int" title="Siteye üye değil; personel kaydetti">Personel kaydı</span>' : ''}</td>
+      <td>${ageText(x)} · ${esc(GENDERS[x.gender] || '—')}</td>
       <td>${esc(EDUCATION[x.education] || '—')}</td>
-      <td>${x.child ? `${esc(p.first_name)} ${esc(p.last_name)}` : '<span class="muted">Kendisi</span>'}</td>
-      <td><a href="tel:${esc(p.phone)}">${esc(p.phone)}</a></td>
-      <td>${esc(p.email)}</td>
+      <td>${x.internal ? (x.guardian_name ? esc(x.guardian_name) : '<span class="muted">Kendisi</span>') : x.child ? `${esc(p.first_name)} ${esc(p.last_name)}` : '<span class="muted">Kendisi</span>'}</td>
+      <td><a href="tel:${esc(regPhone(r))}">${esc(regPhone(r))}</a></td>
+      <td>${x.internal ? '<span class="muted">—</span>' : isPhoneAccount(p.email) ? '<span class="muted">Telefonla üye</span>' : esc(p.email)}</td>
       <td>${esc(wTitle(r.workshop_id))}</td>
       <td><span class="status ${r.status}">${STATUS[r.status]}${r.cancel_reason === 'devamsizlik' ? ' (devamsızlık)' : ''}</span></td>
       <td>${attendanceCount.get(r.id) ? `<b>${attendanceCount.get(r.id)}</b> seans` : '<span class="muted">—</span>'}</td>
@@ -510,11 +526,12 @@ $('#csvBtn').addEventListener('click', () => {
   const rows = filteredRegs();
   if (!rows.length) return toast('Aktarılacak kayıt yok.', 'err');
   const cell = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-  const head = ['Katılımcı Ad', 'Katılımcı Soyad', 'Çocuk mu?', 'Doğum Tarihi', 'Yaş', 'Cinsiyet', 'Eğitim Durumu', 'Veli/Üye Ad Soyad', 'Telefon', 'E-posta', 'Mahalle', 'Etkinlik', 'Müdürlük', 'Büro', 'Durum', 'Katılım (seans)', 'Devamsızlık', 'Bilet Kodu', 'Kayıt Tarihi', 'Not'];
+  const head = ['Katılımcı Ad', 'Katılımcı Soyad', 'T.C. Kimlik No', 'Çocuk mu?', 'Doğum Tarihi', 'Yaş', 'Cinsiyet', 'Eğitim Durumu', 'Veli/Üye Ad Soyad', 'Telefon', 'E-posta', 'Mahalle', 'Etkinlik', 'Müdürlük', 'Büro', 'Durum', 'Katılım (seans)', 'Devamsızlık', 'Bilet Kodu', 'Kayıt Tarihi', 'Not'];
   const lines = rows.map((r) => {
     const p = r.profiles || {}, x = participant(r), w = workshops.find((y) => y.id === r.workshop_id) || {};
-    return [x.first_name, x.last_name, x.child ? 'Evet' : 'Hayır', x.birth_date ? new Date(x.birth_date + 'T00:00:00').toLocaleDateString('tr-TR') : '', x.birth_date ? ageOn(x.birth_date) : '', GENDERS[x.gender] || '', EDUCATION[x.education] || '',
-      `${p.first_name} ${p.last_name}`, p.phone, p.email, p.neighborhood, w.title, deptName(w.department_id), officeName(w.office_id), STATUS[r.status] + (r.cancel_reason === 'devamsizlik' ? ' (devamsızlık)' : ''), attendanceCount.get(r.id) || 0, absCount(r.id), r.ticket_code || '', fmtDateTime(r.created_at), r.note].map(cell).join(';');
+    const guardian = x.internal ? (x.guardian_name || 'Kendisi') : `${p.first_name} ${p.last_name}`;
+    return [x.first_name, x.last_name, x.child ? '' : (x.tc_no || ''), x.child ? 'Evet' : 'Hayır', x.birth_date ? new Date(x.birth_date + 'T00:00:00').toLocaleDateString('tr-TR') : x.birth_year || '', x.birth_date ? ageOn(x.birth_date) : x.birth_year ? new Date().getFullYear() - x.birth_year : '', GENDERS[x.gender] || '', EDUCATION[x.education] || '',
+      guardian, regPhone(r), x.internal ? 'Personel kaydı (üye değil)' : isPhoneAccount(p.email) ? 'Telefonla üye' : p.email, x.internal ? x.neighborhood : p.neighborhood, w.title, deptName(w.department_id), officeName(w.office_id), STATUS[r.status] + (r.cancel_reason === 'devamsizlik' ? ' (devamsızlık)' : ''), attendanceCount.get(r.id) || 0, absCount(r.id), r.ticket_code || '', fmtDateTime(r.created_at), r.note].map(cell).join(';');
   });
   const blob = new Blob(['﻿' + [head.map(cell).join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); const wid = $('#fWs').value;
@@ -1010,23 +1027,31 @@ $('#rulesForm').addEventListener('submit', async (e) => {
 });
 
 /* ---------- PERSONEL VE YETKİLER ---------- */
-const ROLE = { admin: 'Yönetici', checker: 'Bilet Kontrol' };
+const ROLE = { admin: 'Genel Yönetici', unit: 'Birim Personeli', checker: 'Bilet Kontrol' };
+$('#staffRole').addEventListener('change', () => {
+  const on = $('#staffRole').value === 'unit';
+  $('#staffDept').style.display = on ? '' : 'none';
+  if (on) $('#staffDept').innerHTML = opts(departments, 'Müdürlük seçin');
+});
 async function loadStaff() {
   const { data, error } = await sb.rpc('admin_list_staff');
   if (error) { $('#staffBody').innerHTML = `<tr><td colspan="5">${esc(errMsg(error))}</td></tr>`; return; }
   $('#staffBody').innerHTML = data.map((u) => `<tr>
     <td><b>${esc(u.full_name)}</b>${u.user_id === myId ? ' <span class="muted">(siz)</span>' : ''}</td>
     <td>${esc(u.email)}</td>
-    <td><span class="status ${u.role === 'admin' ? 'kayitli' : 'yedek'}">${ROLE[u.role]}</span></td>
+    <td><span class="status ${u.role === 'admin' ? 'kayitli' : u.role === 'unit' ? 'vis-int' : 'yedek'}">${ROLE[u.role]}</span></td>
+    <td>${esc(u.department_name || '') || '<span class="muted">—</span>'}</td>
     <td>${fmtDate(u.created_at)}</td>
-    <td>${u.role === 'admin' && u.user_id === myId ? '' : `<button class="btn sm danger" data-revoke="${u.user_id}" data-role="${u.role}">Yetkiyi Kaldır</button>`}</td></tr>`).join('')
-    || '<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">Personel yok.</td></tr>';
+    <td>${u.role !== 'checker' && u.user_id === myId ? '' : `<button class="btn sm danger" data-revoke="${u.user_id}" data-role="${u.role}">Yetkiyi Kaldır</button>`}</td></tr>`).join('')
+    || '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">Personel yok.</td></tr>';
 }
 $('#staffForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = $('#staffEmail').value.trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Geçerli bir e-posta girin.', 'err');
-  const { error } = await sb.rpc('admin_grant_role', { p_email: email, p_role: $('#staffRole').value });
+  const role = $('#staffRole').value, dep = role === 'unit' ? +$('#staffDept').value : null;
+  if (role === 'unit' && !dep) return toast('Birim personeli için müdürlük seçin.', 'err');
+  const { error } = await sb.rpc('admin_grant_role', { p_email: email, p_role: role, p_department_id: dep });
   if (error) return toast(errMsg(error), 'err');
   $('#staffEmail').value = ''; toast(`${ROLE[$('#staffRole').value]} yetkisi verildi.`); loadStaff();
 });
@@ -1468,11 +1493,250 @@ $('#hsTabs').addEventListener('click', (e) => {
   if (b.dataset.hs === 'mail') loadMail();
 });
 
-/* ---------- MODALLAR VE SEKMELER ---------- */
-[wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
-document.addEventListener('keydown', (e) => e.key === 'Escape' && [wsModal, catModal, banModal, venueModal, progModal].forEach((m) => m.classList.remove('open')));
+/* ---------- KATILIMCILAR VE VATANDAŞ ADINA KAYIT ---------- */
+const srModal = $('#srModal');
+const normName = (s) => (s || '').toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
+const ptName = (x) => `${x.first_name} ${x.last_name}`;
+const ptPhone = (x) => x.phone || x.guardian_phone || '';
+/** Katılımcının etkin kayıtları (üyeliğe çevrildiyse üyenin kendi adına kayıtları) */
+const ptRegs = (id) => { const x = participants.find((y) => y.id === id); return regs.filter((r) => r.status !== 'iptal' && (r.participant_id === id || (x?.user_id && r.user_id === x.user_id && !r.dependent_id))); };
+const ptAnyReg = (x) => regs.some((r) => r.participant_id === x.id || (x.user_id && r.user_id === x.user_id));
+const PHONE = /^05\d{9}$/;
 
-const TABS = ['ws', 'regs', 'absences', 'rules', 'cats', 'plan', 'report', 'studio', 'hall', 'track', 'artist', 'ext', 'depts', 'venues', 'staff', 'banners', 'site'];
+function renderPeople() {
+  const q = normName($('#ppSearch').value), dep = +$('#ppDept').value;
+  const list = participants.filter((x) => (!dep || x.department_id === dep)
+    && (!q || normName(`${ptName(x)} ${x.phone || ''} ${x.guardian_phone || ''} ${x.guardian_name || ''}`).includes(q)));
+  $('#ppCount').textContent = `${list.length} katılımcı`;
+  $('#ppBody').innerHTML = list.length ? list.map((x) => {
+    const rs = ptRegs(x.id);
+    return `<tr>
+      <td><b>${esc(ptName(x))}</b>${x.guardian_name ? ' <span class="status yedek" style="background:#ede9fe;color:#6d28d9">Çocuk</span>' : ''}${unit ? '' : `<br><span class="muted">${esc(deptName(x.department_id))}</span>`}</td>
+      <td>${x.birth_date ? fmtDate(x.birth_date) : x.birth_year || '—'}${x.tc_no ? `<br><span class="muted" title="T.C. kimlik no">TC ${esc(maskTc(x.tc_no))}</span>` : ''}</td>
+      <td>${x.phone ? `<a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : '<span class="muted">—</span>'}</td>
+      <td>${x.guardian_name ? `${esc(x.guardian_name)}${x.guardian_phone ? `<br><a href="tel:${esc(x.guardian_phone)}">${esc(x.guardian_phone)}</a>` : ''}` : '<span class="muted">—</span>'}</td>
+      <td>${esc(x.neighborhood || '') || '<span class="muted">—</span>'}</td>
+      <td style="white-space:normal;max-width:240px">${rs.length ? rs.map((r) => `<div>${esc(wTitle(r.workshop_id))} <span class="status ${r.status}">${STATUS[r.status]}</span></div>`).join('') : '<span class="muted">—</span>'}</td>
+      <td>${fmtDate(x.consent_at)}</td>
+      <td>${x.user_id ? `<span class="status kayitli">Üye</span><br><button class="btn sm ghost" data-ppsms="${x.id}" title="Şifre belirleme bağlantısını yeniden gönder">Şifre SMS'i</button>`
+        : !x.guardian_name && x.phone ? `<button class="btn sm ghost" data-ppmember="${x.id}" title="Telefonla üyelik açar, şifre belirleme SMS'i gönderir">Üyelik aç</button>` : '<span class="muted">—</span>'}</td>
+      <td><button class="btn sm" data-ppreg="${x.id}">Kayıt Et</button><button class="btn sm ghost" data-ppedit="${x.id}">Düzenle</button>${ptAnyReg(x) || x.user_id ? '' : `<button class="btn sm danger" data-ppdel="${x.id}">Sil</button>`}</td></tr>`;
+  }).join('') : '<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">Katılımcı yok. “+ Yeni Katılımcı” veya Kayıtlar bölümündeki “+ Vatandaş Adına Kayıt” ile ekleyin.</td></tr>';
+}
+$('#ppSearch').addEventListener('input', renderPeople);
+$('#ppDept').addEventListener('change', renderPeople);
+$('#ppNew').addEventListener('click', () => openStaffReg({ noWs: true }));
+$('#staffRegBtn').addEventListener('click', () => openStaffReg({ wsId: +$('#fWs').value || null }));
+$('#ppBody').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const x = participants.find((y) => y.id === +(b.dataset.ppreg || b.dataset.ppedit || b.dataset.ppdel || b.dataset.ppmember || b.dataset.ppsms));
+  if (b.dataset.ppmember) {
+    const miss = memberMissing(x);
+    if (miss.length) { toast('Üyelik için eksik: ' + miss.join(', ') + '. Bilgileri tamamlayın.', 'err'); return openStaffReg({ pt: x, edit: true }); }
+    if (b.dataset.link !== '1' && !confirmTwice(b, 'Üyelik aç', 'SMS gönderilsin mi?')) return;
+    return openMembership(x, b);
+  }
+  if (b.dataset.ppsms) {
+    if (!confirmTwice(b, "Şifre SMS'i", 'Gönderilsin mi?')) return;
+    return membershipCall({ action: 'resend', participant_id: x.id }, x);
+  }
+  if (b.dataset.ppreg) openStaffReg({ pt: x });
+  if (b.dataset.ppedit) openStaffReg({ pt: x, edit: true });
+  if (b.dataset.ppdel) {
+    if (!confirmTwice(b, 'Sil')) return;
+    const { error } = await sb.from('participants').delete().eq('id', x.id);
+    if (error) return toast(errMsg(error), 'err');
+    toast('Katılımcı silindi.'); loadAll();
+  }
+});
+
+/* --- Üyelik (telefonla) ve şifre SMS'i --- */
+async function membershipCall(body, x) {
+  const { data, error } = await sb.functions.invoke('uyelik', { body });
+  if (error || data?.error) { toast(data?.error || errMsg(error), 'err'); return null; }
+  if (data.exists) return data;
+  if (data.linked) toast(`${x.first_name} ${x.last_name} mevcut üyeliğine bağlandı; kayıtları artık kendi hesabında.`);
+  else if (data.sms === 'gonderildi') toast('Şifre belirleme bağlantısı SMS ile gönderildi.');
+  else showLink(x, data.link, data.sms);
+  loadAll();
+  return data;
+}
+/** SMS gönderilemediyse bağlantı personele gösterilir (kişiye iletilebilsin) */
+function showLink(x, link, st) {
+  const el = $('#ppLink');
+  el.innerHTML = `<b>${esc(x.first_name)} ${esc(x.last_name)}</b>: ${st === 'hata' ? 'SMS gönderilemedi' : 'SMS servisi henüz tanımlı değil'}. Şifre belirleme bağlantısını kişiye iletin (7 gün geçerli, tek kullanımlık):
+    <div class="pp-link"><input readonly value="${esc(link)}"><button type="button" class="btn sm" data-copy>Kopyala</button><button type="button" class="btn sm ghost" data-hide>Kapat</button></div>`;
+  el.style.display = '';
+  if (!$('#tab-people').offsetParent) switchTab('people');
+  el.scrollIntoView({ block: 'nearest' });
+}
+$('#ppLink').addEventListener('click', async (e) => {
+  if (e.target.closest('[data-copy]')) { const i = $('#ppLink input'); i.select(); try { await navigator.clipboard.writeText(i.value); toast('Bağlantı kopyalandı.'); } catch { document.execCommand('copy'); } }
+  if (e.target.closest('[data-hide]')) $('#ppLink').style.display = 'none';
+});
+async function openMembership(x, b) {
+  const r = await membershipCall({ action: 'create', participant_id: x.id, link_existing: b?.dataset.link === '1' }, x);
+  if (r?.exists && b) {
+    b.dataset.link = '1'; b.dataset.sure = '';
+    b.textContent = `Mevcut üyeye bağla (${r.name || 'üye'})`;
+    toast(`Bu telefonla zaten üye var: ${r.name}. Aynı kişiyse “Mevcut üyeye bağla”ya basın; yeni üyelik açılmaz.`, 'err');
+  } else if (r?.exists) toast(`Bu telefonla zaten üye var: ${r.name}. Katılımcılar bölümünde “Üyelik aç” ile mevcut üyeye bağlayabilirsiniz.`, 'err');
+}
+
+let sr = { pid: null, edit: false, noWs: false };
+const srFields = ['#srFirst', '#srLast', '#srBirth', '#srGender', '#srHood', '#srEdu', '#srTc', '#srChild', '#srGName', '#srGPhone', '#srPhone'];
+$('#srEdu').innerHTML = '<option value="">Belirtilmedi</option>' + Object.entries(EDUCATION).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+$('#srHood').innerHTML = '<option value="">Belirtilmedi</option>' + NEIGHBORHOODS.map((n) => `<option>${esc(n)}</option>`).join('');
+/** Üyelik için eksik bilgiler (boşsa tamam) */
+const memberMissing = (x) => [!validTc(x.tc_no) && 'T.C. kimlik no', !/^05\d{9}$/.test(x.phone || '') && 'kendi cep telefonu', !x.birth_date && 'doğum tarihi',
+  !x.gender && 'cinsiyet', !x.education && 'eğitim durumu', x.guardian_name && '18 yaş üstü olması (çocuk kaydı)',
+  x.birth_date && ageOn(x.birth_date) < 18 && '18 yaş üstü olması'].filter(Boolean);
+/** Kayıt alınabilecek dönemler: seansı bitmemiş olanlar önce */
+function staffTerms() {
+  const own = workshops.filter((w) => !unit || w.department_id === unit.id);
+  const done = (w) => termState(w)[1] === 'Tamamlandı';
+  return own.sort((a, b) => done(a) - done(b) || wTitle(a.id).localeCompare(wTitle(b.id), 'tr'));
+}
+/** Hedef müdürlük: birim personelinde kendi birimi; yöneticide dönemin ya da seçilen müdürlük */
+function srDept() {
+  if (unit) return unit.id;
+  const w = workshops.find((x) => x.id === +$('#srWs').value);
+  return w && !sr.noWs ? w.department_id : +$('#srDept').value;
+}
+function srMemberVis() {
+  const pt = participants.find((x) => x.id === sr.pid);
+  $('#srMemberWrap').style.display = sr.edit || $('#srChild').checked || pt?.user_id ? 'none' : '';
+}
+function srLock(pt) {
+  sr.pid = pt?.id || null;
+  const lock = !!pt && !sr.edit;
+  srFields.forEach((f) => ($(f).disabled = lock));
+  $('#srKvkkWrap').style.display = pt ? 'none' : '';
+  if (!pt) return;
+  $('#srFirst').value = pt.first_name; $('#srLast').value = pt.last_name; $('#srPhone').value = pt.phone || '';
+  $('#srBirth').value = pt.birth_date || ''; $('#srGender').value = pt.gender || ''; $('#srEdu').value = pt.education || ''; $('#srTc').value = pt.tc_no || '';
+  $('#srHood').value = NEIGHBORHOODS.includes(pt.neighborhood) ? pt.neighborhood : pt.neighborhood ? 'Diğer' : '';
+  $('#srChild').checked = !!pt.guardian_name; $('#srGuardian').style.display = pt.guardian_name ? '' : 'none';
+  $('#srGName').value = pt.guardian_name || ''; $('#srGPhone').value = pt.guardian_phone || '';
+  $('#srMatches').innerHTML = sr.edit ? '' : `<div class="sr-picked">Kayıtlı katılımcı seçildi · KVKK onayı ${fmtDate(pt.consent_at)} <button type="button" class="btn sm ghost" id="srUnpick">Farklı kişi</button></div>`;
+}
+function openStaffReg({ wsId = null, pt = null, edit = false, noWs = false } = {}) {
+  sr = { pid: null, edit, noWs: noWs || edit };
+  const terms = staffTerms();
+  if (!sr.noWs && !terms.length) return toast('Önce bir program ve dönem açın.', 'err');
+  $('#srTitle').textContent = edit ? 'Katılımcıyı Düzenle' : sr.noWs ? 'Yeni Katılımcı' : 'Vatandaş Adına Kayıt';
+  $('#srSub').style.display = edit ? 'none' : '';
+  $('#srWsWrap').style.display = sr.noWs ? 'none' : '';
+  $('#srDeptWrap').style.display = !unit && sr.noWs && !edit ? '' : 'none';
+  $('#srDept').innerHTML = opts(departments);
+  $('#srWs').innerHTML = terms.map((w) => `<option value="${w.id}">${esc(wTitle(w.id))}${termState(w)[1] === 'Tamamlandı' ? ' (tamamlandı)' : ''}</option>`).join('');
+  if (wsId) $('#srWs').value = wsId;
+  $('#srForm').reset(); $('#srGuardian').style.display = 'none'; $('#srMatches').innerHTML = '';
+  if (wsId) $('#srWs').value = wsId;
+  $('#srErr').classList.remove('show');
+  $('#srSubmit').textContent = sr.noWs ? 'Kaydet' : 'Kaydı Oluştur';
+  srLock(pt);
+  srMemberVis();
+  srWsInfo();
+  srModal.classList.add('open');
+  setTimeout(() => (pt ? $('#srWs') : $('#srPhone')).focus(), 50);
+}
+function srWsInfo() {
+  const w = workshops.find((x) => x.id === +$('#srWs').value), el = $('#srWsInfo');
+  if (!w || sr.noWs) { el.textContent = ''; return; }
+  const k = count(w.id, 'kayitli'), full = k >= w.capacity;
+  const parts = [`Doluluk ${k}/${w.capacity}${full ? ' — kontenjan dolu, kişi yedek listeye alınır' : ''}`];
+  const by = $('#srBirth').value ? +$('#srBirth').value.slice(0, 4) : 0, first = sessions.find((x) => x.workshop_id === w.id);
+  if (by > 1900 && (w.min_age != null || w.max_age != null)) {
+    const age = new Date(first?.starts_at || Date.now()).getFullYear() - by;
+    if ((w.min_age != null && age < w.min_age) || (w.max_age != null && age > w.max_age)) parts.push(`⚠ Yaş şartı ${w.min_age ?? 0}–${w.max_age ?? '…'}; katılımcı yaklaşık ${age} yaşında`);
+  }
+  if (sr.pid && ptRegs(sr.pid).some((r) => r.workshop_id === w.id)) parts.push('⚠ Bu kişi bu döneme zaten kayıtlı');
+  el.innerHTML = parts.map(esc).join('<br>');
+  el.classList.toggle('warn', parts.length > 1);
+}
+$('#srWs').addEventListener('change', () => { srWsInfo(); if (!sr.pid) srSuggest(); });
+$('#srBirth').addEventListener('input', srWsInfo);
+$('#srChild').addEventListener('change', () => { $('#srGuardian').style.display = $('#srChild').checked ? '' : 'none'; srMemberVis(); });
+/** Aynı kişi ikinci kez eklenmesin: telefon (kendi veya veli) ya da ad soyad eşleşmesi */
+function srSuggest() {
+  if (sr.pid || sr.edit) return;
+  const ph = $('#srPhone').value.replace(/\D/g, ''), gph = $('#srGPhone').value.replace(/\D/g, ''), tc = $('#srTc').value.replace(/\D/g, '');
+  const nm = normName(`${$('#srFirst').value} ${$('#srLast').value}`), dep = srDept();
+  const hits = participants.filter((x) => x.department_id === dep && ((tc.length === 11 && x.tc_no === tc) ||
+    (ph.length >= 10 && (x.phone === ph || x.guardian_phone === ph)) || (gph.length >= 10 && (x.phone === gph || x.guardian_phone === gph))
+    || (nm.includes(' ') && nm.length > 4 && normName(ptName(x)) === nm))).slice(0, 5);
+  $('#srMatches').innerHTML = hits.length ? `<div class="sr-hits"><b>Daha önce eklenmiş olabilir:</b>${hits.map((x) => `<button type="button" class="btn sm ghost" data-pick="${x.id}">${esc(ptName(x))}${x.birth_date ? ' · ' + x.birth_date.slice(0, 4) : x.birth_year ? ' · ' + x.birth_year : ''} · ${esc(ptPhone(x))}${x.tc_no ? ' · TC ' + esc(maskTc(x.tc_no)) : ''}${x.guardian_name ? ' · veli ' + esc(x.guardian_name) : ''}</button>`).join('')}<span class="muted">Aynı kişiyse seçin; değilse formu doldurmaya devam edin.</span></div>` : '';
+}
+['#srPhone', '#srGPhone', '#srFirst', '#srLast', '#srTc'].forEach((f) => $(f).addEventListener('input', srSuggest));
+$('#srMatches').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'srUnpick') { srLock(null); $('#srForm').reset(); $('#srGuardian').style.display = 'none'; $('#srMatches').innerHTML = ''; srWsInfo(); return; }
+  if (b.dataset.pick) { srLock(participants.find((x) => x.id === +b.dataset.pick)); srWsInfo(); }
+});
+$('#srForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fail = (m) => { const x = $('#srErr'); x.textContent = m; x.classList.add('show'); };
+  $('#srErr').classList.remove('show');
+  const wid = sr.noWs ? null : +$('#srWs').value;
+  if (!sr.noWs && !wid) return fail('Dönem / grup seçin.');
+  let pid = sr.pid;
+  if (wid && pid && ptRegs(pid).some((r) => r.workshop_id === wid)) return fail('Bu kişi bu döneme zaten kayıtlı.');
+  if (pid && !sr.edit && $('#srMember').checked) {
+    const miss = memberMissing(participants.find((x) => x.id === pid) || {});
+    if (miss.length) return fail('Üyelik için eksik: ' + miss.join(', ') + '. Önce Katılımcılar bölümünden kişiyi düzenleyin.');
+  }
+  const btn = $('#srSubmit'); btn.disabled = true;
+  try {
+    if (!pid || sr.edit) {
+      const child = $('#srChild').checked;
+      const row = {
+        first_name: $('#srFirst').value.trim(), last_name: $('#srLast').value.trim(),
+        phone: $('#srPhone').value.replace(/\D/g, '') || null,
+        birth_date: $('#srBirth').value || null, birth_year: $('#srBirth').value ? +$('#srBirth').value.slice(0, 4) : null,
+        tc_no: $('#srTc').value.replace(/\D/g, '') || null, education: $('#srEdu').value || null,
+        gender: $('#srGender').value || null, neighborhood: $('#srHood').value || null,
+        guardian_name: child ? $('#srGName').value.trim() || null : null,
+        guardian_phone: child ? $('#srGPhone').value.replace(/\D/g, '') || null : null,
+        updated_at: new Date().toISOString(),
+      };
+      const yr = new Date().getFullYear();
+      if (!row.first_name || !row.last_name) throw new Error('Ad ve soyadı girin.');
+      if (row.phone && !PHONE.test(row.phone)) throw new Error('Telefon 05 ile başlayan 11 haneli olmalı.');
+      if (row.guardian_phone && !PHONE.test(row.guardian_phone)) throw new Error('Veli telefonu 05 ile başlayan 11 haneli olmalı.');
+      if (child && !row.guardian_name) throw new Error('Çocuk katılımcı için veli adını girin.');
+      if (!row.phone && !row.guardian_phone) throw new Error(child ? 'Katılımcının ya da velinin telefonunu girin.' : 'Telefon numarasını girin.');
+      if (row.birth_year != null && (row.birth_year < 1900 || row.birth_date > new Date().toISOString().slice(0, 10))) throw new Error('Doğum tarihini kontrol edin.');
+      if (row.tc_no && !validTc(row.tc_no)) throw new Error('T.C. kimlik numarası geçersiz.');
+      if (!sr.edit && $('#srMember').checked && !child) { const miss = memberMissing(row); if (miss.length) throw new Error('Üyelik için eksik: ' + miss.join(', ') + '.'); }
+      if (sr.edit) {
+        const { error } = await sb.from('participants').update(row).eq('id', pid); if (error) throw error;
+      } else {
+        if (!$('#srKvkk').checked) throw new Error('KVKK aydınlatma ve açık rıza onayını işaretleyin.');
+        const dep = srDept(); if (!dep) throw new Error('Müdürlük seçin.');
+        const { data, error } = await sb.from('participants').insert({ ...row, department_id: dep, consent_at: new Date().toISOString() }).select('id').single();
+        if (error) throw error; pid = data.id;
+      }
+    }
+    const wantMember = !sr.edit && $('#srMember').checked && !$('#srChild').checked;
+    if (wid) {
+      const { data: st, error } = await sb.rpc('staff_register', { p_workshop_id: wid, p_participant_id: pid, p_note: $('#srNote').value.trim() || null });
+      if (error) throw error;
+      toast(st === 'yedek' ? 'Kontenjan dolu: katılımcı yedek listeye alındı.' : 'Kayıt oluşturuldu.');
+    } else toast(sr.edit ? 'Katılımcı güncellendi.' : 'Katılımcı eklendi.');
+    srModal.classList.remove('open');
+    const x = participants.find((y) => y.id === pid) || { id: pid, first_name: $('#srFirst').value.trim(), last_name: $('#srLast').value.trim() };
+    if (wantMember && !x.user_id) { const r = await membershipCall({ action: 'create', participant_id: pid }, x); if (r?.exists) { await loadAll(); switchTab('people'); openMembership(x); } }
+    else loadAll();
+  } catch (err) { fail(errMsg(err)); if (pid && !sr.pid) sr.pid = pid; }   // kişi eklendi ama kayıt başarısızsa tekrar eklenmesin
+  finally { btn.disabled = false; }
+});
+
+/* ---------- MODALLAR VE SEKMELER ---------- */
+[wsModal, catModal, banModal, venueModal, progModal, srModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
+document.addEventListener('keydown', (e) => e.key === 'Escape' && [wsModal, catModal, banModal, venueModal, progModal, srModal].forEach((m) => m.classList.remove('open')));
+
+const TABS = ['ws', 'people', 'regs', 'absences', 'rules', 'cats', 'plan', 'report', 'studio', 'hall', 'track', 'artist', 'ext', 'depts', 'venues', 'staff', 'banners', 'site'];
 function switchTab(t) {
   document.querySelectorAll('#adminTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   const tb = $(`#adminTabs [data-t="${t}"]`).cloneNode(true); tb.querySelectorAll('.tab-badge').forEach((x) => x.remove());
@@ -1518,12 +1782,24 @@ $('#railBtn').addEventListener('click', () => { const on = !document.body.classL
 applyRail();
 
 /* ---------- BAŞLAT ---------- */
-const { session, isAdmin } = await initAccount();
+const { session, isAdmin, isStaff } = await initAccount();
 const myId = session?.user.id;
+const UNIT_TABS = ['ws', 'people', 'regs'];
 if (!session) location.replace('giris.html?next=admin.html');
-else if (!isAdmin) $('#denied').style.display = '';
+else if (!isAdmin && !isStaff) $('#denied').style.display = '';
 else {
+  if (!isAdmin) {
+    const { data: me } = await sb.rpc('my_staff');
+    unit = { id: me?.department_id, name: me?.department_name || 'Biriminiz' };
+    document.body.classList.add('unit-mode');
+    document.querySelectorAll('#adminTabs [data-t]').forEach((b) => { if (!UNIT_TABS.includes(b.dataset.t)) b.remove(); });
+    document.querySelectorAll('#adminTabs .side-group').forEach((g, i) => i && g.remove());
+    ['#wsDept', '#fDept'].forEach((s) => ($(s).style.display = 'none'));
+    document.querySelector('.admin-bar .page-sub').textContent = `${unit.name} · programlar, dönemler, kayıtlar ve katılımcılar`;
+  } else $('#ppDept').style.display = '';
+  $('#adminTabs [data-t="people"]').style.display = '';
   $('#app').style.display = '';
-  if (TABS.includes(location.hash.slice(1))) switchTab(location.hash.slice(1));
+  const h = location.hash.slice(1);
+  if (TABS.includes(h) && (!unit || UNIT_TABS.includes(h))) switchTab(h);
   loadAll();
 }

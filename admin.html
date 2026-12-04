@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=66">
+<link rel="stylesheet" href="assets/style.css?v=67">
 </head>
 <body>
 <div id="site-header"></div>
@@ -30,6 +30,7 @@
       <button class="side-toggle" type="button" id="railBtn" title="Menüyü daralt / genişlet"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Menüyü daralt</button>
       <span class="side-group">Etkinlik Yönetimi</span>
       <button class="on" data-t="ws"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Programlar ve Dönemler</button>
+      <button data-t="people" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M19 8v6M22 11h-6"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Katılımcılar</button>
       <button data-t="regs"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>Kayıtlar</button>
       <button data-t="cats"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Kategoriler</button>
       <button data-t="plan"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M7 14h4M7 17h7"/></svg>Yıllık Etkinlik Planı</button>
@@ -74,12 +75,29 @@
           <option value="">Tüm durumlar</option><option value="kayitli">Kayıtlı</option><option value="yedek">Yedek liste</option><option value="iptal">İptal edildi</option>
         </select>
         <input id="fSearch" placeholder="Ad, telefon veya e-posta ara…">
-        <button class="btn lg ghost" id="csvBtn" style="margin-left:auto">Excel'e Aktar (CSV)</button>
+        <button class="btn lg" id="staffRegBtn" style="margin-left:auto">+ Vatandaş Adına Kayıt</button>
+        <button class="btn lg ghost" id="csvBtn">Excel'e Aktar (CSV)</button>
       </div>
       <p class="muted" id="regCount" style="margin-bottom:8px"></p>
       <div class="table-wrap"><table>
         <thead><tr><th>Katılımcı</th><th>Yaş / Cinsiyet</th><th>Eğitim</th><th>Kaydeden (Veli/Üye)</th><th>Telefon</th><th>E-posta</th><th>Etkinlik</th><th>Durum</th><th>Katılım</th><th>Devamsızlık</th><th>Kayıt Tarihi</th><th>Not</th><th></th></tr></thead>
         <tbody id="regBody"></tbody>
+      </table></div>
+    </section>
+
+    <!-- KATILIMCILAR (hesabı olmayan, personelin kaydettiği vatandaşlar) -->
+    <section id="tab-people" style="display:none">
+      <p class="muted" style="margin-bottom:12px">Siteye üye olmayan vatandaşları burada kaydedin; aynı kişiyi her dönem yeniden yazmanıza gerek kalmaz. Kişi eklenirken <b>KVKK aydınlatma metninin okunduğu ve açık rızanın alındığı</b> işaretlenmelidir. Kendi cep telefonu olan yetişkinlere <b>“Üyelik aç”</b> ile üyelik açılabilir: kişiye SMS ile şifre belirleme bağlantısı gider; sonra telefon numarası ve şifresiyle girip kayıtlarını görür, sitedeki açık etkinliklere kendisi kayıt olur.</p>
+      <div class="toolbar">
+        <input id="ppSearch" placeholder="Ad, soyad veya telefon ara…">
+        <select id="ppDept" style="display:none"></select>
+        <button class="btn lg" id="ppNew" style="margin-left:auto">+ Yeni Katılımcı</button>
+      </div>
+      <div class="info pp-linkbox" id="ppLink" style="display:none;margin-bottom:12px"></div>
+      <p class="muted" id="ppCount" style="margin-bottom:8px"></p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Katılımcı</th><th>Doğum yılı</th><th>Telefon</th><th>Veli</th><th>Mahalle</th><th>Kayıtları</th><th>KVKK onayı</th><th>Üyelik</th><th></th></tr></thead>
+        <tbody id="ppBody"></tbody>
       </table></div>
     </section>
 
@@ -463,14 +481,15 @@
 
     <!-- PERSONEL -->
     <section id="tab-staff" style="display:none">
-      <p class="muted" style="margin-bottom:12px"><b>Yönetici</b>: yönetim panelinin tamamına erişir. <b>Bilet Kontrol</b>: yalnızca <a href="yoklama.html" style="color:var(--primary);font-weight:600">Bilet Kontrol / Yoklama</a> sayfasını kullanır; kişisel verilere ve yönetim paneline erişemez. Personelin önce siteden üye olması gerekir.</p>
+      <p class="muted" style="margin-bottom:12px"><b>Genel Yönetici</b>: yönetim panelinin tamamına erişir. <b>Birim Personeli</b>: yalnız kendi müdürlüğünün programlarını, dönemlerini, kayıtlarını ve katılımcılarını görür; vatandaş adına kayıt alır ve kendi dönemlerinin yoklamasını tutar. <b>Bilet Kontrol</b>: yalnızca <a href="yoklama.html" style="color:var(--primary);font-weight:600">Bilet Kontrol / Yoklama</a> sayfasını kullanır; kişisel verilere ve yönetim paneline erişemez. Personelin önce siteden üye olması gerekir.</p>
       <form class="inline-form" id="staffForm" style="margin:0 0 18px">
         <input id="staffEmail" type="email" placeholder="Personelin üye olduğu e-posta adresi">
-        <select id="staffRole" style="width:auto"><option value="checker">Bilet Kontrol</option><option value="admin">Yönetici</option></select>
+        <select id="staffRole" style="width:auto"><option value="checker">Bilet Kontrol</option><option value="unit">Birim Personeli</option><option value="admin">Genel Yönetici</option></select>
+        <select id="staffDept" style="width:auto;display:none"></select>
         <button class="btn lg" type="submit">+ Yetki Ver</button>
       </form>
       <div class="table-wrap"><table>
-        <thead><tr><th>Ad Soyad</th><th>E-posta</th><th>Yetki</th><th>Eklenme</th><th></th></tr></thead>
+        <thead><tr><th>Ad Soyad</th><th>E-posta</th><th>Yetki</th><th>Birim</th><th>Eklenme</th><th></th></tr></thead>
         <tbody id="staffBody"></tbody>
       </table></div>
     </section>
@@ -547,6 +566,8 @@
         <div><label for="pDept">Müdürlük</label><select id="pDept" required></select></div>
         <div><label for="pOffice">Büro (isteğe bağlı)</label><select id="pOffice"></select></div>
       </div>
+      <label for="pVis">Kayıt şekli</label>
+      <select id="pVis"><option value="public">Sitede herkese açık — vatandaş siteden kendisi kayıt olur</option><option value="internal">Yalnız personel kaydı — sitede görünmez, kayıtları personel alır</option></select>
       <label for="pDesc">Açıklama (isteğe bağlı)</label><textarea id="pDesc" rows="2"></textarea>
       <label>Görsel (isteğe bağlı — yoksa kategori görseli/rengi kullanılır) · önerilen <b>1080×1440 px</b> (dikey, 3:4)</label>
       <div class="img-field" id="pImgField"><div class="img-prev"></div><input type="file" accept="image/jpeg,image/png,image/webp,image/gif"><button class="btn sm danger" type="button" data-clear>Kaldır</button></div>
@@ -565,6 +586,44 @@
       <label class="check"><input type="checkbox" id="pActive" checked> <span>Program aktif (pasif programın hiçbir dönemi sitede görünmez)</span></label>
       <p class="err" id="pErr"></p>
       <div class="actions"><button type="button" class="btn ghost lg" data-close>Vazgeç</button><button type="submit" class="btn lg">Kaydet</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Vatandaş adına kayıt / katılımcı formu -->
+<div class="overlay" id="srModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="srTitle" style="max-width:640px">
+    <div class="modal-head"><div><h3 id="srTitle">Vatandaş Adına Kayıt</h3><p class="sub" id="srSub">Siteye üye olmayan vatandaşı kaydedin. Önce telefonla arayın; kişi daha önce eklendiyse bilgileri gelir.</p></div><button class="x" data-close aria-label="Kapat">×</button></div>
+    <form id="srForm" novalidate>
+      <div id="srDeptWrap" style="display:none"><label for="srDept">Müdürlük</label><select id="srDept"></select></div>
+      <div id="srWsWrap"><label for="srWs">Dönem / grup</label><select id="srWs"></select><p class="muted" id="srWsInfo" style="margin-top:4px"></p></div>
+      <div class="row">
+        <div><label for="srPhone">Telefon</label><input id="srPhone" inputmode="numeric" maxlength="11" placeholder="05xxxxxxxxx"></div>
+        <div><label for="srTc">T.C. Kimlik No</label><input id="srTc" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="11 haneli"></div>
+      </div>
+      <div id="srMatches"></div>
+      <div class="row">
+        <div><label for="srFirst">Ad</label><input id="srFirst" maxlength="60"></div>
+        <div><label for="srLast">Soyad</label><input id="srLast" maxlength="60"></div>
+      </div>
+      <div class="row">
+        <div><label for="srBirth">Doğum tarihi</label><input id="srBirth" type="date" min="1900-01-01"></div>
+        <div><label for="srGender">Cinsiyet</label><select id="srGender"><option value="">Belirtilmedi</option><option value="kadin">Kadın</option><option value="erkek">Erkek</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="srEdu">Eğitim durumu</label><select id="srEdu"></select></div>
+        <div><label for="srHood">Mahalle</label><select id="srHood"></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="srChild"> <span>Katılımcı çocuk (18 yaş altı) — veli bilgisi girilecek</span></label>
+      <div class="row" id="srGuardian" style="display:none">
+        <div><label for="srGName">Veli ad soyad</label><input id="srGName" maxlength="120"></div>
+        <div><label for="srGPhone">Veli telefonu</label><input id="srGPhone" inputmode="numeric" maxlength="11" placeholder="05xxxxxxxxx"></div>
+      </div>
+      <label for="srNote">Not (isteğe bağlı)</label><input id="srNote" maxlength="500">
+      <label class="check" id="srMemberWrap"><input type="checkbox" id="srMember"> <span><b>Üyelik aç</b> ve şifre belirleme bağlantısını SMS ile gönder (kişi sonra telefonu ve şifresiyle girip açık etkinliklere kendisi de kayıt olabilir). Üyelik için <b>T.C. kimlik no, telefon, doğum tarihi, cinsiyet ve eğitim durumu</b> zorunludur.</span></label>
+      <label class="check" id="srKvkkWrap"><input type="checkbox" id="srKvkk"> <span><a href="kvkk.html" target="_blank" style="color:var(--primary);font-weight:600">KVKK aydınlatma metni</a> katılımcıya (çocuksa velisine) okundu / verildi ve <b>açık rızası alındı</b>.</span></label>
+      <p class="err" id="srErr"></p>
+      <div class="actions"><button type="button" class="btn ghost lg" data-close>Vazgeç</button><button type="submit" class="btn lg" id="srSubmit">Kaydet</button></div>
     </form>
   </div>
 </div>
@@ -833,6 +892,6 @@
     <pre id="mmBody" class="mail-pre"></pre>
   </div>
 </div>
-<script type="module" src="assets/admin.js?v=66"></script>
+<script type="module" src="assets/admin.js?v=67"></script>
 </body>
 </html>
