@@ -1,8 +1,8 @@
-import { openPlan } from './yillik-plan.js?v=69';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=69';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=69';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=69';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=69';
+import { openPlan } from './yillik-plan.js?v=70';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=70';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=70';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=70';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=70';
 
 mountChrome();
 
@@ -68,7 +68,7 @@ async function loadAll() {
     sb.from('strikes').select('*,profiles(first_name,last_name,phone),dependents(first_name,last_name)').order('created_at', { ascending: false }),
     sb.from('absences').select('*').order('created_at', { ascending: false }),
     sb.from('programs').select('*').order('title'),
-    sb.from('participants').select('*').order('first_name').order('last_name'),
+    sb.from('participants').select('*,profiles(member_confirmed_at,created_by_staff)').order('first_name').order('last_name'),
   ]);
   const bad = res.find((r) => r.error);
   if (bad) return toast(errMsg(bad.error), 'err');
@@ -1518,7 +1518,8 @@ function renderPeople() {
       <td>${esc(x.neighborhood || '') || '<span class="muted">—</span>'}</td>
       <td style="white-space:normal;max-width:240px">${rs.length ? rs.map((r) => `<div>${esc(wTitle(r.workshop_id))} <span class="status ${r.status}">${STATUS[r.status]}</span></div>`).join('') : '<span class="muted">—</span>'}</td>
       <td>${fmtDate(x.consent_at)}</td>
-      <td>${x.user_id ? `<span class="status kayitli">${x.dependent_id ? 'Veli üyeliğinde' : 'Üye'}</span><br><button class="btn sm ghost" data-ppsms="${x.id}" title="Şifre belirleme bağlantısını yeniden gönder">Şifre SMS'i</button>`
+      <td>${x.user_id ? (() => { const pend = x.profiles?.created_by_staff && !x.profiles?.member_confirmed_at;
+          return `<span class="status ${pend ? 'yedek' : 'kayitli'}" title="${pend ? 'Vatandaş SMS’teki bağlantıyla üyeliğini henüz onaylamadı' : 'Üyelik onaylandı'}">${x.dependent_id ? 'Veli üyeliğinde' : 'Üye'}${pend ? ' · onay bekliyor' : ''}</span><br><button class="btn sm ghost" data-ppsms="${x.id}" title="${pend ? 'Onay ve şifre belirleme bağlantısını' : 'Şifre yenileme bağlantısını'} yeniden gönder">${pend ? "Onay SMS'i" : "Şifre SMS'i"}</button>`; })()
         : `<span class="status iptal">Açılamadı</span><br><button class="btn sm ghost" data-ppmember="${x.id}" title="Üyeliği açmayı yeniden dener">Üyeliği tamamla</button>`}</td>
       <td><button class="btn sm" data-ppreg="${x.id}">Kayıt Et</button>${x.guardian_name ? '' : `<button class="btn sm ghost" data-ppchild="${x.id}" title="Bu kişinin çocuğunu ekle (çocuk bu kişinin üyeliğine eklenir)">+ Çocuk</button>`}<button class="btn sm ghost" data-ppedit="${x.id}">Düzenle</button>${ptAnyReg(x) || x.user_id ? '' : `<button class="btn sm danger" data-ppdel="${x.id}">Sil</button>`}</td></tr>`;
   }).join('') : '<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">Katılımcı yok. “+ Yeni Katılımcı” veya Kayıtlar bölümündeki “+ Vatandaş Adına Kayıt” ile ekleyin.</td></tr>';

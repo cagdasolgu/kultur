@@ -1,6 +1,6 @@
 // Haberler: nilufer.bel.tr "Kültür ve Sanat Kenti" haberleri (Edge Function nilufer-haber-sync ile her gün aktarılır)
 // haberler.html → liste (arama, sayfalama); haber.html?s=<kısa ad> → haber ayrıntısı
-import { sb, $, esc, errMsg, mountChrome, initAccount, cssUrl } from './lib.js?v=69';
+import { sb, $, esc, errMsg, mountChrome, initAccount, cssUrl } from './lib.js?v=70';
 
 mountChrome('haber');
 initAccount();

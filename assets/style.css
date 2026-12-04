@@ -1588,3 +1588,7 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .pp-link input{flex:1;min-width:220px;font-size:13px}
 #ppBody td:nth-child(6){min-width:230px}
 .sr-sec{margin:16px 0 2px;font-size:14px;color:var(--primary)}.sr-sec .muted{font-weight:500;font-size:12px}
+.confirm-card{padding:14px 16px;margin:12px 0 4px;background:#f8fafc}
+.who{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+.who dt{color:var(--muted,#667085)}.who dd{margin:0;font-weight:600}
+.who-kids{margin:0;padding-left:18px;font-size:14px}

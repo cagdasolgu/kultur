@@ -3,7 +3,8 @@
 //   create        (personel) { participant_id } → yetişkine üyelik (T.C. ile varsa bağlar), çocuğa velinin üyeliği + çocuk kaydı; kayıtları taşır, SMS gönderir
 //   resend        (personel) { participant_id }                  → yeni şifre belirleme bağlantısı gönderir
 //   forgot        (herkes)   { phone }                           → telefonla açılmış üyeliğe şifre bağlantısı (saatte en çok 3)
-//   set_password  (herkes)   { token, password }                 → şifreyi belirler; { login } döner
+//   preview       (herkes)   { token }                           → onay sayfası için maskeli bilgiler, çocuklar, onay gerekli mi
+//   set_password  (herkes)   { token, password, accept? }        → şifreyi belirler; personelin açtığı üyelikte onayı kaydeder; { login } döner
 // Telefonla açılan hesabın giriş e-postası "05xxxxxxxxx@telefon.invalid" (gerçek adres değil, e-posta gönderilmez).
 // SMS: Dataport REST API. Gizli değişkenler (Supabase → Edge Functions → Secrets):
 //   DATAPORT_USERNAME, DATAPORT_PASSWORD, DATAPORT_SCOPE, DATAPORT_ORIGINATOR (gönderici başlığı),
@@ -108,8 +109,16 @@ async function staffOf(req: Request) {
 }
 
 // ASCII metin: tek SMS (160 karakter) içinde kalsın
-const TXT_NEW = (link: string) => `Nilufer Belediyesi atolye kayit uyeliginiz acildi. Giris: cep telefonunuz. Sifrenizi belirleyin (7 gun gecerli): ${link}`;
-const TXT_RESET = (link: string) => `Nilufer Belediyesi atolye kayit sifre yenileme baglantiniz (7 gun gecerli): ${link}`;
+const TXT_NEW = (link: string) => `Nilufer Belediyesi atolye uyeliginizi onaylayin ve sifrenizi belirleyin: ${link}`;
+const TXT_RESET = (link: string) => `Nilufer Belediyesi sifre yenileme baglantiniz: ${link}`;
+const mask = (s?: string | null, a = 3, b = 2) => s ? s.slice(0, a) + "*".repeat(Math.max(0, s.length - a - b)) + s.slice(-b) : "";
+
+/** Geçerli bağlantının kaydı (yoksa null) */
+async function tokenRow(token: string) {
+  if (!/^[A-Za-z0-9_-]{16,40}$/.test(token)) return null;
+  const { data: t } = await admin.from("password_tokens").select("*").eq("token_hash", await sha256(token)).maybeSingle();
+  return !t || t.used_at || new Date(t.expires_at) < new Date() ? null : t;
+}
 
 /** T.C. kimlik no ile üyeyi bulur; yoksa telefonla üyelik açar ve şifre SMS'i gönderir */
 type Person = { first_name: string; last_name: string; phone: string; tc: string; birth_date: string | null; gender: string | null;
@@ -156,10 +165,11 @@ Deno.serve(async (req) => {
 
       if (b.action === "resend") {
         if (!pt.user_id) return json({ error: "Bu katılımcının üyeliği yok." });
-        const { data: pr } = await admin.from("profiles").select("email,phone").eq("id", pt.user_id).single();
+        const { data: pr } = await admin.from("profiles").select("email,phone,created_by_staff,member_confirmed_at").eq("id", pt.user_id).single();
         if (!isPhoneAccount(pr?.email)) return json({ error: "Bu kişi e-postasıyla üye; şifresini girişteki “Şifremi unuttum” ile yenileyebilir." });
         const link = await newLink(req, pt.user_id, st.id);
-        const s = await smsSend(pr!.phone, TXT_RESET(link), pt.user_id, st.id);
+        const pending = !!pr?.created_by_staff && !pr?.member_confirmed_at;
+        const s = await smsSend(pr!.phone, (pending ? TXT_NEW : TXT_RESET)(link), pt.user_id, st.id);
         return json({ ok: true, sms: s, link: s === "gonderildi" ? undefined : link });
       }
 
@@ -217,17 +227,29 @@ Deno.serve(async (req) => {
       return json({ ok: true });   // hesap var/yok bilgisi verilmez
     }
 
+    const EXPIRED = "Bağlantının süresi dolmuş ya da daha önce kullanılmış. Girişteki “Şifremi unuttum” ile yeni bağlantı isteyin.";
+    if (b.action === "preview") {   // onay sayfası: kişinin bilgileri (maskeli) ve onay gerekip gerekmediği
+      const t = await tokenRow(String(b.token ?? ""));
+      if (!t) return json({ error: EXPIRED });
+      const { data: pr } = await admin.from("profiles").select("first_name,last_name,phone,tc_no,birth_date,created_by_staff,member_confirmed_at").eq("id", t.user_id).single();
+      const { data: deps } = await admin.from("dependents").select("first_name,last_name,birth_date").eq("parent_id", t.user_id).order("birth_date");
+      return json({ ok: true, name: `${pr?.first_name ?? ""} ${pr?.last_name ?? ""}`.trim(), phone: mask(pr?.phone, 4, 2), tc: mask(pr?.tc_no),
+        birth_year: pr?.birth_date?.slice(0, 4) ?? null, confirm: !!pr?.created_by_staff && !pr?.member_confirmed_at,
+        children: (deps || []).map((d: any) => ({ name: `${d.first_name} ${d.last_name}`, birth_year: String(d.birth_date).slice(0, 4) })) });
+    }
+
     if (b.action === "set_password") {
       const token = String(b.token ?? ""), password = String(b.password ?? "");
       if (password.length < 8) return json({ error: "Şifre en az 8 karakter olmalıdır." });
-      if (!/^[A-Za-z0-9_-]{16,40}$/.test(token)) return json({ error: "Bağlantı geçersiz." });
-      const { data: t } = await admin.from("password_tokens").select("*").eq("token_hash", await sha256(token)).maybeSingle();
-      if (!t || t.used_at || new Date(t.expires_at) < new Date()) {
-        return json({ error: "Bağlantının süresi dolmuş ya da daha önce kullanılmış. Girişteki “Şifremi unuttum” ile yeni bağlantı isteyin." });
-      }
+      const t = await tokenRow(token);
+      if (!t) return json({ error: EXPIRED });
+      const { data: pf } = await admin.from("profiles").select("created_by_staff,member_confirmed_at").eq("id", t.user_id).single();
+      const needConfirm = !!pf?.created_by_staff && !pf?.member_confirmed_at;
+      if (needConfirm && b.accept !== true) return json({ error: "Üyeliğinizi onaylamak için KVKK aydınlatma metnini okuduğunuzu onaylayın." });
       const { error } = await admin.auth.admin.updateUserById(t.user_id, { password });
       if (error) return json({ error: "Şifre kaydedilemedi: " + error.message });
       await admin.from("password_tokens").update({ used_at: new Date().toISOString() }).eq("token_hash", t.token_hash);
+      if (needConfirm) await admin.from("profiles").update({ member_confirmed_at: new Date().toISOString(), kvkk_accepted_at: new Date().toISOString() }).eq("id", t.user_id);
       const { data: pr } = await admin.from("profiles").select("phone,first_name").eq("id", t.user_id).single();
       return json({ ok: true, login: pr?.phone, name: pr?.first_name });
     }

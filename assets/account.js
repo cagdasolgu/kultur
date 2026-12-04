@@ -1,5 +1,5 @@
 import { sb, $, esc, errMsg, toast, mountChrome, initAccount, NEIGHBORHOODS, normPhone, validPhone, STATUS, fmtDate,
-  GENDERS, EDUCATION, options, ageOn, profileComplete, fmtTicket, qrDataUrl, isPhoneAccount, validTc } from './lib.js?v=69';
+  GENDERS, EDUCATION, options, ageOn, profileComplete, fmtTicket, qrDataUrl, isPhoneAccount, validTc } from './lib.js?v=70';
 
 mountChrome('hesap');
 const { session, profile } = await initAccount();
