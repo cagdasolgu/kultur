@@ -1,8 +1,8 @@
-import { openPlan } from './yillik-plan.js?v=68';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=68';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=68';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=68';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=68';
+import { openPlan } from './yillik-plan.js?v=69';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=69';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=69';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=69';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=69';
 
 mountChrome();
 
@@ -1520,7 +1520,7 @@ function renderPeople() {
       <td>${fmtDate(x.consent_at)}</td>
       <td>${x.user_id ? `<span class="status kayitli">${x.dependent_id ? 'Veli üyeliğinde' : 'Üye'}</span><br><button class="btn sm ghost" data-ppsms="${x.id}" title="Şifre belirleme bağlantısını yeniden gönder">Şifre SMS'i</button>`
         : `<span class="status iptal">Açılamadı</span><br><button class="btn sm ghost" data-ppmember="${x.id}" title="Üyeliği açmayı yeniden dener">Üyeliği tamamla</button>`}</td>
-      <td><button class="btn sm" data-ppreg="${x.id}">Kayıt Et</button><button class="btn sm ghost" data-ppedit="${x.id}">Düzenle</button>${ptAnyReg(x) || x.user_id ? '' : `<button class="btn sm danger" data-ppdel="${x.id}">Sil</button>`}</td></tr>`;
+      <td><button class="btn sm" data-ppreg="${x.id}">Kayıt Et</button>${x.guardian_name ? '' : `<button class="btn sm ghost" data-ppchild="${x.id}" title="Bu kişinin çocuğunu ekle (çocuk bu kişinin üyeliğine eklenir)">+ Çocuk</button>`}<button class="btn sm ghost" data-ppedit="${x.id}">Düzenle</button>${ptAnyReg(x) || x.user_id ? '' : `<button class="btn sm danger" data-ppdel="${x.id}">Sil</button>`}</td></tr>`;
   }).join('') : '<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">Katılımcı yok. “+ Yeni Katılımcı” veya Kayıtlar bölümündeki “+ Vatandaş Adına Kayıt” ile ekleyin.</td></tr>';
 }
 $('#ppSearch').addEventListener('input', renderPeople);
@@ -1529,7 +1529,8 @@ $('#ppNew').addEventListener('click', () => openStaffReg({ noWs: true }));
 $('#staffRegBtn').addEventListener('click', () => openStaffReg({ wsId: +$('#fWs').value || null }));
 $('#ppBody').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  const x = participants.find((y) => y.id === +(b.dataset.ppreg || b.dataset.ppedit || b.dataset.ppdel || b.dataset.ppmember || b.dataset.ppsms));
+  const x = participants.find((y) => y.id === +(b.dataset.ppreg || b.dataset.ppedit || b.dataset.ppdel || b.dataset.ppmember || b.dataset.ppsms || b.dataset.ppchild));
+  if (b.dataset.ppchild) return openStaffReg({ parentOf: x });
   if (b.dataset.ppmember) {
     const miss = memberMissing(x);
     if (miss.length) { toast('Üyelik için eksik: ' + miss.join(', ') + '. Bilgileri tamamlayın.', 'err'); return openStaffReg({ pt: x, edit: true }); }
@@ -1596,6 +1597,7 @@ function staffTerms() {
 /** Hedef müdürlük: birim personelinde kendi birimi; yöneticide dönemin ya da seçilen müdürlük */
 function srDept() {
   if (unit) return unit.id;
+  if (sr.parentOf) return sr.parentOf.department_id;
   const w = workshops.find((x) => x.id === +$('#srWs').value);
   return w && !sr.noWs ? w.department_id : +$('#srDept').value;
 }
@@ -1613,8 +1615,8 @@ function srLock(pt) {
   $('#srOwn').style.display = pt.guardian_name ? 'none' : '';
   $('#srMatches').innerHTML = sr.edit ? '' : `<div class="sr-picked">Kayıtlı katılımcı seçildi · KVKK onayı ${fmtDate(pt.consent_at)} <button type="button" class="btn sm ghost" id="srUnpick">Farklı kişi</button></div>`;
 }
-function openStaffReg({ wsId = null, pt = null, edit = false, noWs = false } = {}) {
-  sr = { pid: null, edit, noWs: noWs || edit, retry: false };
+function openStaffReg({ wsId = null, pt = null, edit = false, noWs = false, parentOf = null } = {}) {
+  sr = { pid: null, edit, noWs: noWs || edit, retry: false, parentOf };
   const terms = staffTerms();
   if (!sr.noWs && !terms.length) return toast('Önce bir program ve dönem açın.', 'err');
   $('#srTitle').textContent = edit ? 'Katılımcıyı Düzenle' : sr.noWs ? 'Yeni Katılımcı' : 'Vatandaş Adına Kayıt';
@@ -1622,16 +1624,27 @@ function openStaffReg({ wsId = null, pt = null, edit = false, noWs = false } = {
   $('#srWsWrap').style.display = sr.noWs ? 'none' : '';
   $('#srDeptWrap').style.display = !unit && sr.noWs && !edit ? '' : 'none';
   $('#srDept').innerHTML = opts(departments);
-  $('#srWs').innerHTML = terms.map((w) => `<option value="${w.id}">${esc(wTitle(w.id))}${termState(w)[1] === 'Tamamlandı' ? ' (tamamlandı)' : ''}</option>`).join('');
+  $('#srWs').innerHTML = (parentOf ? '<option value="">— Şimdi bir döneme kaydetme —</option>' : '') + terms.map((w) => `<option value="${w.id}">${esc(wTitle(w.id))}${termState(w)[1] === 'Tamamlandı' ? ' (tamamlandı)' : ''}</option>`).join('');
   if (wsId) $('#srWs').value = wsId;
   $('#srForm').reset(); $('#srGuardian').style.display = 'none'; $('#srOwn').style.display = ''; $('#srMatches').innerHTML = '';
   if (wsId) $('#srWs').value = wsId;
   $('#srErr').classList.remove('show');
   $('#srSubmit').textContent = sr.noWs ? 'Kaydet' : 'Kaydı Oluştur';
   srLock(pt);
+  ['#srGName', '#srGPhone', '#srGTc'].forEach((f) => ($(f).disabled = false));
+  if (parentOf) {   // velinin bilgileri katılımcıdan gelir; çocuk velinin üyeliğine eklenir
+    $('#srTitle').textContent = `Çocuk Ekle — ${ptName(parentOf)}`;
+    $('#srSub').textContent = 'Çocuğun bilgilerini girin; çocuk velinin üyeliğine eklenir. İsterseniz bir döneme de kaydedin.';
+    $('#srChild').checked = true; $('#srChild').disabled = true;
+    $('#srGuardian').style.display = ''; $('#srOwn').style.display = 'none';
+    $('#srGName').value = ptName(parentOf); $('#srGPhone').value = parentOf.phone || ''; $('#srGTc').value = parentOf.tc_no || '';
+    ['#srGName', '#srGPhone', '#srGTc'].forEach((f) => ($(f).disabled = true));
+    $('#srLast').value = parentOf.last_name; $('#srHood').value = NEIGHBORHOODS.includes(parentOf.neighborhood) ? parentOf.neighborhood : '';
+    $('#srSubmit').textContent = 'Çocuğu Ekle';
+  } else { $('#srChild').disabled = false; $('#srSub').textContent = 'Önce T.C. kimlik no ya da telefonla arayın; kişi daha önce eklendiyse bilgileri gelir.'; }
   srWsInfo();
   srModal.classList.add('open');
-  setTimeout(() => (pt ? $('#srWs') : $('#srPhone')).focus(), 50);
+  setTimeout(() => (parentOf ? $('#srFirst') : pt ? $('#srWs') : $('#srPhone')).focus(), 50);
 }
 function srWsInfo() {
   const w = workshops.find((x) => x.id === +$('#srWs').value), el = $('#srWsInfo');
@@ -1655,7 +1668,9 @@ function srSuggest() {
   if (sr.pid || sr.edit) return;
   const ph = $('#srPhone').value.replace(/\D/g, ''), gph = $('#srGPhone').value.replace(/\D/g, ''), tc = $('#srTc').value.replace(/\D/g, '');
   const nm = normName(`${$('#srFirst').value} ${$('#srLast').value}`), dep = srDept();
-  const hits = participants.filter((x) => x.department_id === dep && ((tc.length === 11 && x.tc_no === tc) ||
+  const P = sr.parentOf;   // çocuk ekleniyorsa yalnız aynı velinin aynı adlı çocuğu önerilir
+  const hits = P ? participants.filter((x) => x.guardian_name && (x.guardian_tc === P.tc_no || x.guardian_phone === P.phone) && normName(ptName(x)) === nm)
+    : participants.filter((x) => x.department_id === dep && ((tc.length === 11 && x.tc_no === tc) ||
     (ph.length >= 10 && (x.phone === ph || x.guardian_phone === ph)) || (gph.length >= 10 && (x.phone === gph || x.guardian_phone === gph))
     || (nm.includes(' ') && nm.length > 4 && normName(ptName(x)) === nm))).slice(0, 5);
   $('#srMatches').innerHTML = hits.length ? `<div class="sr-hits"><b>Daha önce eklenmiş olabilir:</b>${hits.map((x) => `<button type="button" class="btn sm ghost" data-pick="${x.id}">${esc(ptName(x))}${x.birth_date ? ' · ' + x.birth_date.slice(0, 4) : x.birth_year ? ' · ' + x.birth_year : ''} · ${esc(ptPhone(x))}${x.tc_no ? ' · TC ' + esc(maskTc(x.tc_no)) : ''}${x.guardian_name ? ' · veli ' + esc(x.guardian_name) : ''}</button>`).join('')}<span class="muted">Aynı kişiyse seçin; değilse formu doldurmaya devam edin.</span></div>` : '';
@@ -1670,8 +1685,8 @@ $('#srForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const fail = (m) => { const x = $('#srErr'); x.textContent = m; x.classList.add('show'); };
   $('#srErr').classList.remove('show');
-  const wid = sr.noWs ? null : +$('#srWs').value;
-  if (!sr.noWs && !wid) return fail('Dönem / grup seçin.');
+  const wid = sr.noWs ? null : +$('#srWs').value || null;
+  if (!sr.noWs && !wid && !sr.parentOf) return fail('Dönem / grup seçin.');
   let pid = sr.pid;
   if (wid && pid && ptRegs(pid).some((r) => r.workshop_id === wid)) return fail('Bu kişi bu döneme zaten kayıtlı.');
   const picked = participants.find((x) => x.id === pid);
@@ -1721,7 +1736,7 @@ $('#srForm').addEventListener('submit', async (e) => {
       const { data: st, error } = await sb.rpc('staff_register', { p_workshop_id: wid, p_participant_id: pid, p_note: $('#srNote').value.trim() || null });
       if (error) { sr.pid = pid; sr.retry = false; throw error; }
       toast(st === 'yedek' ? 'Kontenjan dolu: katılımcı yedek listeye alındı.' : 'Kayıt oluşturuldu.');
-    } else toast(sr.edit ? 'Katılımcı güncellendi.' : 'Katılımcı eklendi ve üyeliği açıldı.');
+    } else toast(sr.edit ? 'Katılımcı güncellendi.' : sr.parentOf ? 'Çocuk velinin üyeliğine eklendi.' : 'Katılımcı eklendi ve üyeliği açıldı.');
     srModal.classList.remove('open');
     const name = { first_name: $('#srFirst').value.trim() || picked?.first_name, last_name: $('#srLast').value.trim() || picked?.last_name };
     if (mem && mem.created && mem.sms !== 'gonderildi') showLink(name, mem.link, mem.sms, mem.guardian);
