@@ -6,9 +6,7 @@
 -- Mevcut yöneticilerin department_id'si boş kalır; sitenin bugünkü davranışı değişmez.
 
 -- ---------- Birimler ----------
-insert into public.departments (name, sort)
-select 'Kadın ve Çocuk Müdürlüğü', 20
-where not exists (select 1 from public.departments where name = 'Kadın ve Çocuk Müdürlüğü');
+-- Müdürlükler yönetim panelinden (Müdürlükler ve Bürolar) eklenir; burada kayıt eklenmez.
 
 alter table public.admins add column if not exists department_id bigint references public.departments(id) on delete cascade;
 
