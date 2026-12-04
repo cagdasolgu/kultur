@@ -1,8 +1,8 @@
-import { openPlan } from './yillik-plan.js?v=67';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=67';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=67';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=67';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=67';
+import { openPlan } from './yillik-plan.js?v=68';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=68';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=68';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=68';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=68';
 
 mountChrome();
 
@@ -1526,6 +1526,7 @@ function renderPeople() {
 $('#ppSearch').addEventListener('input', renderPeople);
 $('#ppDept').addEventListener('change', renderPeople);
 $('#ppNew').addEventListener('click', () => openStaffReg({ noWs: true }));
+$('#ppNewMember').addEventListener('click', () => { openStaffReg({ noWs: true }); $('#srMember').checked = true; $('#srTitle').textContent = 'Yeni Üyelik Aç'; });
 $('#staffRegBtn').addEventListener('click', () => openStaffReg({ wsId: +$('#fWs').value || null }));
 $('#ppBody').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
