@@ -1,5 +1,5 @@
 import { sb, $, esc, errMsg, toast, mountChrome, initAccount, NEIGHBORHOODS, normPhone, validPhone, STATUS, fmtDate,
-  GENDERS, EDUCATION, options, ageOn, profileComplete, fmtTicket, qrDataUrl } from './lib.js?v=67';
+  GENDERS, EDUCATION, options, ageOn, profileComplete, fmtTicket, qrDataUrl, isPhoneAccount } from './lib.js?v=67';
 
 mountChrome('hesap');
 const { session, profile } = await initAccount();
@@ -20,7 +20,10 @@ function fillProfile(p) {
   $('#pCinsiyet').value = p?.gender || '';
   $('#pEgitim').value = p?.education || '';
   $('#pMahalle').value = p?.neighborhood || '';
-  $('#pEmail').value = session?.user.email || '';
+  const byPhone = isPhoneAccount(session?.user.email);
+  $('#pEmail').value = byPhone ? 'Telefon numaranızla giriş yapıyorsunuz' : session?.user.email || '';
+  $('#pTel').disabled = byPhone;   // telefonla açılan üyelikte numara giriş bilgisidir
+  $('#pTel').title = byPhone ? 'Giriş numaranızı değiştirmek için birimle görüşün.' : '';
   const warn = $('#incomplete');
   if (p && !profileComplete(p)) {
     warn.innerHTML = '<b>Profilinizi tamamlayın.</b> Etkinliklere kayıt olabilmek için doğum tarihi, cinsiyet ve eğitim durumu bilgileriniz gereklidir.';

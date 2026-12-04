@@ -148,6 +148,10 @@ export const normPhone = (v) => {
   return d;
 };
 export const validPhone = (v) => /^05\d{9}$/.test(normPhone(v));
+/** Personelin telefonla açtığı üyeliklerde giriş e-postası (gerçek adres değildir) */
+export const PHONE_DOMAIN = 'telefon.invalid';
+export const phoneLogin = (phone) => `${normPhone(phone)}@${PHONE_DOMAIN}`;
+export const isPhoneAccount = (email) => !!email && String(email).endsWith('@' + PHONE_DOMAIN);
 
 /* ---------- Ortak üst/alt bölüm ---------- */
 const I = {

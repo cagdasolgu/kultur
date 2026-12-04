@@ -2,7 +2,7 @@ import { openPlan } from './yillik-plan.js?v=67';
 import { openReports, reportBadge } from './etkinlik-rapor.js?v=67';
 import { openArtists, artistBadge } from './sanatci-admin.js?v=67';
 import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=67';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS } from './lib.js?v=67';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount } from './lib.js?v=67';
 
 mountChrome();
 
@@ -490,7 +490,7 @@ function renderRegs() {
       <td>${esc(EDUCATION[x.education] || '—')}</td>
       <td>${x.internal ? (x.guardian_name ? esc(x.guardian_name) : '<span class="muted">Kendisi</span>') : x.child ? `${esc(p.first_name)} ${esc(p.last_name)}` : '<span class="muted">Kendisi</span>'}</td>
       <td><a href="tel:${esc(regPhone(r))}">${esc(regPhone(r))}</a></td>
-      <td>${x.internal ? '<span class="muted">—</span>' : esc(p.email)}</td>
+      <td>${x.internal ? '<span class="muted">—</span>' : isPhoneAccount(p.email) ? '<span class="muted">Telefonla üye</span>' : esc(p.email)}</td>
       <td>${esc(wTitle(r.workshop_id))}</td>
       <td><span class="status ${r.status}">${STATUS[r.status]}${r.cancel_reason === 'devamsizlik' ? ' (devamsızlık)' : ''}</span></td>
       <td>${attendanceCount.get(r.id) ? `<b>${attendanceCount.get(r.id)}</b> seans` : '<span class="muted">—</span>'}</td>
@@ -531,7 +531,7 @@ $('#csvBtn').addEventListener('click', () => {
     const p = r.profiles || {}, x = participant(r), w = workshops.find((y) => y.id === r.workshop_id) || {};
     const guardian = x.internal ? (x.guardian_name || 'Kendisi') : `${p.first_name} ${p.last_name}`;
     return [x.first_name, x.last_name, x.child ? 'Evet' : 'Hayır', x.birth_date ? new Date(x.birth_date + 'T00:00:00').toLocaleDateString('tr-TR') : x.birth_year || '', x.birth_date ? ageOn(x.birth_date) : x.birth_year ? new Date().getFullYear() - x.birth_year : '', GENDERS[x.gender] || '', EDUCATION[x.education] || '',
-      guardian, regPhone(r), x.internal ? 'Personel kaydı (üye değil)' : p.email, x.internal ? x.neighborhood : p.neighborhood, w.title, deptName(w.department_id), officeName(w.office_id), STATUS[r.status] + (r.cancel_reason === 'devamsizlik' ? ' (devamsızlık)' : ''), attendanceCount.get(r.id) || 0, absCount(r.id), r.ticket_code || '', fmtDateTime(r.created_at), r.note].map(cell).join(';');
+      guardian, regPhone(r), x.internal ? 'Personel kaydı (üye değil)' : isPhoneAccount(p.email) ? 'Telefonla üye' : p.email, x.internal ? x.neighborhood : p.neighborhood, w.title, deptName(w.department_id), officeName(w.office_id), STATUS[r.status] + (r.cancel_reason === 'devamsizlik' ? ' (devamsızlık)' : ''), attendanceCount.get(r.id) || 0, absCount(r.id), r.ticket_code || '', fmtDateTime(r.created_at), r.note].map(cell).join(';');
   });
   const blob = new Blob(['﻿' + [head.map(cell).join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); const wid = $('#fWs').value;
@@ -1498,7 +1498,9 @@ const srModal = $('#srModal');
 const normName = (s) => (s || '').toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
 const ptName = (x) => `${x.first_name} ${x.last_name}`;
 const ptPhone = (x) => x.phone || x.guardian_phone || '';
-const ptRegs = (id) => regs.filter((r) => r.participant_id === id && r.status !== 'iptal');
+/** Katılımcının etkin kayıtları (üyeliğe çevrildiyse üyenin kendi adına kayıtları) */
+const ptRegs = (id) => { const x = participants.find((y) => y.id === id); return regs.filter((r) => r.status !== 'iptal' && (r.participant_id === id || (x?.user_id && r.user_id === x.user_id && !r.dependent_id))); };
+const ptAnyReg = (x) => regs.some((r) => r.participant_id === x.id || (x.user_id && r.user_id === x.user_id));
 const PHONE = /^05\d{9}$/;
 
 function renderPeople() {
@@ -1516,8 +1518,10 @@ function renderPeople() {
       <td>${esc(x.neighborhood || '') || '<span class="muted">—</span>'}</td>
       <td style="white-space:normal;max-width:240px">${rs.length ? rs.map((r) => `<div>${esc(wTitle(r.workshop_id))} <span class="status ${r.status}">${STATUS[r.status]}</span></div>`).join('') : '<span class="muted">—</span>'}</td>
       <td>${fmtDate(x.consent_at)}</td>
-      <td><button class="btn sm" data-ppreg="${x.id}">Kayıt Et</button><button class="btn sm ghost" data-ppedit="${x.id}">Düzenle</button>${regs.some((r) => r.participant_id === x.id) ? '' : `<button class="btn sm danger" data-ppdel="${x.id}">Sil</button>`}</td></tr>`;
-  }).join('') : '<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">Katılımcı yok. “+ Yeni Katılımcı” veya Kayıtlar bölümündeki “+ Vatandaş Adına Kayıt” ile ekleyin.</td></tr>';
+      <td>${x.user_id ? `<span class="status kayitli">Üye</span><br><button class="btn sm ghost" data-ppsms="${x.id}" title="Şifre belirleme bağlantısını yeniden gönder">Şifre SMS'i</button>`
+        : !x.guardian_name && x.phone ? `<button class="btn sm ghost" data-ppmember="${x.id}" title="Telefonla üyelik açar, şifre belirleme SMS'i gönderir">Üyelik aç</button>` : '<span class="muted">—</span>'}</td>
+      <td><button class="btn sm" data-ppreg="${x.id}">Kayıt Et</button><button class="btn sm ghost" data-ppedit="${x.id}">Düzenle</button>${ptAnyReg(x) || x.user_id ? '' : `<button class="btn sm danger" data-ppdel="${x.id}">Sil</button>`}</td></tr>`;
+  }).join('') : '<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">Katılımcı yok. “+ Yeni Katılımcı” veya Kayıtlar bölümündeki “+ Vatandaş Adına Kayıt” ile ekleyin.</td></tr>';
 }
 $('#ppSearch').addEventListener('input', renderPeople);
 $('#ppDept').addEventListener('change', renderPeople);
@@ -1525,7 +1529,15 @@ $('#ppNew').addEventListener('click', () => openStaffReg({ noWs: true }));
 $('#staffRegBtn').addEventListener('click', () => openStaffReg({ wsId: +$('#fWs').value || null }));
 $('#ppBody').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  const x = participants.find((y) => y.id === +(b.dataset.ppreg || b.dataset.ppedit || b.dataset.ppdel));
+  const x = participants.find((y) => y.id === +(b.dataset.ppreg || b.dataset.ppedit || b.dataset.ppdel || b.dataset.ppmember || b.dataset.ppsms));
+  if (b.dataset.ppmember) {
+    if (b.dataset.link !== '1' && !confirmTwice(b, 'Üyelik aç', 'SMS gönderilsin mi?')) return;
+    return openMembership(x, b);
+  }
+  if (b.dataset.ppsms) {
+    if (!confirmTwice(b, "Şifre SMS'i", 'Gönderilsin mi?')) return;
+    return membershipCall({ action: 'resend', participant_id: x.id }, x);
+  }
   if (b.dataset.ppreg) openStaffReg({ pt: x });
   if (b.dataset.ppedit) openStaffReg({ pt: x, edit: true });
   if (b.dataset.ppdel) {
@@ -1535,6 +1547,39 @@ $('#ppBody').addEventListener('click', async (e) => {
     toast('Katılımcı silindi.'); loadAll();
   }
 });
+
+/* --- Üyelik (telefonla) ve şifre SMS'i --- */
+async function membershipCall(body, x) {
+  const { data, error } = await sb.functions.invoke('uyelik', { body });
+  if (error || data?.error) { toast(data?.error || errMsg(error), 'err'); return null; }
+  if (data.exists) return data;
+  if (data.linked) toast(`${x.first_name} ${x.last_name} mevcut üyeliğine bağlandı; kayıtları artık kendi hesabında.`);
+  else if (data.sms === 'gonderildi') toast('Şifre belirleme bağlantısı SMS ile gönderildi.');
+  else showLink(x, data.link, data.sms);
+  loadAll();
+  return data;
+}
+/** SMS gönderilemediyse bağlantı personele gösterilir (kişiye iletilebilsin) */
+function showLink(x, link, st) {
+  const el = $('#ppLink');
+  el.innerHTML = `<b>${esc(x.first_name)} ${esc(x.last_name)}</b>: ${st === 'hata' ? 'SMS gönderilemedi' : 'SMS servisi henüz tanımlı değil'}. Şifre belirleme bağlantısını kişiye iletin (7 gün geçerli, tek kullanımlık):
+    <div class="pp-link"><input readonly value="${esc(link)}"><button type="button" class="btn sm" data-copy>Kopyala</button><button type="button" class="btn sm ghost" data-hide>Kapat</button></div>`;
+  el.style.display = '';
+  if (!$('#tab-people').offsetParent) switchTab('people');
+  el.scrollIntoView({ block: 'nearest' });
+}
+$('#ppLink').addEventListener('click', async (e) => {
+  if (e.target.closest('[data-copy]')) { const i = $('#ppLink input'); i.select(); try { await navigator.clipboard.writeText(i.value); toast('Bağlantı kopyalandı.'); } catch { document.execCommand('copy'); } }
+  if (e.target.closest('[data-hide]')) $('#ppLink').style.display = 'none';
+});
+async function openMembership(x, b) {
+  const r = await membershipCall({ action: 'create', participant_id: x.id, link_existing: b?.dataset.link === '1' }, x);
+  if (r?.exists && b) {
+    b.dataset.link = '1'; b.dataset.sure = '';
+    b.textContent = `Mevcut üyeye bağla (${r.name || 'üye'})`;
+    toast(`Bu telefonla zaten üye var: ${r.name}. Aynı kişiyse “Mevcut üyeye bağla”ya basın; yeni üyelik açılmaz.`, 'err');
+  } else if (r?.exists) toast(`Bu telefonla zaten üye var: ${r.name}. Katılımcılar bölümünde “Üyelik aç” ile mevcut üyeye bağlayabilirsiniz.`, 'err');
+}
 
 let sr = { pid: null, edit: false, noWs: false };
 const srFields = ['#srFirst', '#srLast', '#srBirth', '#srGender', '#srHood', '#srChild', '#srGName', '#srGPhone', '#srPhone'];
@@ -1549,6 +1594,10 @@ function srDept() {
   if (unit) return unit.id;
   const w = workshops.find((x) => x.id === +$('#srWs').value);
   return w && !sr.noWs ? w.department_id : +$('#srDept').value;
+}
+function srMemberVis() {
+  const pt = participants.find((x) => x.id === sr.pid);
+  $('#srMemberWrap').style.display = sr.edit || $('#srChild').checked || pt?.user_id ? 'none' : '';
 }
 function srLock(pt) {
   sr.pid = pt?.id || null;
@@ -1578,6 +1627,7 @@ function openStaffReg({ wsId = null, pt = null, edit = false, noWs = false } = {
   $('#srErr').classList.remove('show');
   $('#srSubmit').textContent = sr.noWs ? 'Kaydet' : 'Kaydı Oluştur';
   srLock(pt);
+  srMemberVis();
   srWsInfo();
   srModal.classList.add('open');
   setTimeout(() => (pt ? $('#srWs') : $('#srPhone')).focus(), 50);
@@ -1598,7 +1648,7 @@ function srWsInfo() {
 }
 $('#srWs').addEventListener('change', () => { srWsInfo(); if (!sr.pid) srSuggest(); });
 $('#srBirth').addEventListener('input', srWsInfo);
-$('#srChild').addEventListener('change', () => ($('#srGuardian').style.display = $('#srChild').checked ? '' : 'none'));
+$('#srChild').addEventListener('change', () => { $('#srGuardian').style.display = $('#srChild').checked ? '' : 'none'; srMemberVis(); });
 /** Aynı kişi ikinci kez eklenmesin: telefon (kendi veya veli) ya da ad soyad eşleşmesi */
 function srSuggest() {
   if (sr.pid || sr.edit) return;
@@ -1652,12 +1702,16 @@ $('#srForm').addEventListener('submit', async (e) => {
         if (error) throw error; pid = data.id;
       }
     }
+    const wantMember = !sr.edit && $('#srMember').checked && !$('#srChild').checked;
     if (wid) {
       const { data: st, error } = await sb.rpc('staff_register', { p_workshop_id: wid, p_participant_id: pid, p_note: $('#srNote').value.trim() || null });
       if (error) throw error;
       toast(st === 'yedek' ? 'Kontenjan dolu: katılımcı yedek listeye alındı.' : 'Kayıt oluşturuldu.');
     } else toast(sr.edit ? 'Katılımcı güncellendi.' : 'Katılımcı eklendi.');
-    srModal.classList.remove('open'); loadAll();
+    srModal.classList.remove('open');
+    const x = participants.find((y) => y.id === pid) || { id: pid, first_name: $('#srFirst').value.trim(), last_name: $('#srLast').value.trim() };
+    if (wantMember && !x.user_id) { const r = await membershipCall({ action: 'create', participant_id: pid }, x); if (r?.exists) { await loadAll(); switchTab('people'); openMembership(x); } }
+    else loadAll();
   } catch (err) { fail(errMsg(err)); if (pid && !sr.pid) sr.pid = pid; }   // kişi eklendi ama kayıt başarısızsa tekrar eklenmesin
   finally { btn.disabled = false; }
 });

@@ -24,7 +24,7 @@
       <form id="loginForm" novalidate>
         <h1 class="page-title" style="font-size:24px">Hoş geldiniz</h1>
         <p class="page-sub">Atölye kayıtları için hesabınıza giriş yapın.</p>
-        <label for="lEmail">E-posta</label><input id="lEmail" type="email" autocomplete="email" required>
+        <label for="lEmail">E-posta veya cep telefonu</label><input id="lEmail" type="text" inputmode="email" autocomplete="username" placeholder="ornek@mail.com ya da 05xx xxx xx xx" required>
         <label for="lPass">Şifre</label><input id="lPass" type="password" autocomplete="current-password" required>
         <p class="err" id="lErr"></p>
         <div class="form-actions" style="justify-content:space-between">
@@ -65,8 +65,8 @@
       <!-- ŞİFRE SIFIRLAMA İSTEĞİ -->
       <form id="forgotForm" novalidate style="display:none">
         <h1 class="page-title" style="font-size:24px">Şifre sıfırlama</h1>
-        <p class="page-sub">E-posta adresinize şifre yenileme bağlantısı göndereceğiz.</p>
-        <label for="fEmail">E-posta</label><input id="fEmail" type="email" required>
+        <p class="page-sub">E-posta adresinize ya da (üyeliğiniz birim personelince telefonla açıldıysa) cep telefonunuza SMS ile şifre yenileme bağlantısı göndereceğiz.</p>
+        <label for="fEmail">E-posta veya cep telefonu</label><input id="fEmail" type="text" inputmode="email" required>
         <p class="err" id="fErr"></p>
         <div class="form-actions" style="justify-content:space-between">
           <button type="button" class="linkbtn" data-back>← Girişe dön</button>

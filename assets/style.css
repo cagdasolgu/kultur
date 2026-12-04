@@ -1584,3 +1584,6 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .sr-hits .muted{width:100%;font-size:12px}
 .sr-picked{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 2px;padding:10px 12px;border-radius:10px;background:#ecfdf5;color:#065f46;font-size:13px;font-weight:600}
 #srWsInfo.warn{color:#b45309}
+.pp-link{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.pp-link input{flex:1;min-width:220px;font-size:13px}
+#ppBody td:nth-child(6){min-width:230px}

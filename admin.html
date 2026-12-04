@@ -87,15 +87,16 @@
 
     <!-- KATILIMCILAR (hesabı olmayan, personelin kaydettiği vatandaşlar) -->
     <section id="tab-people" style="display:none">
-      <p class="muted" style="margin-bottom:12px">Siteye üye olmayan vatandaşları burada kaydedin; aynı kişiyi her dönem yeniden yazmanıza gerek kalmaz. Kişi eklenirken <b>KVKK aydınlatma metninin okunduğu ve açık rızanın alındığı</b> işaretlenmelidir. Kayıt bileti kodu yoklamada kullanılabilir.</p>
+      <p class="muted" style="margin-bottom:12px">Siteye üye olmayan vatandaşları burada kaydedin; aynı kişiyi her dönem yeniden yazmanıza gerek kalmaz. Kişi eklenirken <b>KVKK aydınlatma metninin okunduğu ve açık rızanın alındığı</b> işaretlenmelidir. Kendi cep telefonu olan yetişkinlere <b>“Üyelik aç”</b> ile üyelik açılabilir: kişiye SMS ile şifre belirleme bağlantısı gider; sonra telefon numarası ve şifresiyle girip kayıtlarını görür, sitedeki açık etkinliklere kendisi kayıt olur.</p>
       <div class="toolbar">
         <input id="ppSearch" placeholder="Ad, soyad veya telefon ara…">
         <select id="ppDept" style="display:none"></select>
         <button class="btn lg" id="ppNew" style="margin-left:auto">+ Yeni Katılımcı</button>
       </div>
+      <div class="info pp-linkbox" id="ppLink" style="display:none;margin-bottom:12px"></div>
       <p class="muted" id="ppCount" style="margin-bottom:8px"></p>
       <div class="table-wrap"><table>
-        <thead><tr><th>Katılımcı</th><th>Doğum yılı</th><th>Telefon</th><th>Veli</th><th>Mahalle</th><th>Kayıtları</th><th>KVKK onayı</th><th></th></tr></thead>
+        <thead><tr><th>Katılımcı</th><th>Doğum yılı</th><th>Telefon</th><th>Veli</th><th>Mahalle</th><th>Kayıtları</th><th>KVKK onayı</th><th>Üyelik</th><th></th></tr></thead>
         <tbody id="ppBody"></tbody>
       </table></div>
     </section>
@@ -615,7 +616,8 @@
         <div><label for="srGPhone">Veli telefonu</label><input id="srGPhone" inputmode="numeric" maxlength="11" placeholder="05xxxxxxxxx"></div>
       </div>
       <label for="srNote">Not (isteğe bağlı)</label><input id="srNote" maxlength="500">
-      <label class="check" id="srKvkkWrap"><input type="checkbox" id="srKvkk"> <span>Kişisel verilerin korunması aydınlatma metni katılımcıya (çocuksa velisine) okundu / verildi ve <b>açık rızası alındı</b>.</span></label>
+      <label class="check" id="srMemberWrap"><input type="checkbox" id="srMember"> <span><b>Üyelik aç</b> ve şifre belirleme bağlantısını SMS ile gönder (kişi sonra telefonu ve şifresiyle girip açık etkinliklere kendisi de kayıt olabilir)</span></label>
+      <label class="check" id="srKvkkWrap"><input type="checkbox" id="srKvkk"> <span><a href="kvkk.html" target="_blank" style="color:var(--primary);font-weight:600">KVKK aydınlatma metni</a> katılımcıya (çocuksa velisine) okundu / verildi ve <b>açık rızası alındı</b>.</span></label>
       <p class="err" id="srErr"></p>
       <div class="actions"><button type="button" class="btn ghost lg" data-close>Vazgeç</button><button type="submit" class="btn lg" id="srSubmit">Kaydet</button></div>
     </form>
