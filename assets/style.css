@@ -1592,3 +1592,34 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .who{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
 .who dt{color:var(--muted,#667085)}.who dd{margin:0;font-weight:600}
 .who-kids{margin:0;padding-left:18px;font-size:14px}
+/* Değerlendirme anketi */
+.survey-box{max-width:640px}
+.sv-event{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;background:#f1f7f8;margin:6px 0 4px}
+.sv-event b{font-size:16px;color:var(--primary)}
+.sv-q{border:0;padding:0;margin:18px 0 0}
+.sv-q legend{font-weight:600;margin-bottom:8px;padding:0}
+.sv-scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sv-scale label{display:flex;cursor:pointer}
+.sv-scale input{position:absolute;opacity:0;pointer-events:none}
+.sv-scale span{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:6px;border:1.5px solid #d6dde3;border-radius:10px;font-size:13px;line-height:1.25;background:#fff;transition:.15s}
+.sv-scale input:checked+span{border-color:var(--primary);background:var(--primary);color:#fff;font-weight:600}
+.sv-scale input:focus-visible+span{outline:2px solid var(--primary);outline-offset:2px}
+.sv-types{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.sv-types label{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1.5px solid #d6dde3;border-radius:999px;font-size:13px;cursor:pointer}
+.sv-types label:has(input:checked){border-color:var(--primary);color:var(--primary);font-weight:600}
+.sv-kvkk{font-size:12px;margin-top:14px}
+.sv-code{font-size:11px;text-align:right;margin-top:10px}
+@media (max-width:560px){.sv-scale{grid-template-columns:1fr}.sv-scale span{min-height:42px;justify-content:flex-start;padding:8px 12px}}
+.sv-stats .stat small{display:block;font-size:12px;color:var(--muted,#667085);margin-top:2px}
+.sv-h{font-size:16px;margin:22px 0 10px}
+.sv-list{display:grid;gap:10px}
+.sv-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.sv-card.wait{border-color:#f5a3a3;box-shadow:0 0 0 3px #fdecec}
+.sv-card header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.sv-card header .muted{margin-left:auto}
+.sv-card blockquote,.sv-who blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--primary);background:#f6fafb;border-radius:0 8px 8px 0;white-space:pre-wrap}
+.sv-ev{margin:8px 0 0}
+.sv-meta{font-size:12px}
+.sv-reply{font-size:13px;margin:8px 0 0;padding:8px 12px;background:#ecfdf5;border-radius:8px}
+.sv-act{display:flex;gap:6px;margin-top:8px}
+.sv-who{margin-bottom:10px;font-size:14px}

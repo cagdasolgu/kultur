@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=70">
+<link rel="stylesheet" href="assets/style.css?v=71">
 </head>
 <body>
 <div id="site-header"></div>
@@ -32,6 +32,7 @@
       <button class="on" data-t="ws"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Programlar ve Dönemler</button>
       <button data-t="people" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M19 8v6M22 11h-6"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Katılımcılar</button>
       <button data-t="regs"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>Kayıtlar</button>
+      <button data-t="surveys"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>Değerlendirme Anketleri <span class="tab-badge" id="svBadge" style="display:none" title="Dönüş bekleyen görüş / şikâyet"></span></button>
       <button data-t="cats"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Kategoriler</button>
       <button data-t="plan"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M7 14h4M7 17h7"/></svg>Yıllık Etkinlik Planı</button>
       <button data-t="report"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Etkinlik Raporları <span class="tab-badge" id="erBadge" style="display:none" title="Raporu girilmemiş geçmiş etkinlik"></span></button>
@@ -434,6 +435,20 @@
     </section>
 
     <!-- ETKİNLİK RAPORLARI (katılım ve değerlendirme) -->
+    <!-- DEĞERLENDİRME ANKETLERİ -->
+    <section id="tab-surveys" style="display:none">
+      <p class="muted" style="margin-bottom:12px">Bir dönemin son seansı bittikten sonra kayıtlı katılımcılara (yoklama alındıysa yalnız gelenlere; çocuklarda veliye) değerlendirme anketi bağlantısı SMS ile gider (Y1.01.F37 sorularıyla). SMS'ler 10:00–20:00 arasında gönderilir. Anketi istemediğiniz programlarda program formundaki seçeneği kapatın. Dönüş isteyen görüş ve şikâyetlere buradan SMS ile yanıt verebilirsiniz.</p>
+      <div class="toolbar">
+        <input id="svSearch" placeholder="Etkinlik, yorum, kişi ara…">
+        <select id="svEv" style="width:auto;max-width:320px"></select>
+        <select id="svPeriod" style="width:auto"><option value="30">Son 30 gün</option><option value="90" selected>Son 3 ay</option><option value="365">Son 1 yıl</option><option value="0">Tümü</option></select>
+        <select id="svFilter" style="width:auto"><option value="">Tümü</option><option value="bekliyor">Dönüş bekleyenler</option><option value="yorum">Yorumu olanlar</option><option value="sikayet">Şikâyetler</option></select>
+        <button class="btn lg ghost" id="svCsv" style="margin-left:auto">Excel'e Aktar (CSV)</button>
+      </div>
+      <div class="stats sv-stats" id="svStats"></div>
+      <div id="svBody"></div>
+    </section>
+
     <section id="tab-report" style="display:none">
       <div class="pl-top">
         <div class="tr-month"><button class="nav-btn" id="erPrev" aria-label="Önceki yıl">‹</button><b id="erYear"></b><button class="nav-btn" id="erNext" aria-label="Sonraki yıl">›</button></div>
@@ -583,6 +598,7 @@
         <label>Eğitim durumu (hiçbiri seçilmezse herkes katılabilir)</label>
         <div class="edu-checks" id="pEdu"></div>
       </fieldset>
+      <label class="check"><input type="checkbox" id="pSurvey" checked> <span>Dönem bitince katılımcılara <b>değerlendirme anketi SMS'i</b> gönderilsin</span></label>
       <label class="check"><input type="checkbox" id="pActive" checked> <span>Program aktif (pasif programın hiçbir dönemi sitede görünmez)</span></label>
       <p class="err" id="pErr"></p>
       <div class="actions"><button type="button" class="btn ghost lg" data-close>Vazgeç</button><button type="submit" class="btn lg">Kaydet</button></div>
@@ -642,6 +658,21 @@
       <label class="check" id="srKvkkWrap"><input type="checkbox" id="srKvkk"> <span><a href="kvkk.html" target="_blank" style="color:var(--primary);font-weight:600">KVKK aydınlatma metni</a> katılımcıya (çocuksa velisine) okundu / verildi ve <b>açık rızası alındı</b>.</span></label>
       <p class="err" id="srErr"></p>
       <div class="actions"><button type="button" class="btn ghost lg" data-close>Vazgeç</button><button type="submit" class="btn lg" id="srSubmit">Kaydet</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Anket: SMS ile yanıt -->
+<div class="overlay" id="svReplyModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="svrTitle" style="max-width:560px">
+    <div class="modal-head"><div><h3 id="svrTitle">SMS ile Yanıtla</h3><p class="sub">Yanıtınız katılımcının telefonuna SMS olarak gider ve burada kayıtlı kalır.</p></div><button class="x" data-close aria-label="Kapat">×</button></div>
+    <form id="svrForm" novalidate>
+      <div class="sv-who" id="svrWho"></div>
+      <label for="svrText">Yanıt</label>
+      <textarea id="svrText" rows="5" maxlength="480"></textarea>
+      <p class="muted" id="svrCount" style="margin-top:4px;font-size:12px"></p>
+      <p class="err" id="svrErr"></p>
+      <div class="actions"><button type="button" class="btn ghost lg" data-close>Vazgeç</button><button type="submit" class="btn lg" id="svrSend">SMS Gönder</button></div>
     </form>
   </div>
 </div>
@@ -910,6 +941,6 @@
     <pre id="mmBody" class="mail-pre"></pre>
   </div>
 </div>
-<script type="module" src="assets/admin.js?v=70"></script>
+<script type="module" src="assets/admin.js?v=71"></script>
 </body>
 </html>

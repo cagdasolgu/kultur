@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Etkinlik Değerlendirme Anketi | Nilüfer Belediyesi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=71">
+</head>
+<body>
+<div id="site-header"></div>
+
+<main class="page">
+  <div class="auth-box survey-box">
+    <div class="panel">
+      <h1 class="page-title" style="font-size:24px">Etkinlik Değerlendirme Anketi</h1>
+      <p class="muted" id="loading">Anket yükleniyor…</p>
+      <form id="svForm" novalidate style="display:none">
+        <p class="page-sub">Görüşleriniz etkinliklerimizi geliştirmemize yardımcı oluyor. Anket 1 dakikanızı alır.</p>
+        <div class="sv-event"><span class="muted">Katıldığınız etkinlik</span><b id="svEvent"></b><span class="muted" id="svDate"></span></div>
+
+        <label for="svHood">İkamet ettiğiniz mahalle</label>
+        <select id="svHood" required></select>
+
+        <fieldset class="sv-q" data-q="event"><legend>Etkinliğimizi nasıl değerlendirirsiniz?</legend></fieldset>
+        <fieldset class="sv-q" data-q="venue"><legend>Etkinlik mekânını nasıl değerlendirirsiniz?</legend></fieldset>
+        <fieldset class="sv-q" data-q="staff"><legend>Çalışanlarımızdan memnuniyetinizi değerlendirir misiniz?</legend></fieldset>
+
+        <label for="svComment">Görüş, öneri ve şikâyetleriniz <span class="muted">(isteğe bağlı)</span></label>
+        <div class="sv-types" id="svTypes">
+          <label><input type="radio" name="svType" value="gorus" checked> Görüş</label>
+          <label><input type="radio" name="svType" value="oneri"> Öneri</label>
+          <label><input type="radio" name="svType" value="sikayet"> Şikâyet</label>
+          <label><input type="radio" name="svType" value="tesekkur"> Teşekkür</label>
+        </div>
+        <textarea id="svComment" rows="4" maxlength="1500" placeholder="Yazmak istediğiniz bir şey varsa buraya yazın."></textarea>
+        <label class="check" id="svReplyWrap" style="display:none"><input type="checkbox" id="svReply"> <span>Bu konuda bana <b>SMS ile dönüş</b> yapılmasını istiyorum.</span></label>
+
+        <p class="muted sv-kvkk">Kişisel verileriniz 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında, yalnızca etkinlik hizmetlerinin değerlendirilmesi ve size dönüş yapılması amacıyla işlenir. Ayrıntılar: <a href="kvkk.html" target="_blank">KVKK Aydınlatma Metni</a>.</p>
+        <p class="err" id="svErr"></p>
+        <div class="form-actions" style="justify-content:flex-end"><button class="btn lg" type="submit" id="svBtn">Gönder</button></div>
+        <p class="muted sv-code">Y1.01.F37 · Rev. 02.01.2024/2</p>
+      </form>
+      <div class="info" id="svDone" style="display:none"></div>
+    </div>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+<script type="module" src="assets/anket.js?v=71"></script>
+</body>
+</html>
