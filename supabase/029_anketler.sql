@@ -165,3 +165,12 @@ drop policy if exists sms_outbox_read on public.sms_outbox;
 create policy sms_outbox_read on public.sms_outbox for select using (
   (select public.is_admin())
   or exists (select 1 from public.surveys s where s.id = sms_outbox.survey_id and public.can_manage_dept(s.department_id)));
+
+-- Zamanlayıcı (Edge Function "sms-kuyruk" yayınlandıktan sonra): 15 dakikada bir anketleri kuyruğa alır ve bekleyen SMS'leri gönderir
+select cron.schedule('sms-kuyruk', '*/15 * * * *', $cron$
+  select net.http_post(
+    url := 'https://arhemujgagimxkrpudao.supabase.co/functions/v1/sms-kuyruk',
+    headers := jsonb_build_object('Content-Type','application/json',
+      'x-sync-secret',(select decrypted_secret from vault.decrypted_secrets where name='sanatatolye_sync_secret')),
+    body := '{}'::jsonb, timeout_milliseconds := 120000);
+$cron$);
