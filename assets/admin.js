@@ -1,8 +1,9 @@
-import { openPlan } from './yillik-plan.js?v=70';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=70';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=70';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=70';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=70';
+import { openPlan } from './yillik-plan.js?v=71';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=71';
+import { openSurveys, surveyBadge } from './anketler.js?v=71';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=71';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=71';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=71';
 
 mountChrome();
 
@@ -84,6 +85,7 @@ async function loadAll() {
   renderAbsences(); fillRules();
   renderVenues();
   renderStats(); renderWs(); renderRegs(); renderCats(); renderDepts(); renderBanners(); renderSite(); fillSelects(); renderPeople();
+  surveyBadge();                 // anketler: dönüş bekleyen görüş / şikâyet
   if (unit) return;              // birim personeli: genel yönetim rozetleri yüklenmez
   loadExt().then(renderCats);   // dış kaynak listesi ve kategori sayıları
   loadStudioBookings();          // stüdyo: onay bekleyen sayısı
@@ -219,6 +221,7 @@ function openProg(p = null) {
   document.querySelectorAll('#pEdu input').forEach((c) => (c.checked = !!p?.education_levels?.includes(c.value)));
   pImg.set(p?.image_url);
   $('#pActive').checked = p ? p.is_active : true;
+  $('#pSurvey').checked = p ? p.survey_enabled !== false : true;
   $('#pErr').classList.remove('show');
   progModal.classList.add('open');
 }
@@ -233,7 +236,7 @@ $('#progForm').addEventListener('submit', async (e) => {
     max_age: $('#pMaxAge').value === '' ? null : +$('#pMaxAge').value,
     gender: $('#pGender').value || null,
     education_levels: [...document.querySelectorAll('#pEdu input:checked')].map((c) => c.value),
-    is_active: $('#pActive').checked, visibility: $('#pVis').value,
+    is_active: $('#pActive').checked, visibility: $('#pVis').value, survey_enabled: $('#pSurvey').checked,
   };
   if (!row.education_levels.length) row.education_levels = null;
   if (row.title.length < 2) return fail('Program adını girin.');
@@ -1806,7 +1809,7 @@ $('#srForm').addEventListener('submit', async (e) => {
 [wsModal, catModal, banModal, venueModal, progModal, srModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
 document.addEventListener('keydown', (e) => e.key === 'Escape' && [wsModal, catModal, banModal, venueModal, progModal, srModal].forEach((m) => m.classList.remove('open')));
 
-const TABS = ['ws', 'people', 'regs', 'absences', 'rules', 'cats', 'plan', 'report', 'studio', 'hall', 'track', 'artist', 'ext', 'depts', 'venues', 'staff', 'banners', 'site'];
+const TABS = ['ws', 'people', 'regs', 'surveys', 'absences', 'rules', 'cats', 'plan', 'report', 'studio', 'hall', 'track', 'artist', 'ext', 'depts', 'venues', 'staff', 'banners', 'site'];
 function switchTab(t) {
   document.querySelectorAll('#adminTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   const tb = $(`#adminTabs [data-t="${t}"]`).cloneNode(true); tb.querySelectorAll('.tab-badge').forEach((x) => x.remove());
@@ -1825,6 +1828,7 @@ function switchTab(t) {
   if (t === 'artist') openArtists();
   if (t === 'plan') openPlan();
   if (t === 'report') openReports();
+  if (t === 'surveys') openSurveys();
 }
 $('#adminTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) switchTab(b.dataset.t); });
 /* Mobil: yan menü yerine "Bölüm: …" düğmesi; dokununca bölümler alt alta açılır */
@@ -1854,7 +1858,7 @@ applyRail();
 /* ---------- BAŞLAT ---------- */
 const { session, isAdmin, isStaff } = await initAccount();
 const myId = session?.user.id;
-const UNIT_TABS = ['ws', 'people', 'regs'];
+const UNIT_TABS = ['ws', 'people', 'regs', 'surveys'];
 if (!session) location.replace('giris.html?next=admin.html');
 else if (!isAdmin && !isStaff) $('#denied').style.display = '';
 else {
