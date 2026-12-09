@@ -1,15 +1,27 @@
-import { openPlan } from './yillik-plan.js?v=71';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=71';
-import { openSurveys, surveyBadge } from './anketler.js?v=71';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=71';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=71';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=71';
+import { openPlan } from './yillik-plan.js?v=72';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=72';
+import { openSurveys, surveyBadge } from './anketler.js?v=72';
+import { openCostEditor, sumCosts, tl } from './maliyet.js?v=72';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=72';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=72';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=72';
 
 mountChrome();
 
 let workshops = [], regs = [], categories = [], departments = [], offices = [], banners = [], settings = {};
 let venues = [], venueImages = [], rooms = [], attendanceCount = new Map(), programs = [];
 let sessions = [], attendanceRows = [], rules = {}, strikes = [], absences = [];
+let wsCosts = new Map();
+/** Dönemin katılımcı sayısı: yoklama alındıysa en az bir seansa gelenler, alınmadıysa kayıtlılar */
+function wsPeople(wid) {
+  const ids = new Set(regs.filter((r) => r.workshop_id === wid).map((r) => r.id));
+  const came = new Set(attendanceRows.filter((a) => ids.has(a.registration_id)).map((a) => a.registration_id));
+  return came.size ? { n: came.size, hint: 'Yoklamaya göre en az bir seansa gelen kişi sayısı' } : { n: count(wid, 'kayitli'), hint: 'Yoklama alınmadığı için kayıtlı kişi sayısı' };
+}
+function wsCostBtn(w) {
+  const c = sumCosts(wsCosts.get(w.id), wsPeople(w.id).n || null);
+  return c.n ? `<button class="btn sm ghost" data-cost="${w.id}" title="Maliyet kalemleri${c.perCash != null ? ' · kişi başı ' + tl(c.perCash) : ''}">${tl(c.cash)}</button>` : `<button class="btn sm ghost" data-cost="${w.id}" title="Maliyet kalemleri">Maliyet</button>`;
+}
 let editing = null, editingCat = null, editingBan = null;
 let participants = [];
 /** Birim personeli ise { id, name } — yalnız kendi müdürlüğünü görür; genel yöneticide null */
@@ -70,6 +82,7 @@ async function loadAll() {
     sb.from('absences').select('*').order('created_at', { ascending: false }),
     sb.from('programs').select('*').order('title'),
     sb.from('participants').select('*,profiles(member_confirmed_at,created_by_staff)').order('first_name').order('last_name'),
+    sb.from('event_costs').select('workshop_id,amount,source').not('workshop_id', 'is', null),
   ]);
   const bad = res.find((r) => r.error);
   if (bad) return toast(errMsg(bad.error), 'err');
@@ -81,6 +94,7 @@ async function loadAll() {
   attendanceRows.forEach((a) => attendanceCount.set(a.registration_id, (attendanceCount.get(a.registration_id) || 0) + 1));
   sessions = res[11].data; rules = res[12].data || {}; strikes = res[13].data; absences = res[14].data; programs = res[15].data;
   participants = res[16].data || [];
+  wsCosts = new Map(); (res[17].data || []).forEach((c) => wsCosts.set(c.workshop_id, [...(wsCosts.get(c.workshop_id) || []), c]));
   document.querySelectorAll('.rule-abs').forEach((x) => (x.textContent = rules.absence_limit ?? 3));
   renderAbsences(); fillRules();
   renderVenues();
@@ -153,7 +167,7 @@ function renderWs() {
             <td><span class="status ${cls}">${st}</span></td>
             <td>${k}/${w.capacity}${y ? ` <span class="status yedek">+${y} yedek</span>` : ''}</td>
             <td><label class="switch"><input type="checkbox" data-pub="${w.id}" ${w.is_published ? 'checked' : ''}> ${w.is_published ? 'Evet' : 'Hayır'}</label></td>
-            <td><button class="btn sm" data-sreg="${w.id}" title="Vatandaş adına kayıt">+ Kayıt</button><button class="btn sm ghost" data-list="${w.id}">Kayıtlar</button><button class="btn sm ghost" data-edit="${w.id}">Düzenle</button><button class="btn sm danger" data-del="${w.id}">Sil</button></td></tr>`;
+            <td><button class="btn sm" data-sreg="${w.id}" title="Vatandaş adına kayıt">+ Kayıt</button><button class="btn sm ghost" data-list="${w.id}">Kayıtlar</button>${wsCostBtn(w)}<button class="btn sm ghost" data-edit="${w.id}">Düzenle</button><button class="btn sm danger" data-del="${w.id}">Sil</button></td></tr>`;
         }).join('')}</tbody></table></div>` : '<p class="muted" style="margin-top:10px">Bu programın henüz dönemi yok. “+ Yeni Dönem / Grup” ile açın.</p>'}
     </div>`;
   }).join('') : '<div class="empty">Program bulunamadı.</div>';
@@ -174,6 +188,12 @@ $('#progList').addEventListener('click', async (e) => {
   if (b.dataset.newterm) { const p = programs.find((x) => x.id === +b.dataset.newterm); openWs(p, null, termsOf(p.id)[0]); }
   if (b.dataset.pedit) openProg(programs.find((p) => p.id === +b.dataset.pedit));
   if (b.dataset.sreg) openStaffReg({ wsId: +b.dataset.sreg });
+  if (b.dataset.cost) {
+    const w = workshops.find((x) => x.id === +b.dataset.cost), pp = wsPeople(w.id);
+    openCostEditor({ kind: 'ws', id: w.id, title: wTitle(w.id), sub: [venueLabel(w), w.schedule].filter(Boolean).join(' · '),
+      people: pp.n || null, peopleLocked: true, peopleHint: pp.hint, sessions: sessions.filter((x) => x.workshop_id === w.id).length,
+      onSave: () => loadAll() });
+  }
   if (b.dataset.list) { switchTab('regs'); $('#fWs').value = b.dataset.list; renderRegs(); }
   if (b.dataset.del) {
     const n = regs.filter((r) => r.workshop_id === +b.dataset.del).length;

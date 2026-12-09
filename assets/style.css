@@ -1623,3 +1623,21 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .sv-reply{font-size:13px;margin:8px 0 0;padding:8px 12px;background:#ecfdf5;border-radius:8px}
 .sv-act{display:flex;gap:6px;margin-top:8px}
 .sv-who{margin-bottom:10px;font-size:14px}
+/* Maliyet */
+.cm-modal{max-width:960px}
+.cm-people{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.cm-people label{margin:0}
+.cm-people input{width:120px}
+.cm-table td{padding:6px 6px;vertical-align:middle}
+.cm-table input,.cm-table select{padding:8px 8px;font-size:13px}
+.cm-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:12px}
+.cm-sum>div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.cm-sum span{font-size:12px;color:var(--muted,#667085)}
+.cm-sum b{font-size:18px;color:var(--primary)}
+.cm-sum small{font-size:11px;color:var(--muted,#667085)}
+.em-cost{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 2px;padding:10px 12px;border-radius:10px;background:#f6fafb}
+.em-cost>div{display:flex;flex-direction:column;gap:2px}
+.em-cost span{font-size:13px}
+.er-cost{white-space:nowrap;text-align:right}
+.er-cost small{display:block;color:var(--muted,#667085);font-size:11px}
+@media (max-width:700px){.cm-table thead{display:none}.cm-table tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.cm-table td{padding:0}.cm-table td:nth-child(3){grid-column:1/-1}}
