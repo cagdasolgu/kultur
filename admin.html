@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=71">
+<link rel="stylesheet" href="assets/style.css?v=72">
 </head>
 <body>
 <div id="site-header"></div>
@@ -457,7 +457,7 @@
           <button class="btn sm" id="erXlsx">Raporu Excel indir</button>
         </div>
       </div>
-      <p class="muted" style="margin:-4px 0 12px;font-size:13px">Yıllık plandaki etkinlikler tarihi geldikçe buraya düşer. Her etkinliğin karşısına katılımcı sayısı, değerlendirme, iyileştirme önerileri ve notlar girilir. Bu bilgiler plan Excel'ine yazılmaz.</p>
+      <p class="muted" style="margin:-4px 0 12px;font-size:13px">Yıllık plandaki etkinlikler tarihi geldikçe buraya düşer. Her etkinliğin karşısına katılımcı sayısı, maliyet kalemleri, değerlendirme, iyileştirme önerileri ve notlar girilir. Bu bilgiler plan Excel’ine yazılmaz.</p>
       <div class="toolbar pl-rep-filters">
         <label>Dönem <select id="erFrom"></select></label><span class="muted">–</span><select id="erTo" aria-label="Dönem sonu"></select>
         <select id="erOffice"><option value="">Tüm bürolar</option></select>
@@ -832,6 +832,7 @@
         <div><label for="emScore">Genel değerlendirme</label>
           <select id="emScore"><option value="">Seçiniz</option><option value="4">Çok başarılı</option><option value="3">Başarılı</option><option value="2">Orta</option><option value="1">Geliştirilmeli</option></select></div>
       </div>
+      <div class="em-cost"><div><b>Maliyet</b><span id="emCostSum" class="muted"></span></div><button class="btn sm" type="button" id="emCost">Maliyet kalemleri</button></div>
       <label for="emEval">Değerlendirme</label><textarea id="emEval" rows="3" maxlength="2000" placeholder="Etkinlik nasıl geçti? Katılımcı ilgisi, program akışı, teknik durum…"></textarea>
       <label for="emImprove">İyileştirme önerileri</label><textarea id="emImprove" rows="3" maxlength="2000" placeholder="Bir dahaki sefere neler farklı yapılmalı?"></textarea>
       <label for="emNotes">Notlar</label><textarea id="emNotes" rows="2" maxlength="2000"></textarea>
@@ -843,6 +844,25 @@
         <button class="btn ghost" type="button" data-close>Vazgeç</button>
         <button class="btn lg" type="submit">Kaydet</button>
       </div>
+    </form>
+  </div>
+</div>
+<!-- MALİYET KALEMLERİ -->
+<div class="overlay" id="costModal">
+  <div class="modal cm-modal" role="dialog" aria-modal="true" aria-labelledby="cmTitle">
+    <div class="modal-head"><div><h3 id="cmTitle">Maliyet kalemleri</h3><p class="sub">Etkinliğe yapılan harcamaları kalem kalem girin. Tutarlar TL, KDV dahil.</p></div><button class="x" data-close aria-label="Kapat">×</button></div>
+    <form id="cmForm" novalidate>
+      <div class="er-info" id="cmInfo"></div>
+      <div class="cm-people"><label for="cmPeople">Katılımcı sayısı</label><input id="cmPeople" type="number" min="0" step="1" inputmode="numeric"><span class="muted" id="cmPeopleHint"></span></div>
+      <div class="table-wrap"><table class="cm-table">
+        <thead><tr><th style="width:19%">Kategori</th><th style="width:21%">Kaynak</th><th>Açıklama</th><th style="width:14%">Tutar (TL)</th><th style="width:13%">Belge / fatura no</th><th style="width:44px"></th></tr></thead>
+        <tbody id="cmBody"></tbody>
+      </table></div>
+      <button class="btn sm ghost" type="button" id="cmAdd" style="margin-top:8px">+ Kalem ekle</button>
+      <div class="cm-sum" id="cmSum"></div>
+      <p class="muted" style="font-size:12px;margin-top:6px"><b>Kaynak:</b> “Doğrudan alım” ve “Yıllık sözleşme / ihale payı” belediye kasasından çıkan harcamadır. “Sponsor / bağış” ve “Kurum içi kaynak” (belediyenin kendi salonu, ekipmanı, personeli) kasadan çıkmaz; yalnız toplam değerde görünür.</p>
+      <p class="err" id="cmErr"></p>
+      <div class="form-actions"><span style="flex:1"></span><button class="btn ghost" type="button" data-close>Vazgeç</button><button class="btn lg" type="submit" id="cmSave">Kaydet</button></div>
     </form>
   </div>
 </div>
@@ -941,6 +961,6 @@
     <pre id="mmBody" class="mail-pre"></pre>
   </div>
 </div>
-<script type="module" src="assets/admin.js?v=71"></script>
+<script type="module" src="assets/admin.js?v=72"></script>
 </body>
 </html>

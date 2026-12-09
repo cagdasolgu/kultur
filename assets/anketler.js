@@ -1,7 +1,7 @@
 // Yönetim paneli: Değerlendirme Anketleri
 // Dönem bitince kayıtlılara SMS ile giden anketin (Y1.01.F37) sonuçları; görüş/öneri/şikâyetlere SMS ile dönüş.
 // Birim personeli yalnız kendi biriminin anketlerini görür (RLS).
-import { sb, $, esc, errMsg, toast, fmtDate, fmtDateTime } from './lib.js?v=71';
+import { sb, $, esc, errMsg, toast, fmtDate, fmtDateTime } from './lib.js?v=72';
 
 const TYPE = { gorus: ['Görüş', 'vis-int'], oneri: ['Öneri', 'kayitli'], sikayet: ['Şikâyet', 'iptal'], tesekkur: ['Teşekkür', 'yedek'] };
 const REPLY = { bekliyor: ['Dönüş bekliyor', 'iptal'], yanitlandi: ['SMS ile yanıtlandı', 'kayitli'], kapandi: ['Kapatıldı', 'vis-int'] };
