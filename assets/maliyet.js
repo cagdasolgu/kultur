@@ -1,7 +1,7 @@
 // Etkinlik maliyetleri: kalem düzenleyici ve hesaplar
 // Yıllık plandaki etkinlikler (plan_item_id) ve atölye dönemleri (workshop_id) için ortak.
 // Kasadan çıkan = doğrudan alım + sözleşme payı; toplam değer = + sponsor/bağış + kurum içi kaynak.
-import { sb, $, esc, errMsg, toast } from './lib.js?v=72';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=73';
 
 export const CATS = { sanatci: 'Sanatçı / eğitmen ücreti', teknik: 'Ses-ışık-sahne', malzeme: 'Malzeme', tanitim: 'Baskı-tanıtım',
   ikram: 'İkram', ulasim: 'Ulaşım-konaklama', mekan: 'Mekân', diger: 'Diğer' };

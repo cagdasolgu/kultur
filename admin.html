@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=72">
+<link rel="stylesheet" href="assets/style.css?v=73">
 </head>
 <body>
 <div id="site-header"></div>
@@ -734,6 +734,10 @@
         <div><label for="vPhone">Telefon (isteğe bağlı)</label><input id="vPhone" maxlength="30"></div>
         <div><label for="vSort">Sıra</label><input id="vSort" type="number" value="0"></div>
       </div>
+      <div class="row">
+        <div><label for="vKind">Tür <span class="muted" style="font-weight:400">(üst menüde hangi başlıkta listelenir)</span></label><select id="vKind"><option value="kulturevi">Kültürevi / sahne / sanat merkezi</option><option value="kutuphane">Kütüphane / yazıevi</option></select></div>
+        <div></div>
+      </div>
       <label for="vMap">Harita bağlantısı (isteğe bağlı)</label><input id="vMap" placeholder="https://maps.google.com/...">
       <label for="vDesc">Açıklama (isteğe bağlı)</label><textarea id="vDesc" rows="3"></textarea>
       <label>Resimler <span class="muted" style="font-weight:400">(ilk resim kapak olur; ← → oklarıyla sıralayabilirsiniz)</span></label>
@@ -961,6 +965,6 @@
     <pre id="mmBody" class="mail-pre"></pre>
   </div>
 </div>
-<script type="module" src="assets/admin.js?v=72"></script>
+<script type="module" src="assets/admin.js?v=73"></script>
 </body>
 </html>

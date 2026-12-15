@@ -1,5 +1,5 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton } from './lib.js?v=72';
-import { SUPABASE_URL } from './config.js?v=72';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton, VENUE_KINDS } from './lib.js?v=73';
+import { SUPABASE_URL } from './config.js?v=73';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -150,10 +150,19 @@ async function renderNews() {
 }
 if (PAGE === 'home') renderNews().catch(() => {});
 /* ---------- Tesisler ---------- */
+let facilityKind = new URLSearchParams(location.search).get('tesis') || '';
 function renderFacilities() {
   if (!venues.length || !$('#tesisler')) return;
   $('#tesisler').style.display = '';
-  $('#facilityTrack').innerHTML = venues.map((v) => {
+  // Türe göre: önce kültürevleri, sonra kütüphaneler ve yazıevleri
+  const kinds = VENUE_KINDS.filter(([k]) => venues.some((v) => (v.kind || 'kulturevi') === k));
+  if (!kinds.some(([k]) => k === facilityKind)) facilityKind = '';
+  $('#facilityKinds').innerHTML = kinds.length > 1 ? [['', 'Tümü'], ...kinds].map(([k, t]) =>
+    `<button class="chip ${k === facilityKind ? 'on' : ''}" data-fkind="${k}">${esc(t)}</button>`).join('') : '';
+  const order = (v) => VENUE_KINDS.findIndex(([k]) => k === (v.kind || 'kulturevi'));
+  const list = venues.filter((v) => !facilityKind || (v.kind || 'kulturevi') === facilityKind).sort((a, b) => order(a) - order(b) || a.sort - b.sort);
+  $('#facilityTrack').scrollLeft = 0;
+  $('#facilityTrack').innerHTML = list.map((v) => {
     const img = venueImages.find((i) => i.venue_id === v.id);
     const n = events.filter((e) => e.venue_id === v.id).length + extCount((x) => x._venues.includes(v.id));
     // telefon: ilk numara (ör. "0224 413 27 37 / 0224 413 36 34"); konum: kayıtlı harita bağlantısı yoksa adresle arama
@@ -164,11 +173,12 @@ function renderFacilities() {
       <div class="fimg" style="background-image:${cssUrl(img?.image_url)}">${img ? '' : STAR}</div>
       <h3><a class="fcard-link" href="tesis.html?id=${v.id}">${esc(v.name)}</a></h3>
       <div class="meta faddr">${PIN}<span>${esc(v.address || 'Nilüfer')}</span></div>
-      <div class="ffoot"><span class="fcount">${n ? n + ' etkinlik' : 'Şu an açık etkinlik yok'}</span>
+      <div class="ffoot"><span class="fcount">${n ? n + ' etkinlik' : v.kind === 'kutuphane' ? 'Kütüphane / yazıevi' : 'Şu an açık etkinlik yok'}</span>
         <span class="facts">${tel ? `<a class="fact" href="tel:${tel}" aria-label="${esc(v.name)} telefon: ${esc(v.phone)}" title="Ara: ${esc(v.phone)}"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></a>` : ''}
         ${map ? `<a class="fact" href="${esc(map)}" target="_blank" rel="noopener" aria-label="${esc(v.name)} konumu haritada aç" title="Haritada aç"><svg viewBox="0 0 24 24"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></a>` : ''}</span></div>
     </article>`;
   }).join('');
+  $('#facilityKinds').onclick = (e) => { const b = e.target.closest('[data-fkind]'); if (b) { facilityKind = b.dataset.fkind; renderFacilities(); } };
   const track = $('#facilityTrack');
   const step = () => track.querySelector('.fcard')?.getBoundingClientRect().width + 14 || 300;
   $('#fPrev').onclick = () => track.scrollBy({ left: -step(), behavior: 'smooth' });
@@ -353,7 +363,7 @@ async function load() {
     sb.from('banners').select('*').eq('is_active', true).order('sort').order('id'),
     initAccount(),
     sb.from('rules').select('*').maybeSingle(),
-    sb.from('venues').select('id,name,address,phone,map_url,sort').eq('is_active', true).order('sort').order('name'),
+    sb.from('venues').select('id,name,address,phone,map_url,sort,kind').eq('is_active', true).order('sort').order('name'),
     sb.from('venue_images').select('venue_id,image_url,sort').order('sort').order('id'),
     sb.from('external_events').select('id,title,url,image_url,summary,category_id,department_id,groups,venue_names,min_fee,max_fee,open_count,sessions,next_at,details')
       .is('removed_at', null).eq('is_visible', true).order('title'),
