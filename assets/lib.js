@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=73';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=74';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -333,10 +333,16 @@ async function fillCategoryMenus() {
     $('#ddVen').innerHTML = VENUE_KINDS.map(([k, title, note]) => {
       const vs = ven.filter((v) => (v.kind || 'kulturevi') === k);
       return vs.length ? `<div class="mcol"><a href="index.html?tesis=${k}#tesisler" class="mhead"><span>${title}</span><small>${note}</small></a>
-        <div>${vs.map((v) => link(`tesis.html?id=${v.id}`, v.name)).join('')}</div></div>` : '';
+        <div>${vs.map((v) => link(`tesis.html?id=${v.id}`, v.name)).join('')}</div>
+        ${k === 'kutuphane' ? `<a href="${CATALOG_URL}" target="_blank" rel="noopener" class="mcat">📚 Kitap Kataloğu <small>(yeni sekmede)</small></a>` : ''}</div>` : '';
     }).join('');
   }
 }
+
+/** Nilüfer Belediyesi kütüphaneleri kitap kataloğu (Yordam) */
+export const CATALOG_URL = 'https://yordam.nilufer.bel.tr/yordam/';
+/** Katalogda arama adresi; alan: tum_txt | qEser_txt | qYazarlar_txt | qKonu_txt | kunyeISBNISSN_txt */
+export const catalogSearchUrl = (q, alan = 'tum_txt') => `${CATALOG_URL}?p=1&q=${encodeURIComponent(q.trim()).replace(/%20/g, '+')}&alan=${encodeURIComponent(alan)}`;
 
 /** Tesis türleri: [anahtar, menü başlığı, kısa not] */
 export const VENUE_KINDS = [['kulturevi', 'Kültürevleri', 'Sahneler, sanat merkezleri ve galeriler'], ['kutuphane', 'Kütüphaneler ve Yazıevleri', 'Kütüphaneler ve yazar evleri']];
