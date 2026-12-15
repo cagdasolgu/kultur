@@ -1,5 +1,5 @@
 // Kültür-sanat etkinlikleri (sinema, tiyatro, konser, Pancar Deposu) — bilet.nilufer.bel.tr'den günde üç kez çekilir.
-import { sb, esc, $, errMsg, mountChrome, initAccount, eventCard, isUpcoming, dayKey, fmtDay } from './lib.js?v=74';
+import { sb, esc, $, errMsg, mountChrome, initAccount, eventCard, isUpcoming, dayKey, fmtDay, registerDepts } from './lib.js?v=76';
 
 mountChrome('etkinlik');
 initAccount();
@@ -9,11 +9,13 @@ const params = new URLSearchParams(location.search);
 const DAY = 864e5;
 
 async function load() {
-  const [c, x] = await Promise.all([
+  const [c, x, dp] = await Promise.all([
     sb.from('categories').select('id,name,color,description,sort,kind,is_active').eq('is_active', true).eq('kind', 'etkinlik').order('sort').order('name'),
-    sb.from('external_events').select('id,title,url,image_url,summary,category_id,venue_names,sessions,next_at,details')
+    sb.from('external_events').select('id,title,url,image_url,summary,category_id,department_id,venue_names,sessions,next_at,details')
       .is('removed_at', null).eq('is_visible', true).order('next_at', { nullsFirst: false }),
+    sb.from('departments').select('id,name,logo_url'),
   ]);
+  registerDepts(dp.data);
   const err = c.error || x.error;
   if (err) { $('#list').innerHTML = `<div class="empty">Yüklenemedi: ${esc(errMsg(err))}</div>`; return; }
   cats = (c.data || []).filter((k) => k.kind === 'etkinlik');

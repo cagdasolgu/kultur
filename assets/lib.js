@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=74';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=76';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -390,6 +390,19 @@ const CAL_I = '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" h
  * Biletli etkinlik kartı. `day` verilirse yalnızca o günün seans saatleri öne çıkar.
  * x: external_events satırı (sessions, details, next_at), cat: kategori ({name,color})
  */
+/* ---------- Düzenleyen birim (logo ya da ad) ---------- */
+const DEPTS = new Map();
+/** Sayfanın yüklediği müdürlük / birim listesini kaydeder (id, name, logo_url) */
+export function registerDepts(list) { DEPTS.clear(); (list || []).forEach((d) => DEPTS.set(d.id, d)); }
+/** Düzenleyen birim: logo varsa logo, yoksa birim adı. cls: 'strip' (kart afişinin alt kenarında) | 'inline' (kayıt penceresi) */
+export function orgBadge(deptId, cls = 'strip') {
+  const d = DEPTS.get(deptId); if (!d) return '';
+  const label = `Düzenleyen: ${d.name}`;
+  return `<span class="org ${cls} ${d.logo_url ? 'logo' : 'name'}" title="${esc(label)}">${d.logo_url
+    ? `<img src="${esc(/^(https:\/\/|assets\/)/.test(d.logo_url) ? d.logo_url : "")}" alt="${esc(label)}" loading="lazy">`
+    : `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg><span><span class="sr-only">Düzenleyen: </span>${esc(d.name)}</span>`}</span>`;
+}
+
 export function eventCard(x, cat, day = null) {
   const d = x.details || {};
   const sess = x.sessions || [];
@@ -409,7 +422,7 @@ export function eventCard(x, cat, day = null) {
       : x.next_at ? `<div class="meta">${CAL_I}<span>${fmtDay(x.next_at)}</span></div>` : `<div class="meta">${CAL_I}<span>Seans tarihleri yakında</span></div>`;
   return `<article class="wcard ev">
     <div class="wimg ${x.image_url ? 'poster' : ''}" style="${x.image_url ? `--img:${cssUrl(x.image_url)}` : `background:${esc(cat?.color || '#0092a8')}`}">
-      <span class="badge" style="color:${esc(cat?.color || 'var(--primary)')}">${esc(cat?.name || 'Etkinlik')}</span></div>
+      <span class="badge" style="color:${esc(cat?.color || 'var(--primary)')}">${esc(cat?.name || 'Etkinlik')}</span>${orgBadge(x.department_id, 'strip')}</div>
     <div class="dept">Kültür-Sanat Etkinliği</div>
     <h3>${esc(x.title)}</h3>
     ${info ? `<div class="ev-info">${esc(info)}</div>` : ''}
