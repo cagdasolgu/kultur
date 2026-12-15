@@ -1,10 +1,10 @@
-import { openPlan } from './yillik-plan.js?v=74';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=74';
-import { openSurveys, surveyBadge } from './anketler.js?v=74';
-import { openCostEditor, sumCosts, tl } from './maliyet.js?v=74';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=74';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=74';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=74';
+import { openPlan } from './yillik-plan.js?v=75';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=75';
+import { openSurveys, surveyBadge } from './anketler.js?v=75';
+import { openCostEditor, sumCosts, tl } from './maliyet.js?v=75';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=75';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=75';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=75';
 
 mountChrome();
 
@@ -700,6 +700,10 @@ function renderDepts() {
         <div><h4 data-dname="${d.id}">${esc(d.name)}</h4><span class="muted">${n} etkinlik · ${offs.length} büro</span></div>
         <div><button class="btn sm ghost" data-drename="${d.id}">Adını değiştir</button><button class="btn sm danger" data-ddel="${d.id}">Sil</button></div>
       </div>
+      <div class="dept-logo"><span class="prev">${d.logo_url ? `<img src="${esc(d.logo_url)}" alt="${esc(d.name)} logosu">` : 'Logo yok'}</span>
+        <label class="btn sm ghost" style="cursor:pointer">${d.logo_url ? 'Logoyu değiştir' : 'Logo yükle'}<input type="file" data-dlogo="${d.id}" accept="image/png,image/jpeg,image/webp" hidden></label>
+        ${d.logo_url ? `<button class="btn sm ghost" data-dlogodel="${d.id}">Logoyu kaldır</button>` : ''}
+        <span class="muted" style="font-size:12px">Etkinlik kartlarında ve kayıt penceresinde görünür; logo yoksa birimin adı yazar. Arka planı saydam (PNG) logolar en iyi sonucu verir.</span></div>
       <table class="office-table"><thead><tr><th>Büro</th><th>Büro sorumlusu</th><th style="width:70px">Sıra</th><th></th></tr></thead><tbody>
       ${offs.map((o) => `<tr data-office="${o.id}"><td><input data-of="name" value="${esc(o.name)}" maxlength="120"></td>
         <td><input data-of="manager_name" value="${esc(o.manager_name || '')}" maxlength="100" placeholder="Ad soyad"></td>
@@ -734,8 +738,22 @@ function inlineRename(el, current, save) {
   form.querySelector('[type=button]').addEventListener('click', () => renderDepts());
   form.addEventListener('submit', async (e) => { e.preventDefault(); const v = form.querySelector('input').value.trim(); if (v.length < 2) return; await save(v); });
 }
+$('#deptList').addEventListener('change', async (e) => {
+  const inp = e.target.closest('[data-dlogo]'); if (!inp?.files?.[0]) return;
+  const f = inp.files[0];
+  if (f.size > 2 * 1024 * 1024) return toast('Logo en fazla 2 MB olabilir.', 'err');
+  try {
+    const url = await uploadImage(f, 'birimler');
+    const { error } = await sb.from('departments').update({ logo_url: url }).eq('id', +inp.dataset.dlogo);
+    if (error) throw error; toast('Logo kaydedildi.'); loadAll();
+  } catch (err) { toast(errMsg(err), 'err'); }
+});
 $('#deptList').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.dlogodel) {
+    const { error } = await sb.from('departments').update({ logo_url: null }).eq('id', +b.dataset.dlogodel);
+    if (error) return toast(errMsg(error), 'err'); toast('Logo kaldırıldı; etkinliklerde birimin adı görünecek.'); loadAll();
+  }
   if (b.dataset.drename) {
     const d = departments.find((x) => x.id === +b.dataset.drename);
     inlineRename($(`[data-dname="${d.id}"]`), d.name, async (name) => {

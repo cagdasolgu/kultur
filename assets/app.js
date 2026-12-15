@@ -1,5 +1,5 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton, VENUE_KINDS } from './lib.js?v=74';
-import { SUPABASE_URL } from './config.js?v=74';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton, VENUE_KINDS, registerDepts, orgBadge } from './lib.js?v=75';
+import { SUPABASE_URL } from './config.js?v=75';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -252,7 +252,8 @@ function card(w) {
   return `<article class="wcard">
     <div class="wimg" style="${bg};background-size:cover;background-position:center">${!w.image_url && !c.image_url ? STAR : ''}
       <span class="badge ${full ? 'full' : ''}">${full ? 'Kontenjan doldu' : 'Ücretsiz'}</span>${isChildEvent(w) ? '<span class="badge kid">Çocuk etkinliği</span>' : ''}</div>
-    <div class="dept">${esc(multiDept ? w.department_name : (catOf(w.category_id)?.name || w.department_name))}${w.office_name ? ' · ' + esc(w.office_name) : ''}</div>
+    ${orgBadge(w.department_id)}
+    <div class="dept">${esc(catOf(w.category_id)?.name || w.department_name)}${w.office_name ? ' · ' + esc(w.office_name) : ''}</div>
     <h3>${esc(w.title)}</h3>
     ${w.term_label ? `<span class="term-chip">${esc(w.term_label)}</span>` : ''}
     <div class="meta">${PIN}${esc(w.place)}</div>
@@ -382,7 +383,7 @@ async function load() {
   account = acc;
   const err = ev.error || cats.error;
   if (err) { $('#catSections').innerHTML = `<div class="empty">Etkinlikler yüklenemedi: ${esc(errMsg(err))}</div>`; return false; }
-  events = ev.data || []; categories = cats.data || []; departments = deps.data || []; offices = offs.data || [];
+  events = ev.data || []; categories = cats.data || []; departments = deps.data || []; offices = offs.data || []; registerDepts(departments);
   if (account.session) {
     const [{ data: regs }, { data: kids }, { data: pens }] = await Promise.all([
       sb.from('registrations').select('workshop_id,dependent_id,status').neq('status', 'iptal'),
@@ -429,6 +430,8 @@ function openModal(w) {
     const why = reg ? null : eligibility(w, x) || (ban ? `Uyarı puanları nedeniyle ${new Date(ban).toLocaleDateString('tr-TR')} tarihine kadar yeni kayıt yapamaz.` : null);
     return { ...x, why, reg };
   });
+  if (!$('#mOrg')) $('#mTitle').insertAdjacentHTML('beforebegin', '<div id="mOrg"></div>');
+  $('#mOrg').innerHTML = orgBadge(w.department_id, 'inline');
   $('#mSub').textContent = `${w.title}${w.term_label ? ' — ' + w.term_label : ''} · ${w.place} · ${w.schedule}`;
   const ok = people.filter((x) => !x.why && !x.reg);
   $('#mPeople').innerHTML = people.map((x) => `
