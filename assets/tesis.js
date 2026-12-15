@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, mountChrome, initAccount, cssUrl, fmtDate, requirementParts } from './lib.js?v=73';
+import { sb, $, esc, errMsg, mountChrome, initAccount, cssUrl, fmtDate, requirementParts, CATALOG_URL, catalogSearchUrl } from './lib.js?v=74';
 
 mountChrome('tesis');
 initAccount();
@@ -35,6 +35,17 @@ if (v.error || !v.data) {
           <div class="room-chips">${rooms.map((r) => `<span class="req">${esc(r.name)}${r.capacity ? ` · ${r.capacity} kişi` : ''}</span>`).join('')}</div>` : ''}
       </div>
     </div>
+    ${t.kind === 'kutuphane' ? `<section class="block catalog-box">
+      <div><h2>Katalogda kitap ara</h2><p>Nilüfer Belediyesi kütüphanelerindeki tüm kitaplar. Sonuçlar kütüphane kataloğunda, yeni sekmede açılır.</p></div>
+      <form id="catForm" class="catalog-form" role="search">
+        <label class="sr-only" for="catQ">Aranacak kitap, yazar ya da konu</label>
+        <input id="catQ" minlength="3" required placeholder="Kitap adı, yazar ya da konu (en az 3 harf)">
+        <label class="sr-only" for="catField">Arama alanı</label>
+        <select id="catField"><option value="tum_txt">Tümünde</option><option value="qEser_txt">Eser adı</option><option value="qYazarlar_txt">Yazar</option><option value="qKonu_txt">Konu</option><option value="kunyeISBNISSN_txt">ISBN</option></select>
+        <button class="btn" type="submit">Ara</button>
+      </form>
+      <a class="muted" href="${CATALOG_URL}" target="_blank" rel="noopener">Kataloğun ana sayfasına git →</a>
+    </section>` : ''}
     <section class="block">
       <div class="shead"><div><h2>Bu Tesisteki Etkinlikler</h2><p>${events.length} etkinlik</p></div>
         ${events.length ? `<a class="btn" href="ucretsiz.html?tesis=${id}">Bu tesisteki ücretsiz kurslar</a>` : ''}</div>
@@ -46,6 +57,11 @@ if (v.error || !v.data) {
           <span class="status ${e.taken >= e.capacity ? 'yedek' : 'kayitli'}">${e.taken >= e.capacity ? 'Kontenjan dolu' : `${e.capacity - e.taken} yer var`}</span>
         </div>`).join('') : '<div class="empty">Bu tesiste şu an açık etkinlik bulunmuyor.</div>'}
     </section>`;
+  $('#catForm')?.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const q = $('#catQ').value.trim(); if (q.length < 3) return $('#catQ').reportValidity();
+    window.open(catalogSearchUrl(q, $('#catField').value), '_blank', 'noopener');
+  });
   box.querySelector('.tesis-thumbs')?.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-i]'); if (!b) return;
     $('#mainImg').style.backgroundImage = cssUrl(images[+b.dataset.i].image_url);
