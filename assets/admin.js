@@ -1,10 +1,10 @@
-import { openPlan } from './yillik-plan.js?v=82';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=82';
-import { openSurveys, surveyBadge } from './anketler.js?v=82';
-import { openCostEditor, sumCosts, tl } from './maliyet.js?v=82';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=82';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=82';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=82';
+import { openPlan } from './yillik-plan.js?v=83';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=83';
+import { openSurveys, surveyBadge } from './anketler.js?v=83';
+import { openCostEditor, sumCosts, tl } from './maliyet.js?v=83';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=83';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=83';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=83';
 
 mountChrome();
 
@@ -1860,9 +1860,52 @@ function labelTables() {
     }));
   });
 }
+/* MOBİL: araç satırları — arama + "Filtreler" düğmesi; seçimler düğmeye dokununca ikişer yan yana açılır.
+   Masaüstünde görünüm değişmez (.tb-more display:contents). */
+const isFilterField = (el) => el.matches('select, input[type=date], input[type=month], input[type=week], label:not(.btn)') && !el.matches('.btn');
+function enhanceToolbars() {
+  document.querySelectorAll('#app .toolbar:not([data-tb])').forEach((tb) => {
+    const kids = [...tb.children];
+    const search = kids.find((el) => el.matches('input:not([type]), input[type=text], input[type=search]'));
+    const fields = kids.filter((el) => el !== search && (isFilterField(el) || (el.matches('span') && el.textContent.trim().length <= 2)));
+    tb.dataset.tb = '1';
+    if (fields.length < (search ? 1 : 2)) return;
+    const more = document.createElement('div'); more.className = 'tb-more';
+    fields[0].before(more); fields.forEach((f) => more.append(f));
+    if (search) search.classList.add('tb-search');
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tb-fbtn'; btn.setAttribute('aria-expanded', 'false');
+    btn.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Filtreler<span class="n"></span>';
+    (search || more).after(btn); btn.after(more);
+    btn.addEventListener('click', () => { const on = tb.classList.toggle('f-open'); btn.setAttribute('aria-expanded', String(on)); });
+    const count = () => {
+      const n = [...more.querySelectorAll('select')].filter((x) => x.style.display !== 'none' && x.options.length && x.value !== (x.dataset.def ?? x.options[0].value)).length;
+      btn.querySelector('.n').textContent = n || ''; btn.classList.toggle('has', n > 0);
+    };
+    // Varsayılan seçim (ör. dönem başı / sonu) filtre sayılmaz: ilk dolu değer varsayılan kabul edilir
+    const setDefs = () => more.querySelectorAll('select').forEach((x) => { if (x.dataset.def === undefined && x.options.length) x.dataset.def = x.value; });
+    setDefs(); new MutationObserver(() => { setDefs(); count(); }).observe(more, { childList: true, subtree: true });
+    more.addEventListener('change', count); count();
+  });
+  // Uzun düğme yazıları telefonda kısalır
+  document.querySelectorAll('#app .toolbar .btn:not([data-short])').forEach((b) => {
+    b.dataset.short = '1';
+    if (/Excel|CSV/.test(b.textContent) && !b.querySelector('svg')) b.innerHTML = `<span class="tb-long">${b.innerHTML}</span><span class="tb-short">Excel</span>`;
+  });
+  // Bölüm açıklamaları telefonda katlanır
+  document.querySelectorAll('#app section[id^="tab-"] p:not([data-desc])').forEach((pp) => {
+    pp.dataset.desc = '1';
+    if (pp.textContent.trim().length < 160 || pp.querySelector('input,select,button,textarea') || pp.closest('table,.overlay,.card,.prog-card')) return;
+    pp.classList.add('tab-desc');
+    const t = document.createElement('button'); t.type = 'button'; t.className = 'desc-toggle'; t.setAttribute('aria-expanded', 'false');
+    t.innerHTML = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Bu bölüm nasıl çalışır?';
+    t.addEventListener('click', () => { const on = pp.classList.toggle('open'); t.setAttribute('aria-expanded', String(on)); t.classList.toggle('on', on); });
+    pp.before(t);
+  });
+}
 let labelQueued = false;
-new MutationObserver(() => { if (labelQueued) return; labelQueued = true; requestAnimationFrame(() => { labelQueued = false; labelTables(); }); })
+new MutationObserver(() => { if (labelQueued) return; labelQueued = true; requestAnimationFrame(() => { labelQueued = false; labelTables(); enhanceToolbars(); }); })
   .observe(document.body, { childList: true, subtree: true });
+enhanceToolbars();
 
 /* ---------- MODALLAR VE SEKMELER ---------- */
 [wsModal, catModal, banModal, venueModal, progModal, srModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
@@ -1876,6 +1919,7 @@ function switchTab(t) {
   $('#adminMenuCur').textContent = tb.textContent.trim();
   setMobileMenu(false);
   TABS.forEach((x) => ($('#tab-' + x).style.display = x === t ? '' : 'none'));
+  TABS.forEach((x) => document.body.classList.toggle('tab-' + x, x === t));   // telefonda sayı kutuları yalnız ilgili bölümlerde
   history.replaceState(null, '', '#' + t);
   document.body.classList.toggle('trk', t === 'track' || t === 'plan' || t === 'report');   // geniş sayfa, dar yan menü
   applyRail();
