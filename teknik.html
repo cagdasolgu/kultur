@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Teknik Ekip Programı | Nilüfer Belediyesi Kültür ve Sanat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=87">
+</head>
+<body>
+<div id="site-header"></div>
+
+<main class="page tk-page">
+  <div id="denied" class="empty" style="display:none;margin-top:40px">
+    Bu sayfa teknik ekip içindir. Yetki için yönetim panelinden “Personel ve Yetkiler” bölümünü kullanan bir yöneticiye başvurun.
+  </div>
+
+  <div id="app" style="display:none">
+    <h1 class="page-title">Teknik Ekip Programı</h1>
+    <p class="page-sub" id="tkSub">Atandığınız işler ve ekibin çalışma takvimi.</p>
+
+    <div class="tk-top">
+      <div class="seg" id="tkView">
+        <button class="on" data-v="me">Programım</button><button data-v="team">Ekip takvimi</button><button data-v="plan" id="tkPlanBtn" style="display:none">Görev dağıtımı</button>
+      </div>
+      <div class="tk-week">
+        <button class="nav-btn" id="tkPrev" aria-label="Önceki hafta">‹</button>
+        <b id="tkRange"></b>
+        <button class="nav-btn" id="tkNext" aria-label="Sonraki hafta">›</button>
+        <button class="btn sm ghost" id="tkToday">Bu hafta</button>
+      </div>
+    </div>
+    <div id="tkBody"></div>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+<script type="module" src="assets/teknik.js?v=87"></script>
+</body>
+</html>

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=86">
+<link rel="stylesheet" href="assets/style.css?v=87">
 </head>
 <body>
 <div id="site-header"></div>
@@ -48,6 +48,7 @@
       <button data-t="rules"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Katılım Kuralları</button>
       <button data-t="staff"><svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Personel ve Yetkiler</button>
       <a class="side-link" href="yoklama.html"><svg class="i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>Bilet Kontrol / Yoklama ↗</a>
+      <a class="side-link" href="teknik.html"><svg class="i" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Teknik Ekip Programı ↗</a>
       <span class="side-group">Site İçeriği</span>
       <button data-t="banners"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m2 15 5-5 4 4 3-3 8 8"/></svg>Bannerlar</button>
       <button data-t="site"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Site Görselleri</button>
@@ -496,10 +497,10 @@
 
     <!-- PERSONEL -->
     <section id="tab-staff" style="display:none">
-      <p class="muted" style="margin-bottom:12px"><b>Genel Yönetici</b>: yönetim panelinin tamamına erişir. <b>Birim Personeli</b>: yalnız kendi müdürlüğünün programlarını, dönemlerini, kayıtlarını ve katılımcılarını görür; vatandaş adına kayıt alır ve kendi dönemlerinin yoklamasını tutar. <b>Bilet Kontrol</b>: yalnızca <a href="yoklama.html" style="color:var(--primary);font-weight:600">Bilet Kontrol / Yoklama</a> sayfasını kullanır; kişisel verilere ve yönetim paneline erişemez. Personelin önce siteden üye olması gerekir.</p>
+      <p class="muted" style="margin-bottom:12px"><b>Genel Yönetici</b>: yönetim panelinin tamamına erişir. <b>Birim Personeli</b>: yalnız kendi müdürlüğünün programlarını, dönemlerini, kayıtlarını ve katılımcılarını görür; vatandaş adına kayıt alır ve kendi dönemlerinin yoklamasını tutar. <b>Bilet Kontrol</b>: yalnızca <a href="yoklama.html" style="color:var(--primary);font-weight:600">Bilet Kontrol / Yoklama</a> sayfasını kullanır; kişisel verilere ve yönetim paneline erişemez. <b>Teknik Ekip</b>: yalnız <a href="teknik.html" style="color:var(--primary);font-weight:600">Teknik Ekip Programı</a> sayfasında kendi görevlerini ve ekibin takvimini görür. <b>Teknik Ekip Sorumlusu</b>: ayrıca görev dağıtımını yapar. Personelin önce siteden üye olması gerekir (e-posta ya da cep telefonuyla).</p>
       <form class="inline-form" id="staffForm" style="margin:0 0 18px">
-        <input id="staffEmail" type="email" placeholder="Personelin üye olduğu e-posta adresi">
-        <select id="staffRole" style="width:auto"><option value="checker">Bilet Kontrol</option><option value="unit">Birim Personeli</option><option value="admin">Genel Yönetici</option></select>
+        <input id="staffEmail" type="text" inputmode="email" placeholder="Personelin üye olduğu e-posta ya da cep telefonu">
+        <select id="staffRole" style="width:auto"><option value="checker">Bilet Kontrol</option><option value="teknik">Teknik Ekip</option><option value="teknik_sorumlu">Teknik Ekip Sorumlusu</option><option value="unit">Birim Personeli</option><option value="admin">Genel Yönetici</option></select>
         <select id="staffDept" style="width:auto;display:none"></select>
         <button class="btn lg" type="submit">+ Yetki Ver</button>
       </form>
@@ -985,6 +986,6 @@
     <pre id="mmBody" class="mail-pre"></pre>
   </div>
 </div>
-<script type="module" src="assets/admin.js?v=86"></script>
+<script type="module" src="assets/admin.js?v=87"></script>
 </body>
 </html>

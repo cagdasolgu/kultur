@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=86';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=87';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -350,12 +350,13 @@ export const VENUE_KINDS = [['kulturevi', 'Kültürevleri', 'Sahneler, sanat mer
 /** Oturum durumuna göre sağ üstteki hesap menüsünü günceller. Profil ve admin bilgisini döndürür. */
 export async function initAccount() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) return { session: null, profile: null, isAdmin: false, isChecker: false, isStaff: false };
-  const [{ data: profile }, { data: isAdmin }, { data: isChecker }, { data: isStaff }] = await Promise.all([
+  if (!session) return { session: null, profile: null, isAdmin: false, isChecker: false, isStaff: false, isTech: false };
+  const [{ data: profile }, { data: isAdmin }, { data: isChecker }, { data: isStaff }, { data: isTech }] = await Promise.all([
     sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle(),
     sb.rpc('is_admin'),
     sb.rpc('is_checker'),
     sb.rpc('is_staff'),
+    sb.rpc('is_tech'),
   ]);
   const name = profile?.first_name ? `${profile.first_name} ${profile.last_name}` : session.user.email;
   const wrap = $('#accWrap');
@@ -364,6 +365,7 @@ export async function initAccount() {
       <button class="acc" id="accBtn" aria-haspopup="true">${I.user}<span>${esc(name)}</span> ⌄</button>
       <div class="acc-menu" id="accMenu">
         <a href="hesabim.html">Kayıtlarım ve Profilim</a>
+        ${isTech ? '<a href="teknik.html">Teknik Ekip Programı</a>' : ''}
         ${isChecker ? '<a href="yoklama.html">Bilet Kontrol / Yoklama</a>' : ''}
         ${isAdmin || isStaff ? '<a href="admin.html">Yönetim Paneli</a>' : ''}
         <button id="logoutBtn">Çıkış Yap</button>
@@ -372,7 +374,7 @@ export async function initAccount() {
     document.addEventListener('click', () => $('#accMenu')?.classList.remove('open'));
     $('#logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); location.href = 'index.html'; });
   }
-  return { session, profile, isAdmin: !!isAdmin, isChecker: !!isChecker, isStaff: !!isStaff };
+  return { session, profile, isAdmin: !!isAdmin, isChecker: !!isChecker, isStaff: !!isStaff, isTech: !!isTech };
 }
 
 export const fmtDate = (d) => d ? new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' }) : '';
