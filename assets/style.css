@@ -1894,3 +1894,5 @@ img.logo-wait{visibility:hidden;min-width:150px}
   .tk-form label:first-child,.tk-form .wide{grid-column:1/-1}
   .tk-sum b{font-size:17px}
 }
+.back-link{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--primary);margin:4px 0 8px}
+.back-link .i{width:16px;height:16px}

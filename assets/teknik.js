@@ -1,6 +1,6 @@
 // Teknik ekip programı: kendi görevlerim, ekip takvimi ve (sorumlu için) görev dağıtımı.
 // Görevler Salon Takip Çizelgesi kayıtlarına ve Yıllık Etkinlik Planı etkinliklerine bağlanır.
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, calButton } from './lib.js?v=87';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, calButton } from './lib.js?v=88';
 
 mountChrome();
 
@@ -177,7 +177,8 @@ $('#tkNext').addEventListener('click', () => { week = addDays(week, 7); render()
 $('#tkToday').addEventListener('click', () => { week = monday(ymd(Date.now())); render(); });
 
 /* ---------- başlat ---------- */
-const { session } = await initAccount();
+const { session, isAdmin, isStaff } = await initAccount();
+if (isAdmin || isStaff) $('#toPanel').style.display = '';
 if (!session) location.replace('giris.html?next=teknik.html');
 else {
   const [{ data: t }, { data: l }] = await Promise.all([sb.rpc('is_tech'), sb.rpc('is_tech_lead')]);
