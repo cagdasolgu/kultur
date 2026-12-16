@@ -1681,3 +1681,9 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .card-acts:has(.btn.wait) .cal-add span{display:none}
 .card-acts:has(.btn.wait) .cal-add{padding:0 8px}
 @media (max-width:420px){.hcards .wcard .cal-add span,#dayTrack .wcard .cal-add span{display:none}.hcards .wcard .cal-add,#dayTrack .wcard .cal-add{padding:0 8px}}
+/* Atölye kartı: tarih + saat tek satır, kayıt etiketi afişte */
+.times.when em{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-size:11.5px;color:var(--muted);margin-right:2px}
+.times.when em .i{width:14px;height:14px}
+.wimg .badge.mine{top:auto;bottom:6px;left:6px;color:#166534}
+.wimg .badge.mine.wait{color:#9a6700}
+.hcards .wcard>.wimg .badge.mine,#dayTrack .wcard>.wimg .badge.mine{top:auto;bottom:6px}
