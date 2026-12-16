@@ -1,4 +1,4 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, fmtTime, calButton, VENUE_KINDS, registerDepts, orgBadge } from './lib.js?v=88';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, fmtTime, calButton, VENUE_KINDS, registerDepts, orgBadge, deptName } from './lib.js?v=88';
 import { SUPABASE_URL } from './config.js?v=88';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
@@ -243,7 +243,7 @@ function card(w, day = null) {
   const c = catOf(w.category_id) || { color: '#0092a8' };
   const my = mine.get(w.id) || [];
   const kind = w.session_count > 1 ? `${w.session_count} seanslı kurs` : w.session_count ? 'Tek seans' : '';
-  const reqs = [kind, ...requirementParts(w)].filter(Boolean);
+  const reqs = [catOf(w.category_id)?.name, kind, ...requirementParts(w)].filter(Boolean);   // kategori artık etiket; üst satırda düzenleyen birim
   // Hesabın kaydı: afişte küçük etiket (ayrıntısı Kayıtlarım sayfasında)
   const myBadge = my.some((r) => r.status === 'kayitli') ? '<span class="badge mine">✓ Kayıtlısınız</span>'
     : my.some((r) => r.status === 'yedek') ? '<span class="badge mine wait">✓ Yedek listedesiniz</span>' : '';
@@ -258,8 +258,8 @@ function card(w, day = null) {
     : `<div class="meta">${CAL}<span>${w.session_count ? 'Kayıt dönemi bitti' : 'Seans tarihleri yakında açıklanacak'}</span></div>`;
   return `<article class="wcard">
     <div class="wimg" style="${bg};background-size:cover;background-position:center">${!w.image_url && !c.image_url ? STAR : ''}
-      <span class="badge ${full ? 'full' : ''}">${full ? 'Kontenjan doldu' : 'Ücretsiz'}</span>${isChildEvent(w) ? '<span class="badge kid">Çocuk etkinliği</span>' : ''}${myBadge}</div>${orgBadge(w.department_id, 'corner')}
-    <div class="dept">${esc(catOf(w.category_id)?.name || w.department_name)}${w.office_name ? ' · ' + esc(w.office_name) : ''}</div>
+      <span class="badge ${full ? 'full' : ''}">${full ? 'Kontenjan doldu' : 'Ücretsiz'}</span>${isChildEvent(w) ? '<span class="badge kid">Çocuk etkinliği</span>' : ''}${myBadge}</div>
+    <div class="dept">${esc(deptName(w.department_id) || w.department_name || '')}</div>
     <h3>${esc(w.title)}</h3>
     ${w.term_label ? `<span class="term-chip">${esc(w.term_label)}</span>` : ''}
     <div class="meta">${PIN}<span>${esc(w.place)}</span></div>
