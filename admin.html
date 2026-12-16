@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=85">
+<link rel="stylesheet" href="assets/style.css?v=86">
 </head>
 <body>
 <div id="site-header"></div>
@@ -364,7 +364,7 @@
           <button class="btn sm ghost" id="trToday">Bu ay</button>
         </div>
         <div class="seg tr-seg" id="trView">
-          <button class="on" data-v="grid">Çizelge</button><button data-v="list">Liste</button><button data-v="sum">Aylık özet</button><button data-v="types">Türler</button>
+          <button class="on" data-v="grid">Çizelge</button><button data-v="list">Liste</button><button data-v="sum">Aylık özet</button><button data-v="fin">Tahakkuk</button><button data-v="types">Türler</button>
         </div>
         <div class="tr-act">
           <button class="btn sm ghost" id="trCsv">CSV indir</button>
@@ -806,6 +806,26 @@
         <div><label for="alFee">Salon ücreti (₺)</label><input id="alFee" type="number" min="0" step="0.01"></div>
         <div><label for="alPay">Tahsilat</label><select id="alPay"><option value="0">Ödeme alınmadı</option><option value="1">Ödeme alındı</option></select></div>
       </div>
+      <div id="alFinBox">
+        <div class="f-sec">Tahakkuk ve tahsilat (belediye gelir sistemi)</div>
+        <div class="row">
+          <div><label for="alTax">Kurumun vergi no / kişinin T.C. no</label><input id="alTax" inputmode="numeric" maxlength="11" placeholder="10 ya da 11 hane"></div>
+          <div><label for="alAccNo">Tahakkuk no</label><input id="alAccNo" maxlength="40"></div>
+        </div>
+        <div class="row">
+          <div><label for="alAccAmt">Tahakkuk tutarı (₺)</label><input id="alAccAmt" type="number" min="0" step="0.01"></div>
+          <div><label for="alAccDate">Tahakkuk tarihi</label><input id="alAccDate" type="date"></div>
+        </div>
+        <div class="row">
+          <div><label for="alAccDue">Son ödeme tarihi</label><input id="alAccDue" type="date"></div>
+          <div><label for="alPaidAmt">Ödenen tutar (₺)</label><input id="alPaidAmt" type="number" min="0" step="0.01"></div>
+        </div>
+        <div class="row">
+          <div><label for="alPaidDate">Ödeme tarihi</label><input id="alPaidDate" type="date"></div>
+          <div></div>
+        </div>
+        <p class="muted" id="alFinNote" style="font-size:12px;margin-top:6px"></p>
+      </div>
       <label for="alNotes">Notlar</label><textarea id="alNotes" rows="3" maxlength="2000"></textarea>
       <div id="alExtra"></div>
       <p class="err" id="alErr"></p>
@@ -965,6 +985,6 @@
     <pre id="mmBody" class="mail-pre"></pre>
   </div>
 </div>
-<script type="module" src="assets/admin.js?v=85"></script>
+<script type="module" src="assets/admin.js?v=86"></script>
 </body>
 </html>

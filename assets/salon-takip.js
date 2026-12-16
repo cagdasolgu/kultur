@@ -1,5 +1,6 @@
 // Yönetim paneli: Salon Takip Çizelgesi (birim içi salon tahsis listesi)
-import { sb, $, esc, errMsg, toast } from './lib.js?v=85';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=86';
+import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=86';
 
 const TZ = { timeZone: 'Europe/Istanbul' };
 const GRP = { belediye: 'Belediye', dis: 'Dış kurum', kapali: 'Kapalı / rezerve' };
@@ -37,7 +38,9 @@ function missing(a, t = typeOf(a)) {
     if (a.tech_needed === null) m.push('Teknik bilgisi');
     if (a.hall_paid === null) m.push('Salon ücret bilgisi');
     if (a.hall_paid && a.fee == null) m.push('Ücret tutarı');
-    if (a.hall_paid && !a.payment_done) m.push('Tahsilat');
+    const fs = finState(a);   // tahakkuk: etkinliğe 14 gün kala kesilmemişse eksik sayılır
+    if (fs === 'yok' && Date.parse(a.starts_at) - Date.now() < 14 * 864e5) m.push('Tahakkuk');
+    if (fs === 'gecikti') m.push('Ödeme gecikti');
     if (!a.contact_phone && !a.contact_email) m.push('İletişim');
   }
   if (a.status === 'opsiyon' && Date.parse(a.starts_at) - Date.now() < 7 * 864e5) m.push('Opsiyon kesinleşmedi');
@@ -115,6 +118,8 @@ function render() {
   const [y, m] = ym.split('-').map(Number);
   $('#trMonth').textContent = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   $('#trFilters').style.display = ['list', 'sum'].includes(view) ? '' : 'none';
+  document.querySelector('#tab-track .tr-month').style.visibility = view === 'fin' || view === 'types' ? 'hidden' : '';
+  if (view === 'fin') return renderFin($('#trBody'), { roomName, openForm, changed: trackBadge });
   ({ grid: renderBoard, list: renderList, sum: renderSum, types: renderTypes })[view]();
 }
 
@@ -142,7 +147,11 @@ function pills(a, t) {
     : a.tech_needed === false ? P('off', ICON.tech, 'Teknik yok', 'tech', 'Teknik istenmiyor — değiştirmek için tıklayın')
     : P(t.grp === 'dis' ? 'warn' : 'off', ICON.tech, 'Teknik?', 'tech', 'Teknik bilgisi girilmedi — değiştirmek için tıklayın'));
   if (t.grp === 'dis' || a.contract_done) out.push(a.contract_done ? P('ok', ICON.doc, 'Sözleşme', 'contract', 'Sözleşme alındı — geri almak için tıklayın') : P('warn', ICON.doc, 'Sözleşme', 'contract', 'Sözleşme alınmadı — alındı yapmak için tıklayın'));
-  if (a.hall_paid) out.push(a.payment_done ? P('ok', ICON.pay, a.fee != null ? money(a.fee) : 'Ödendi', 'pay', 'Ödeme alındı — geri almak için tıklayın') : P('bad', ICON.pay, a.fee != null ? money(a.fee) : 'Ücret?', 'pay', 'Ödeme alınmadı — alındı yapmak için tıklayın'));
+  if (a.hall_paid) {
+    const s = finState(a), [cls, lbl] = FIN[s], amt = a.accrual_amount ?? a.fee, sys = a.fin_source === 'sistem';
+    const text = s === 'odendi' ? (amt != null ? money(amt) : 'Ödendi') : s === 'yok' ? 'Tahakkuk yok' : s === 'gecikti' ? 'Ödeme gecikti' : s === 'kismi' ? 'Kısmi ödeme' : 'Tahakkuk ✓';
+    out.push(P(cls, ICON.pay, text, sys ? '' : 'pay', `${lbl}${amt != null ? ' · ' + money(amt) : ''}${sys ? ' (belediye gelir sisteminden)' : ' — ödeme alındı / alınmadı için tıklayın'}`));
+  }
   else if (a.hall_paid === false) out.push(P('off', ICON.pay, 'Ücretsiz', '', 'Salon ücretsiz'));
   else if (t.grp === 'dis') out.push(P('warn', ICON.pay, 'Ücret?', '', 'Salon ücret bilgisi girilmedi'));
   return `<div class="pls">${out.join('')}</div>`;
@@ -179,7 +188,7 @@ function renderBoard() {
       <th class="bd-day"><b>${dt.toLocaleDateString('tr-TR', { day: 'numeric', ...TZ })}</b><span>${dt.toLocaleDateString('tr-TR', { weekday: 'long', ...TZ })}</span>${d === today ? '<em>Bugün</em>' : ''}</th>${cells}</tr>`;
   }).join('');
   const legend = `<div class="bd-legend"><span><i style="background:#2563eb"></i>Belediye</span><span><i style="background:#ea580c"></i>Dış kurum</span><span><i style="background:#dc2626"></i>Kapalı / rezerve</span><span><i class="ops"></i>Opsiyon</span>
-    <span class="sep"></span><span class="pl ok">${ICON.doc}<span>tamam</span></span><span class="pl warn">${ICON.doc}<span>eksik</span></span><span class="pl bad">${ICON.pay}<span>ödeme bekliyor</span></span><span class="muted" style="font-size:11.5px">Rozetlere tıklayarak durumu hızlıca değiştirebilirsiniz.</span></div>`;
+    <span class="sep"></span><span class="pl ok">${ICON.doc}<span>tamam</span></span><span class="pl warn">${ICON.doc}<span>eksik</span></span><span class="pl bad">${ICON.pay}<span>tahakkuk yok / gecikti</span></span><span class="pl warn">${ICON.pay}<span>tahakkuk ✓ ödenmedi</span></span><span class="muted" style="font-size:11.5px">Rozetlere tıklayarak durumu hızlıca değiştirebilirsiniz.</span></div>`;
   $('#trBody').innerHTML = `${legend}<div class="bd-wrap" id="bdWrap"><table class="bd"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   if (ym === today.slice(0, 7)) requestAnimationFrame(() => { const r = document.getElementById(`bd-${today}`), w = $('#bdWrap'); if (r && w) w.scrollTop = r.offsetTop - w.querySelector('thead').offsetHeight - 4; });
 }
@@ -198,7 +207,7 @@ const yesNo = (v, y, n) => (v === true ? y : v === false ? n : '<span class="mut
 function renderList() {
   const list = filtered();
   $('#trBody').innerHTML = `<p class="muted" style="margin-bottom:8px">${list.length} kayıt</p><div class="table-wrap"><table class="tr-list">
-    <thead><tr><th>Tarih</th><th>Salon</th><th>Tür</th><th>Etkinlik / kurum</th><th>Yetkili</th><th>Teknik</th><th>Sözleşme</th><th>Ücret</th><th>Tahsilat</th><th>Durum</th></tr></thead>
+    <thead><tr><th>Tarih</th><th>Salon</th><th>Tür</th><th>Etkinlik / kurum</th><th>Yetkili</th><th>Teknik</th><th>Sözleşme</th><th>Ücret</th><th>Tahakkuk / tahsilat</th><th>Durum</th></tr></thead>
     <tbody>${list.map((a) => {
       const t = typeOf(a), miss = missing(a, t);
       return `<tr data-a="${a.id}" class="${a.status === 'iptal' ? 'tr-cancel' : ''}">
@@ -210,7 +219,7 @@ function renderList() {
         <td style="font-size:12px">${yesNo(a.tech_needed, 'İsteniyor', 'İstenmiyor')}</td>
         <td style="font-size:12px">${a.contract_done ? '✓ Alındı' : t.grp === 'dis' ? '<span class="tr-no">Alınmadı</span>' : '<span class="muted">—</span>'}</td>
         <td style="font-size:12px">${a.hall_paid === true ? `Salon ücretli${a.fee != null ? `<br><b>${money(a.fee)}</b>` : ''}` : a.hall_paid === false ? 'Salon ücretsiz' : '<span class="muted">—</span>'}${a.event_paid ? '<br><span class="muted">Etkinlik ücretli</span>' : ''}</td>
-        <td style="font-size:12px">${a.hall_paid ? (a.payment_done ? '✓ Alındı' : '<span class="tr-no">Alınmadı</span>') : '<span class="muted">—</span>'}</td>
+        <td style="font-size:12px">${a.hall_paid ? `<span class="fin-st ${FIN[finState(a)][0]}">${FIN[finState(a)][1]}</span>${a.accrual_no ? `<div class="muted">No ${esc(a.accrual_no)}</div>` : ''}` : '<span class="muted">—</span>'}</td>
         <td><span class="status ${a.status === 'kesin' ? 'kayitli' : a.status === 'opsiyon' ? 'yedek' : 'iptal'}">${ST[a.status]}</span>${miss.length ? `<div class="tr-miss">Eksik: ${esc(miss.join(', '))}</div>` : ''}</td></tr>`;
     }).join('') || '<tr><td colspan="10" class="empty">Bu ay için kayıt yok.</td></tr>'}</tbody></table></div>`;
 }
@@ -227,16 +236,18 @@ function renderSum() {
   });
   const rowOf = (k) => list.filter((a) => (a.room_id ? `r${a.room_id}` : `p${a.place}`) === k);
   const dayCount = (arr) => new Set(arr.flatMap((a) => days.filter((d) => overlapsDay(a, d)))).size;
-  const fees = list.filter((a) => a.hall_paid && a.fee != null);
-  const got = fees.filter((a) => a.payment_done).reduce((s, a) => s + Number(a.fee), 0);
-  const wait = fees.filter((a) => !a.payment_done).reduce((s, a) => s + Number(a.fee), 0);
+  const fees = list.filter((a) => a.hall_paid && (a.fee != null || a.accrual_amount != null));
+  const amt = (a) => Number(a.accrual_amount ?? a.fee ?? 0);
+  const got = fees.reduce((s, a) => s + (finState(a) === 'odendi' && !a.paid_amount ? amt(a) : Number(a.paid_amount || 0)), 0);
+  const wait = fees.reduce((s, a) => s + amt(a), 0) - got;
+  const noAcc = list.filter((a) => finState(a) === 'yok').length;
   const byGrp = (g) => list.filter((a) => typeOf(a).grp === g).length;
   $('#trBody').innerHTML = `
     <div class="stats tr-stats">
       <div class="stat"><b>${list.length}</b><span>Toplam kayıt (iptaller hariç)</span></div>
       <div class="stat"><b>${byGrp('belediye')} / ${byGrp('dis')} / ${byGrp('kapali')}</b><span>Belediye / dış kurum / kapalı</span></div>
       <div class="stat"><b>${money(got)}</b><span>Tahsil edilen salon ücreti</span></div>
-      <div class="stat"><b>${money(wait)}</b><span>Bekleyen tahsilat</span></div>
+      <div class="stat"><b>${money(Math.max(0, wait))}</b><span>Bekleyen tahsilat${noAcc ? ` · <em class="fin-hl">${noAcc} tahsiste tahakkuk yok</em>` : ''}</span></div>
     </div>
     <h3 class="tr-h3">Salon ve etkinlik türüne göre</h3>
     ${keys.length ? `<div class="table-wrap"><table class="tr-pivot"><thead><tr><th>Salon</th>${used.map((t) => `<th title="${esc(GRP[t.grp])}"><i class="dot" style="background:${t.color}"></i>${esc(t.name)}</th>`).join('')}<th>Toplam</th><th>Dolu gün</th></tr></thead>
@@ -278,7 +289,7 @@ function fillTypeSelect(sel) {
 }
 const togglePlace = () => { $('#alPlaceW').style.display = $('#alRoom').value === 'place' ? '' : 'none'; };
 function toggleAllDay() { ['#alFrom', '#alTo'].forEach((s) => ($(s).disabled = $('#alAllDay').checked)); }
-function toggleFee() { $('#alFeeRow').style.display = $('#alHallPaid').value === '1' ? '' : 'none'; }
+function toggleFee() { const on = $('#alHallPaid').value === '1'; $('#alFeeRow').style.display = on ? '' : 'none'; $('#alFinBox').style.display = on ? '' : 'none'; }
 function fillWd(day) {
   const w = day ? wdIdx(day) : -1;
   $('#alWd').innerHTML = WD.map((n, i) => `<label><input type="checkbox" value="${i}" ${i === w ? 'checked' : ''}> ${n}</label>`).join('');
@@ -318,6 +329,13 @@ function openForm(a = null, preset = {}) {
   $('#alTech').value = triSel(src?.tech_needed ?? null); $('#alContract').value = src?.contract_done ? '1' : '0';
   $('#alEvPaid').value = triSel(src?.event_paid ?? null); $('#alHallPaid').value = triSel(src?.hall_paid ?? null);
   $('#alFee').value = src?.fee ?? ''; $('#alPay').value = src?.payment_done ? '1' : '0';
+  // Tahakkuk / tahsilat (kopyalanan kayda taşınmaz; vergi no taşınır)
+  $('#alTax').value = src?.payer_tax_no || '';
+  const fa = a || {}, sys = fa.fin_source === 'sistem';
+  [['#alAccNo', 'accrual_no'], ['#alAccAmt', 'accrual_amount'], ['#alAccDate', 'accrual_date'], ['#alAccDue', 'accrual_due'], ['#alPaidAmt', 'paid_amount'], ['#alPaidDate', 'paid_date']]
+    .forEach(([s, k]) => { $(s).value = fa[k] ?? ''; $(s).readOnly = sys && k !== 'accrual_no'; });
+  $('#alFinNote').innerHTML = sys ? `Tutarlar belediye gelir sisteminden gelir${fa.fin_synced_at ? ` (son güncelleme ${new Date(fa.fin_synced_at).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short', ...TZ })})` : ''}; burada değiştirilemez.`
+    : 'Belediye gelir sistemi bağlantısı kurulunca bu alanlar otomatik dolar. Şimdilik elle girebilirsiniz; tahakkuk no ya da vergi no girilirse sistemden gelen kayıtla otomatik eşlenir.';
   $('#alNotes').value = src?.notes || '';
   $('#alRepeatW').style.display = a ? 'none' : '';
   $('#alRepeat').checked = false; $('#alRepeatBox').style.display = 'none'; $('#alUntil').value = ''; fillWd(day); updateRepeatInfo();
@@ -351,6 +369,17 @@ async function loadExtra(a) {
       ${l.action === 'degistir' ? `<div class="muted">${Object.keys(l.changes).map((k) => esc(FL[k] || k)).join(', ')}</div>` : ''}</li>`).join('')}</ol></details>`;
 }
 
+/** Tahakkuk alanları; sistemden gelen tutarlar formdan yazılmaz */
+function finFields(hallPaid) {
+  const tax = $('#alTax').value.replace(/\D/g, '');
+  if (tax && !/^\d{10,11}$/.test(tax)) throw new Error('Vergi no 10, T.C. kimlik no 11 haneli olmalı.');
+  const v = (s) => $(s).value.trim() || null, n = (s) => ($(s).value === '' ? null : +$(s).value);
+  const out = { payer_tax_no: tax || null, accrual_no: hallPaid ? v('#alAccNo') : null };
+  if (editing?.fin_source !== 'sistem') Object.assign(out, hallPaid
+    ? { accrual_amount: n('#alAccAmt'), accrual_date: v('#alAccDate'), accrual_due: v('#alAccDue'), paid_amount: n('#alPaidAmt'), paid_date: v('#alPaidDate') }
+    : { accrual_amount: null, accrual_date: null, accrual_due: null, paid_amount: null, paid_date: null });
+  return out;
+}
 function readForm() {
   const room = $('#alRoom').value, allDay = $('#alAllDay').checked;
   const from = allDay ? '00:00' : $('#alFrom').value, to = allDay ? '00:00' : $('#alTo').value;
@@ -370,6 +399,7 @@ function readForm() {
       contact_name: $('#alCName').value.trim() || null, contact_phone: $('#alCPhone').value.trim() || null, contact_email: mail || null,
       tech_needed: triVal('#alTech'), contract_done: $('#alContract').value === '1', event_paid: triVal('#alEvPaid'), hall_paid: hallPaid,
       fee: hallPaid && fee !== '' ? +fee : null, payment_done: hallPaid ? $('#alPay').value === '1' : false, notes: $('#alNotes').value.trim() || null,
+      ...finFields(hallPaid),
     },
   };
 }
@@ -448,13 +478,15 @@ function csv() {
   const list = filtered();
   const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const tri = (v, y, n) => (v === true ? y : v === false ? n : '');
-  const head = ['Tarih', 'Gün', 'Giriş', 'Çıkış', 'Salon', 'Tür', 'Grup', 'Durum', 'Etkinlik', 'Kurum', 'Yetkili', 'Telefon', 'E-posta', 'Teknik', 'Sözleşme', 'Etkinlik ücreti', 'Salon ücreti', 'Ücret (TL)', 'Tahsilat', 'Notlar', 'Eksik'];
+  const head = ['Tarih', 'Gün', 'Giriş', 'Çıkış', 'Salon', 'Tür', 'Grup', 'Durum', 'Etkinlik', 'Kurum', 'Yetkili', 'Telefon', 'E-posta', 'Teknik', 'Sözleşme', 'Etkinlik ücreti', 'Salon ücreti', 'Ücret (TL)', 'Vergi / T.C. no', 'Tahakkuk no', 'Tahakkuk tutarı', 'Tahakkuk tarihi', 'Son ödeme', 'Ödenen', 'Ödeme tarihi', 'Tahakkuk durumu', 'Notlar', 'Eksik'];
   const lines = list.map((a) => {
     const t = typeOf(a), d = ymd(a.starts_at);
     return [d.split('-').reverse().join('.'), dayLabel(d).split(' ').at(-1), a.all_day ? 'Tüm gün' : hm(a.starts_at), a.all_day ? '' : hm(a.ends_at), roomName(a), t.name, GRP[t.grp], ST[a.status],
       a.title, a.org_name, a.contact_name, a.contact_phone, a.contact_email, tri(a.tech_needed, 'Teknik isteniyor', 'Teknik istenmiyor'), a.contract_done ? 'Sözleşme alındı' : 'Sözleşme alınmadı',
       tri(a.event_paid, 'Etkinlik ücretli', 'Etkinlik ücretsiz'), tri(a.hall_paid, 'Salon ücretli', 'Salon ücretsiz'), a.fee != null ? String(a.fee).replace('.', ',') : '',
-      a.hall_paid ? (a.payment_done ? 'Ödeme alındı' : 'Ödeme alınmadı') : '', a.notes, missing(a, t).join(', ')].map(cell).join(';');
+      a.payer_tax_no, a.accrual_no, a.accrual_amount != null ? String(a.accrual_amount).replace('.', ',') : '', a.accrual_date ? a.accrual_date.split('-').reverse().join('.') : '',
+      a.accrual_due ? a.accrual_due.split('-').reverse().join('.') : '', a.paid_amount != null ? String(a.paid_amount).replace('.', ',') : '', a.paid_date ? a.paid_date.split('-').reverse().join('.') : '',
+      a.hall_paid ? FIN[finState(a)][1] : '', a.notes, missing(a, t).join(', ')].map(cell).join(';');
   });
   const blob = new Blob(['﻿' + [head.map(cell).join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob), link = document.createElement('a');
@@ -485,6 +517,7 @@ $('#trCsv').addEventListener('click', csv);
 $('#trPrint').addEventListener('click', () => { document.body.classList.add('print-track'); window.print(); });
 window.addEventListener('afterprint', () => document.body.classList.remove('print-track'));
 
+bindFin($('#trBody'));
 $('#trBody').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.bc')) e.target.click(); });
 $('#trBody').addEventListener('click', async (e) => {
   if (e.target.closest('a[href^="tel:"]')) return;

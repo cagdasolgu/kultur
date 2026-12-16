@@ -1810,3 +1810,29 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .office-chip.tahsis .tahsis-tg{color:var(--primary)}
 .inline-form .tahsis-tg{flex:0 0 auto !important;width:auto !important}
 .inline-form .tahsis-tg input{width:auto !important;min-width:0 !important;flex:none !important;height:auto;padding:0}
+
+/* ===== Salon takip: tahakkuk ===== */
+.fin-st{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.fin-st.ok{background:#dcfce7;color:#166534}.fin-st.warn{background:#fef3c7;color:#92400e}.fin-st.bad{background:#fee2e2;color:#b91c1c}
+.fin-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.fin-sync{font-size:13px;color:var(--muted);margin:0;flex:1 1 320px}
+.fin-acts{display:flex;gap:6px;flex-wrap:wrap}
+.fin-stats .stat.alert{border-color:#fca5a5;background:#fff7f7}
+.fin-seg{margin:12px 0 10px;flex-wrap:wrap}
+.fin-table tr.fin-gecikti td:first-child,.fin-table tr.fin-yok td:first-child{box-shadow:inset 3px 0 0 #ef4444}
+.fin-table tr[data-fa]{cursor:pointer}
+.fin-recs select{min-width:220px;max-width:320px}
+.fin-recs td:last-child{white-space:nowrap}
+.fin-prev{margin-bottom:10px;font-size:13px}
+.fin-prev .req{margin:2px 4px 2px 0}
+@media (max-width:640px){
+  .fin-recs select{min-width:0;max-width:none;width:100%;margin-bottom:6px}
+  .fin-recs td:last-child{white-space:normal}
+  .fin-seg{display:flex;max-width:100%;overflow-x:auto;flex-wrap:nowrap}
+  .fin-seg button{white-space:nowrap}
+}
+.fin-hl{font-style:normal;font-weight:700;color:#b91c1c}
+@media (max-width:640px){
+  .fin-table tr.fin-gecikti td:first-child,.fin-table tr.fin-yok td:first-child{box-shadow:none}
+  #app table.fin-table tr.fin-gecikti,#app table.fin-table tr.fin-yok{border-left:3px solid #ef4444}
+}
