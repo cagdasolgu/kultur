@@ -215,7 +215,8 @@ $('#camSwitch').addEventListener('click', () => { facing = facing === 'environme
 document.addEventListener('visibilitychange', () => { if (document.hidden && stream) stopCam(); });
 
 /* ---------- Başlat ---------- */
-const { session, isChecker } = await initAccount();
+const { session, isChecker, isAdmin, isStaff } = await initAccount();
+if (isAdmin || isStaff) $('#toPanel').style.display = '';
 if (!session) location.replace('giris.html?next=yoklama.html');
 else if (!isChecker) $('#denied').style.display = '';
 else start();
