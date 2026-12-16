@@ -1,10 +1,10 @@
-import { openPlan } from './yillik-plan.js?v=83';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=83';
-import { openSurveys, surveyBadge } from './anketler.js?v=83';
-import { openCostEditor, sumCosts, tl } from './maliyet.js?v=83';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=83';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=83';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=83';
+import { openPlan } from './yillik-plan.js?v=84';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=84';
+import { openSurveys, surveyBadge } from './anketler.js?v=84';
+import { openCostEditor, sumCosts, tl } from './maliyet.js?v=84';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=84';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=84';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=84';
 
 mountChrome();
 
@@ -149,6 +149,7 @@ function renderWs() {
           <h4>${esc(p.title)} ${p.is_active ? '' : '<span class="status iptal">Pasif</span>'}${p.visibility === 'internal' ? ' <span class="status vis-int" title="Sitede görünmez; kayıtları personel alır">Yalnız personel kaydı</span>' : ''}</h4>
           <div class="muted">${esc(catName(p.category_id))} · ${esc(deptName(p.department_id))}${p.office_id ? ' · ' + esc(officeName(p.office_id)) : ''}</div>
           <div class="muted">Şartlar: ${requirementParts(p).map(esc).join(' · ') || 'Herkes'}</div>
+          <div class="m-sum">${terms.length ? `${terms.length} dönem / grup · ${terms.reduce((t, w) => t + count(w.id, 'kayitli'), 0)} kayıt${terms.some((w) => termState(w)[1] === 'Devam ediyor' || termState(w)[1] === 'Kayıt dönemi') ? ' · <span class="status kayitli">Açık</span>' : ''}` : 'Henüz dönem yok'}</div>
         </div>
         <div class="prog-actions">
           <button class="btn sm" data-newterm="${p.id}">+ Yeni Dönem / Grup</button>
@@ -181,6 +182,11 @@ $('#progList').addEventListener('change', async (e) => {
   if (error) { toast(errMsg(error), 'err'); e.target.checked = !e.target.checked; return; }
   toast(e.target.checked ? 'Dönem yayına alındı.' : 'Dönem yayından kaldırıldı.');
   loadAll();
+});
+// Telefonda program kartı özet: başlığa dokununca ayrıntılar ve dönemler açılır
+$('#progList').addEventListener('click', (e) => {
+  if (!mobile.matches || e.target.closest('a,button,input,select,label')) return;
+  const h = e.target.closest('.prog-head'); if (h) h.closest('.prog-block').classList.toggle('open');
 });
 $('#progList').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -1847,6 +1853,14 @@ $('#srForm').addEventListener('submit', async (e) => {
 /* ---------- MOBİL: tablolar telefonda satır satır kartlara dönüşür ----------
    Her hücreye sütun başlığı data-label olarak yazılır; CSS (≤640 px) satırı karta çevirir.
    Geniş çizelgeler (salon takip, aylık rapor sayıları, yazdırma tabloları) yana kaydırılır. */
+const NO_TITLE = ['Görsel', 'Renk', ''];
+const SUM_LABELS = ['Durum', 'Etkinlik', 'Doluluk', 'Yetki', 'Hizmet', 'Tarih ve saat', 'Tarih', 'Puan', 'Anket', 'Yanıt'];
+const mobile = matchMedia('(max-width:640px)');
+document.addEventListener('click', (e) => {
+  if (!mobile.matches) return;
+  const r = e.target.closest('#app tr.m-fold'); if (!r || e.target.closest('a,button,input,select,textarea,label,.cal-add')) return;
+  r.classList.toggle('open');
+});
 const KEEP_TABLE = 'table.bd, table.kv, table.tr-pivot, table.rp-num, [class^="pp-"], [class*=" pp-"], table.no-cards';
 function labelTables() {
   document.querySelectorAll('#app table').forEach((t) => {
@@ -1855,8 +1869,16 @@ function labelTables() {
     const labels = []; [...head.cells].forEach((c) => { for (let k = 0; k < (c.colSpan || 1); k++) labels.push(c.textContent.trim()); });
     t.classList.add('m-cards');
     [...t.tBodies].forEach((b) => [...b.rows].forEach((r) => {
+      if (r.dataset.lbl) return; r.dataset.lbl = '1';
       let i = 0;
       [...r.cells].forEach((c) => { if (!c.hasAttribute('data-label')) c.setAttribute('data-label', c.colSpan > 1 ? '' : labels[i] || ''); i += c.colSpan || 1; });
+      // Telefonda özet satır: başlık hücresi + özet hücreleri (durum, etkinlik…); dokununca ayrıntılar açılır
+      const cells = [...r.cells];
+      if (cells.length < 3 || cells.some((c) => c.colSpan > 1)) return;
+      const ttl = cells.find((c) => !NO_TITLE.includes(c.dataset.label) && c.textContent.trim());
+      if (!ttl || ttl.querySelector('input:not([type=checkbox]),select,textarea')) return;
+      ttl.classList.add('ttl'); r.classList.add('m-fold');
+      cells.forEach((c) => { if (c !== ttl && SUM_LABELS.includes(c.dataset.label)) c.classList.add('sum'); });
     }));
   });
 }
