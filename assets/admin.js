@@ -1,10 +1,10 @@
-import { openPlan } from './yillik-plan.js?v=84';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=84';
-import { openSurveys, surveyBadge } from './anketler.js?v=84';
-import { openCostEditor, sumCosts, tl } from './maliyet.js?v=84';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=84';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=84';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=84';
+import { openPlan } from './yillik-plan.js?v=85';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=85';
+import { openSurveys, surveyBadge } from './anketler.js?v=85';
+import { openCostEditor, sumCosts, tl } from './maliyet.js?v=85';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=85';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=85';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=85';
 
 mountChrome();
 
@@ -881,9 +881,10 @@ function renderVenues() {
             <span class="muted">${esc(v.address || 'Adres girilmemiş')} · ${n} etkinlik · ${imgs.length} resim</span></div>
           <div><button class="btn sm ghost" data-vedit="${v.id}">Düzenle / Resimler</button><button class="btn sm danger" data-vdel="${v.id}">Sil</button></div>
         </div>
-        <div class="office-list">${rs.map((r) => `<span class="office-chip">${esc(r.name)}${r.capacity ? ` <span class="muted">(${r.capacity})</span>` : ''}
-          <button title="Düzenle" data-rrename="${r.id}">✎</button><button title="Sil" data-rdel="${r.id}">×</button></span>`).join('') || '<span class="muted">Henüz oda/salon eklenmemiş.</span>'}</div>
-        <form class="inline-form" data-addroom="${v.id}"><input name="n" placeholder="Yeni oda / salon adı" maxlength="120"><input name="c" type="number" min="1" placeholder="Kapasite" style="max-width:120px;min-width:100px"><button class="btn sm" type="submit">+ Oda Ekle</button></form>
+        <div class="office-list">${rs.map((r) => `<span class="office-chip ${r.tahsis_open ? 'tahsis' : ''}">${esc(r.name)}${r.capacity ? ` <span class="muted">(${r.capacity})</span>` : ''}
+          <label class="tahsis-tg" title="Dernek, okul ve kurumların salon tahsis başvurusu yapabileceği salonlar"><input type="checkbox" data-rtahsis="${r.id}" ${r.tahsis_open ? 'checked' : ''}> Tahsise açık</label>
+          <button title="Düzenle" data-rrename="${r.id}">✎</button><button title="Sil" data-rdel="${r.id}">×</button></span>`).join('') || '<span class="muted">Henüz oda/salon eklenmemiş. Salon tahsisine açmak için önce salonu ekleyin.</span>'}</div>
+        <form class="inline-form" data-addroom="${v.id}"><input name="n" placeholder="Yeni oda / salon adı" maxlength="120"><input name="c" type="number" min="1" placeholder="Kapasite" style="max-width:120px;min-width:100px"><label class="tahsis-tg"><input type="checkbox" name="t"> Tahsise açık</label><button class="btn sm" type="submit">+ Oda Ekle</button></form>
       </div></div>`;
   }).join('') : '<div class="empty">Henüz mekan eklenmemiş.</div>';
 }
@@ -891,9 +892,19 @@ $('#venueList').addEventListener('submit', async (e) => {
   const f = e.target.closest('[data-addroom]'); if (!f) return; e.preventDefault();
   const name = f.n.value.trim(), cap = f.c.value ? +f.c.value : null;
   if (!name) return toast('Oda adını girin.', 'err');
-  const { error } = await sb.from('rooms').insert({ venue_id: +f.dataset.addroom, name, capacity: cap });
+  const { error } = await sb.from('rooms').insert({ venue_id: +f.dataset.addroom, name, capacity: cap, tahsis_open: !!f.t?.checked });
   if (error) return toast(errMsg(error), 'err');
   toast('Oda eklendi.'); loadAll();
+});
+// Salon tahsisine aç / kapat (Salon Tahsis > Salonlar'daki ayarla aynı)
+$('#venueList').addEventListener('change', async (e) => {
+  const c = e.target.closest('[data-rtahsis]'); if (!c) return;
+  const { error } = await sb.from('rooms').update({ tahsis_open: c.checked }).eq('id', +c.dataset.rtahsis);
+  if (error) { c.checked = !c.checked; return toast(errMsg(error), 'err'); }
+  const r = rooms.find((x) => x.id === +c.dataset.rtahsis); if (r) r.tahsis_open = c.checked;
+  c.closest('.office-chip')?.classList.toggle('tahsis', c.checked);
+  toast(c.checked ? 'Salon tahsis başvurularına açıldı.' : 'Salon tahsis başvurularına kapatıldı.');
+  if (hallRooms.length) loadHallRooms();
 });
 $('#venueList').addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
