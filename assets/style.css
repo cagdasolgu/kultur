@@ -1666,3 +1666,18 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .org.corner.logo img{display:block;height:28px;width:auto;max-width:68px;object-fit:contain;object-position:right center}
 .org.corner .i{display:none}
 .org.corner.name>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ===== Yatay kartlar: satır aralıkları ve tek satır düğmeler ===== */
+.hcards .wcard h3,#dayTrack .wcard h3{margin:8px 0 2px}
+.hcards .wcard .meta,#dayTrack .wcard .meta{margin-top:1px}
+.hcards .wcard .times,#dayTrack .wcard .times{margin:3px 0 0;gap:5px;align-items:center}
+.times em{font-style:normal;font-size:11px;color:var(--muted)}
+.hcards .wcard .reqs,#dayTrack .wcard .reqs{margin:3px 0 0}
+.hcards .wcard .my-regs,#dayTrack .wcard .my-regs{margin-top:3px}
+.hcards .wcard .card-acts,#dayTrack .wcard .card-acts{margin-top:7px;flex-wrap:nowrap;gap:5px}
+.hcards .wcard .card-acts .btn,#dayTrack .wcard .card-acts .btn{padding:6px 12px;font-size:12px;white-space:nowrap}
+.hcards .wcard .cal-add,#dayTrack .wcard .cal-add{height:29px;padding:0 9px;font-size:11.5px}
+/* Yedek liste düğmesi uzun: yanındaki "Takvime ekle" yalnız simge olur */
+.card-acts:has(.btn.wait) .cal-add span{display:none}
+.card-acts:has(.btn.wait) .cal-add{padding:0 8px}
+@media (max-width:420px){.hcards .wcard .cal-add span,#dayTrack .wcard .cal-add span{display:none}.hcards .wcard .cal-add,#dayTrack .wcard .cal-add{padding:0 8px}}
