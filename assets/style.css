@@ -1660,7 +1660,9 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .dept-logo .prev{height:46px;min-width:46px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;background:#fff;font-size:12px;color:var(--muted)}
 .dept-logo .prev img{height:38px;width:auto;max-width:160px;object-fit:contain}
 /* Kartlarda düzenleyen birim: afişin alt kenarında beyaz şerit (kartın boyunu değiştirmez) */
-.org.strip{position:absolute;left:0;right:0;bottom:0;height:22px;padding:2px 5px;box-sizing:border-box;background:rgba(255,255,255,.96);border-radius:0 0 8px 8px;justify-content:center;text-align:center;color:var(--text);font-size:8px;font-weight:600;line-height:1.05}
-.org.strip.logo img{display:block;height:18px;width:auto;max-width:100%;object-fit:contain}
-.org.strip .i{display:none}
-.org.strip.name>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wcard:has(>.org.corner){position:relative}
+.wcard:has(>.org.corner) .dept{padding-right:84px}
+.org.corner{position:absolute;top:6px;right:10px;max-width:78px;height:24px;justify-content:flex-end;text-align:right;color:var(--muted);font-size:9px;font-weight:600;line-height:1.1}
+.org.corner.logo img{display:block;height:24px;width:auto;max-width:78px;object-fit:contain;object-position:right center}
+.org.corner .i{display:none}
+.org.corner.name>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}

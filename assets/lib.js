@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=76';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=77';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -394,8 +394,8 @@ const CAL_I = '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" h
 const DEPTS = new Map();
 /** Sayfanın yüklediği müdürlük / birim listesini kaydeder (id, name, logo_url) */
 export function registerDepts(list) { DEPTS.clear(); (list || []).forEach((d) => DEPTS.set(d.id, d)); }
-/** Düzenleyen birim: logo varsa logo, yoksa birim adı. cls: 'strip' (kart afişinin alt kenarında) | 'inline' (kayıt penceresi) */
-export function orgBadge(deptId, cls = 'strip') {
+/** Düzenleyen birim: logo varsa logo, yoksa birim adı. cls: 'corner' (kartın sağ üst köşesinde, kategori satırı hizasında) | 'inline' (kayıt penceresi) */
+export function orgBadge(deptId, cls = 'corner') {
   const d = DEPTS.get(deptId); if (!d) return '';
   const label = `Düzenleyen: ${d.name}`;
   return `<span class="org ${cls} ${d.logo_url ? 'logo' : 'name'}" title="${esc(label)}">${d.logo_url
@@ -422,7 +422,7 @@ export function eventCard(x, cat, day = null) {
       : x.next_at ? `<div class="meta">${CAL_I}<span>${fmtDay(x.next_at)}</span></div>` : `<div class="meta">${CAL_I}<span>Seans tarihleri yakında</span></div>`;
   return `<article class="wcard ev">
     <div class="wimg ${x.image_url ? 'poster' : ''}" style="${x.image_url ? `--img:${cssUrl(x.image_url)}` : `background:${esc(cat?.color || '#0092a8')}`}">
-      <span class="badge" style="color:${esc(cat?.color || 'var(--primary)')}">${esc(cat?.name || 'Etkinlik')}</span>${orgBadge(x.department_id, 'strip')}</div>
+      <span class="badge" style="color:${esc(cat?.color || 'var(--primary)')}">${esc(cat?.name || 'Etkinlik')}</span></div>${orgBadge(x.department_id, 'corner')}
     <div class="dept">Kültür-Sanat Etkinliği</div>
     <h3>${esc(x.title)}</h3>
     ${info ? `<div class="ev-info">${esc(info)}</div>` : ''}
