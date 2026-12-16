@@ -1,5 +1,5 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton, VENUE_KINDS, registerDepts, orgBadge } from './lib.js?v=76';
-import { SUPABASE_URL } from './config.js?v=76';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton, VENUE_KINDS, registerDepts, orgBadge } from './lib.js?v=77';
+import { SUPABASE_URL } from './config.js?v=77';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -251,7 +251,7 @@ function card(w) {
     : 'Seans tarihleri henüz açıklanmadı';
   return `<article class="wcard">
     <div class="wimg" style="${bg};background-size:cover;background-position:center">${!w.image_url && !c.image_url ? STAR : ''}
-      <span class="badge ${full ? 'full' : ''}">${full ? 'Kontenjan doldu' : 'Ücretsiz'}</span>${isChildEvent(w) ? '<span class="badge kid">Çocuk etkinliği</span>' : ''}${orgBadge(w.department_id, 'strip')}</div>
+      <span class="badge ${full ? 'full' : ''}">${full ? 'Kontenjan doldu' : 'Ücretsiz'}</span>${isChildEvent(w) ? '<span class="badge kid">Çocuk etkinliği</span>' : ''}</div>${orgBadge(w.department_id, 'corner')}
     <div class="dept">${esc(catOf(w.category_id)?.name || w.department_name)}${w.office_name ? ' · ' + esc(w.office_name) : ''}</div>
     <h3>${esc(w.title)}</h3>
     ${w.term_label ? `<span class="term-chip">${esc(w.term_label)}</span>` : ''}
