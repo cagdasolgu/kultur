@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=87';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=88';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -397,6 +397,8 @@ const DEPTS = new Map();
 /** Sayfanın yüklediği müdürlük / birim listesini kaydeder (id, name, logo_url) */
 export function registerDepts(list) { DEPTS.clear(); (list || []).forEach((d) => DEPTS.set(d.id, d)); }
 /** Düzenleyen birim: logo varsa logo, yoksa birim adı. cls: 'corner' (kartın sağ üst köşesinde, kategori satırı hizasında) | 'inline' (kayıt penceresi) */
+/** Düzenleyen birimin adı (kartların üst satırı) */
+export const deptName = (deptId) => DEPTS.get(deptId)?.name || '';
 export function orgBadge(deptId, cls = 'corner') {
   const d = DEPTS.get(deptId); if (!d) return '';
   const label = `Düzenleyen: ${d.name}`;
@@ -424,8 +426,8 @@ export function eventCard(x, cat, day = null) {
       : x.next_at ? `<div class="meta">${CAL_I}<span>${fmtDay(x.next_at)}</span></div>` : `<div class="meta">${CAL_I}<span>Seans tarihleri yakında</span></div>`;
   return `<article class="wcard ev">
     <div class="wimg ${x.image_url ? 'poster' : ''}" style="${x.image_url ? `--img:${cssUrl(x.image_url)}` : `background:${esc(cat?.color || '#0092a8')}`}">
-      <span class="badge" style="color:${esc(cat?.color || 'var(--primary)')}">${esc(cat?.name || 'Etkinlik')}</span></div>${orgBadge(x.department_id, 'corner')}
-    <div class="dept">Kültür-Sanat Etkinliği</div>
+      <span class="badge" style="color:${esc(cat?.color || 'var(--primary)')}">${esc(cat?.name || 'Etkinlik')}</span></div>
+    <div class="dept">${esc(deptName(x.department_id) || 'Kültür-Sanat Etkinliği')}</div>
     <h3>${esc(x.title)}</h3>
     ${info ? `<div class="ev-info">${esc(info)}</div>` : ''}
     ${venues.length ? `<div class="meta">${PIN_I}<span>${esc(venues.join(', '))}</span></div>` : ''}
