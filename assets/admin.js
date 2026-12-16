@@ -1,10 +1,10 @@
-import { openPlan } from './yillik-plan.js?v=85';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=85';
-import { openSurveys, surveyBadge } from './anketler.js?v=85';
-import { openCostEditor, sumCosts, tl } from './maliyet.js?v=85';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=85';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=85';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=85';
+import { openPlan } from './yillik-plan.js?v=86';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=86';
+import { openSurveys, surveyBadge } from './anketler.js?v=86';
+import { openCostEditor, sumCosts, tl } from './maliyet.js?v=86';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=86';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=86';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=86';
 
 mountChrome();
 
@@ -1865,7 +1865,7 @@ $('#srForm').addEventListener('submit', async (e) => {
    Her hücreye sütun başlığı data-label olarak yazılır; CSS (≤640 px) satırı karta çevirir.
    Geniş çizelgeler (salon takip, aylık rapor sayıları, yazdırma tabloları) yana kaydırılır. */
 const NO_TITLE = ['Görsel', 'Renk', ''];
-const SUM_LABELS = ['Durum', 'Etkinlik', 'Doluluk', 'Yetki', 'Hizmet', 'Tarih ve saat', 'Tarih', 'Puan', 'Anket', 'Yanıt'];
+const SUM_LABELS = ['Durum', 'Etkinlik', 'Doluluk', 'Yetki', 'Hizmet', 'Tarih ve saat', 'Tarih', 'Puan', 'Anket', 'Yanıt', 'Tutar', 'Mükellef'];
 const mobile = matchMedia('(max-width:640px)');
 document.addEventListener('click', (e) => {
   if (!mobile.matches) return;
