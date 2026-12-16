@@ -1,10 +1,10 @@
-import { openPlan } from './yillik-plan.js?v=80';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=80';
-import { openSurveys, surveyBadge } from './anketler.js?v=80';
-import { openCostEditor, sumCosts, tl } from './maliyet.js?v=80';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=80';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=80';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=80';
+import { openPlan } from './yillik-plan.js?v=82';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=82';
+import { openSurveys, surveyBadge } from './anketler.js?v=82';
+import { openCostEditor, sumCosts, tl } from './maliyet.js?v=82';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=82';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=82';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=82';
 
 mountChrome();
 
@@ -1843,6 +1843,26 @@ $('#srForm').addEventListener('submit', async (e) => {
   } catch (err) { fail(errMsg(err)); if (pid && !sr.pid) { sr.pid = pid; sr.retry = true; } }
   finally { btn.disabled = false; }
 });
+
+/* ---------- MOBİL: tablolar telefonda satır satır kartlara dönüşür ----------
+   Her hücreye sütun başlığı data-label olarak yazılır; CSS (≤640 px) satırı karta çevirir.
+   Geniş çizelgeler (salon takip, aylık rapor sayıları, yazdırma tabloları) yana kaydırılır. */
+const KEEP_TABLE = 'table.bd, table.kv, table.tr-pivot, table.rp-num, [class^="pp-"], [class*=" pp-"], table.no-cards';
+function labelTables() {
+  document.querySelectorAll('#app table').forEach((t) => {
+    if (t.matches(KEEP_TABLE)) return;
+    const head = t.tHead?.rows[t.tHead.rows.length - 1]; if (!head) return;
+    const labels = []; [...head.cells].forEach((c) => { for (let k = 0; k < (c.colSpan || 1); k++) labels.push(c.textContent.trim()); });
+    t.classList.add('m-cards');
+    [...t.tBodies].forEach((b) => [...b.rows].forEach((r) => {
+      let i = 0;
+      [...r.cells].forEach((c) => { if (!c.hasAttribute('data-label')) c.setAttribute('data-label', c.colSpan > 1 ? '' : labels[i] || ''); i += c.colSpan || 1; });
+    }));
+  });
+}
+let labelQueued = false;
+new MutationObserver(() => { if (labelQueued) return; labelQueued = true; requestAnimationFrame(() => { labelQueued = false; labelTables(); }); })
+  .observe(document.body, { childList: true, subtree: true });
 
 /* ---------- MODALLAR VE SEKMELER ---------- */
 [wsModal, catModal, banModal, venueModal, progModal, srModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); }));
