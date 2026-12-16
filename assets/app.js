@@ -1,5 +1,5 @@
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, calButton, VENUE_KINDS, registerDepts, orgBadge } from './lib.js?v=78';
-import { SUPABASE_URL } from './config.js?v=78';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, STATUS, cssUrl, safeHref, eligibility, requirementParts, isChildEvent, profileComplete, ageOn, loadGroups, eventCard, isUpcoming, dayKey as dKey, fmtDay as fDay, fmtTime, calButton, VENUE_KINDS, registerDepts, orgBadge } from './lib.js?v=80';
+import { SUPABASE_URL } from './config.js?v=80';
 
 const PAGE = document.body.dataset.page === 'free' ? 'free' : 'home';   // home: yakında olanlar · free: tüm ücretsiz kurslar
 mountChrome(PAGE === 'free' ? 'ucretsiz' : 'etkinlik');
@@ -236,33 +236,38 @@ $('#catChips').addEventListener('click', (e) => {
 });
 
 /* ---------- Etkinlik kartı ---------- */
-function card(w) {
+/** day: ana sayfa takviminde seçili gün (o günün saati gösterilir; gün tekrar yazılmaz) */
+function card(w, day = null) {
   const left = w.capacity - w.taken, full = left <= 0;
   const pct = Math.min(100, Math.round((w.taken / w.capacity) * 100));
   const c = catOf(w.category_id) || { color: '#0092a8' };
   const my = mine.get(w.id) || [];
-  const reqs = requirementParts(w);
+  const kind = w.session_count > 1 ? `${w.session_count} seanslı kurs` : w.session_count ? 'Tek seans' : '';
+  const reqs = [kind, ...requirementParts(w)].filter(Boolean);
+  // Hesabın kaydı: afişte küçük etiket (ayrıntısı Kayıtlarım sayfasında)
+  const myBadge = my.some((r) => r.status === 'kayitli') ? '<span class="badge mine">✓ Kayıtlısınız</span>'
+    : my.some((r) => r.status === 'yedek') ? '<span class="badge mine wait">✓ Yedek listedesiniz</span>' : '';
   const bg = w.image_url ? `background-image:${cssUrl(w.image_url)}` : c.image_url ? `background-image:${cssUrl(c.image_url)}` : `background:${shade(c.color)}`;
   const open = !!w.next_session;
-  const btn = open ? `<button class="btn" data-reg="${w.id}">${full ? 'Yedek Listeye Yazıl' : 'Kayıt Ol'}</button>`
+  const btn = open ? `<button class="btn ${full ? 'wait' : ''}" data-reg="${w.id}">${full ? 'Yedek Listeye Yazıl' : 'Kayıt Ol'}</button>`
     : `<button class="btn" disabled>${w.session_count ? 'Kayıt dönemi bitti' : 'Tarihler yakında'}</button>`;
-  const sessLine = w.session_count
-    ? `${w.session_count > 1 ? `<b>${w.session_count} seanslı kurs</b>` : '<b>Tek seans</b>'}${w.next_session ? ` · ${w.session_count > 1 && w.first_session !== w.next_session ? 'sonraki: ' : ''}${fmtWhen(w.next_session)}` : ''}`
-    : 'Seans tarihleri henüz açıklanmadı';
+  // Tarih ve saat tek satırda (takvimde gün seçiliyse tarih yazılmaz); saat Kültür-Sanat kartlarındaki gibi kutucukta
+  const shortDay = (iso) => new Date(iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', weekday: 'short', timeZone: 'Europe/Istanbul' });
+  const when = w.next_session
+    ? `<div class="times when">${day ? '' : `<em>${CAL}${w.session_count > 1 && w.first_session !== w.next_session ? 'Sonraki: ' : ''}${esc(shortDay(w.next_session))}</em>`}<span>${fmtTime(w.next_session)}</span></div>`
+    : `<div class="meta">${CAL}<span>${w.session_count ? 'Kayıt dönemi bitti' : 'Seans tarihleri yakında açıklanacak'}</span></div>`;
   return `<article class="wcard">
     <div class="wimg" style="${bg};background-size:cover;background-position:center">${!w.image_url && !c.image_url ? STAR : ''}
-      <span class="badge ${full ? 'full' : ''}">${full ? 'Kontenjan doldu' : 'Ücretsiz'}</span>${isChildEvent(w) ? '<span class="badge kid">Çocuk etkinliği</span>' : ''}</div>${orgBadge(w.department_id, 'corner')}
+      <span class="badge ${full ? 'full' : ''}">${full ? 'Kontenjan doldu' : 'Ücretsiz'}</span>${isChildEvent(w) ? '<span class="badge kid">Çocuk etkinliği</span>' : ''}${myBadge}</div>${orgBadge(w.department_id, 'corner')}
     <div class="dept">${esc(catOf(w.category_id)?.name || w.department_name)}${w.office_name ? ' · ' + esc(w.office_name) : ''}</div>
     <h3>${esc(w.title)}</h3>
     ${w.term_label ? `<span class="term-chip">${esc(w.term_label)}</span>` : ''}
-    <div class="meta">${PIN}${esc(w.place)}</div>
-    <div class="meta">${CAL}${esc(w.schedule)}</div>
-    <div class="meta" style="color:var(--text)"><span>${sessLine}</span></div>
+    <div class="meta">${PIN}<span>${esc(w.place)}</span></div>
+    ${when}
     ${w.description ? `<p class="muted" style="margin-top:6px;font-size:12px">${esc(w.description)}</p>` : ''}
     ${reqs.length ? `<div class="reqs">${reqs.map((r) => `<span class="req">${esc(r)}</span>`).join('')}</div>` : ''}
     <div class="seats"><b style="width:${pct}%"></b></div>
     <div class="seat-txt">${full ? 'Yedek listeye kaydolabilirsiniz' : left + ' kişilik yer kaldı'}</div>
-    ${my.length ? `<div class="my-regs">✓ Hesabınızdan ${my.length} kayıt (${my.map((r) => STATUS[r.status].toLocaleLowerCase('tr')).join(', ')})</div>` : ''}
     <div class="card-acts">${btn}${w.next_session ? calButton({ title: w.title, url: location.origin + location.pathname.replace(/[^/]*$/, '') + 'ucretsiz.html', loc: w.place || '', mins: 90,
       desc: `${w.session_count > 1 ? `${w.session_count} seanslı kurs — bu, sonraki seans.` : 'Tek seans.'} Ücretsiz; kayıt gerekli.`, slots: [w.next_session] }) : ''}</div>
   </article>`;
@@ -311,7 +316,7 @@ function render() {
   let html;
   if (PAGE === 'home') {
     // Bu haftanın programı, güne göre: ücretsiz kurslar + biletli etkinlikler
-    const week = list.filter((e) => ['hafta', 'ay'].includes(bucketOf(e))).map((e) => ({ day: dKey(e.next_session), at: e.next_session, html: () => card(e) }));
+    const week = list.filter((e) => ['hafta', 'ay'].includes(bucketOf(e))).map((e) => ({ day: dKey(e.next_session), at: e.next_session, html: () => card(e, dKey(e.next_session)) }));
     const wk = dep || off ? [] : weekShows().filter(({ x }) => (!cat || x.category_id === cat) && (!ven || x._venues.includes(ven)) &&
       (!q || x._search.includes(q))).map(({ x, day, at }) => ({ day, at, html: () => eventCard(x, catOf(x.category_id), day) }));
     const all = [...week, ...wk].sort((a, b) => a.at.localeCompare(b.at));
@@ -410,7 +415,6 @@ function groupRegs(regs) {
   return m;
 }
 
-const fmtWhen = (iso) => new Date(iso).toLocaleString('tr-TR', { day: 'numeric', month: 'long', weekday: 'short', hour: '2-digit', minute: '2-digit' });
 const fmtDay = (iso) => new Date(iso).toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric', weekday: 'long' });
 const fmtHM = (iso) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 
