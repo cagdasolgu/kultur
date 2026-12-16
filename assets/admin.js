@@ -1,10 +1,10 @@
-import { openPlan } from './yillik-plan.js?v=86';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=86';
-import { openSurveys, surveyBadge } from './anketler.js?v=86';
-import { openCostEditor, sumCosts, tl } from './maliyet.js?v=86';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=86';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=86';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=86';
+import { openPlan } from './yillik-plan.js?v=87';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=87';
+import { openSurveys, surveyBadge } from './anketler.js?v=87';
+import { openCostEditor, sumCosts, tl } from './maliyet.js?v=87';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=87';
+import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=87';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=87';
 
 mountChrome();
 
@@ -1086,7 +1086,7 @@ $('#rulesForm').addEventListener('submit', async (e) => {
 });
 
 /* ---------- PERSONEL VE YETKİLER ---------- */
-const ROLE = { admin: 'Genel Yönetici', unit: 'Birim Personeli', checker: 'Bilet Kontrol' };
+const ROLE = { admin: 'Genel Yönetici', unit: 'Birim Personeli', checker: 'Bilet Kontrol', teknik: 'Teknik Ekip', teknik_sorumlu: 'Teknik Ekip Sorumlusu' };
 $('#staffRole').addEventListener('change', () => {
   const on = $('#staffRole').value === 'unit';
   $('#staffDept').style.display = on ? '' : 'none';
@@ -1098,16 +1098,16 @@ async function loadStaff() {
   $('#staffBody').innerHTML = data.map((u) => `<tr>
     <td><b>${esc(u.full_name)}</b>${u.user_id === myId ? ' <span class="muted">(siz)</span>' : ''}</td>
     <td>${esc(u.email)}</td>
-    <td><span class="status ${u.role === 'admin' ? 'kayitli' : u.role === 'unit' ? 'vis-int' : 'yedek'}">${ROLE[u.role]}</span></td>
+    <td><span class="status ${u.role === 'admin' ? 'kayitli' : u.role === 'unit' ? 'vis-int' : u.role.startsWith('teknik') ? 'tech' : 'yedek'}">${ROLE[u.role] || u.role}</span></td>
     <td>${esc(u.department_name || '') || '<span class="muted">—</span>'}</td>
     <td>${fmtDate(u.created_at)}</td>
-    <td>${u.role !== 'checker' && u.user_id === myId ? '' : `<button class="btn sm danger" data-revoke="${u.user_id}" data-role="${u.role}">Yetkiyi Kaldır</button>`}</td></tr>`).join('')
+    <td>${['admin', 'unit'].includes(u.role) && u.user_id === myId ? '' : `<button class="btn sm danger" data-revoke="${u.user_id}" data-role="${u.role}">Yetkiyi Kaldır</button>`}</td></tr>`).join('')
     || '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">Personel yok.</td></tr>';
 }
 $('#staffForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = $('#staffEmail').value.trim();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Geçerli bir e-posta girin.', 'err');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && !/^0?5\d{9}$/.test(email.replace(/\D/g, ''))) return toast('Geçerli bir e-posta ya da cep telefonu girin.', 'err');
   const role = $('#staffRole').value, dep = role === 'unit' ? +$('#staffDept').value : null;
   if (role === 'unit' && !dep) return toast('Birim personeli için müdürlük seçin.', 'err');
   const { error } = await sb.rpc('admin_grant_role', { p_email: email, p_role: role, p_department_id: dep });

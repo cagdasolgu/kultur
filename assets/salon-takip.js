@@ -1,6 +1,6 @@
 // Yönetim paneli: Salon Takip Çizelgesi (birim içi salon tahsis listesi)
-import { sb, $, esc, errMsg, toast } from './lib.js?v=86';
-import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=86';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=87';
+import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=87';
 
 const TZ = { timeZone: 'Europe/Istanbul' };
 const GRP = { belediye: 'Belediye', dis: 'Dış kurum', kapali: 'Kapalı / rezerve' };
@@ -19,6 +19,7 @@ const money = (n) => Number(n || 0).toLocaleString('tr-TR', { style: 'currency',
 let ym = ymd(Date.now()).slice(0, 7);          // gösterilen ay: YYYY-MM
 let view = 'grid';
 let rooms = [], types = [], allocs = [], sess = [];
+let techAsg = [], techNames = {};   // teknik ekip atamaları (Teknik Ekip Programı)
 let loadedRooms = false;
 const modal = $('#allocModal');
 
@@ -86,10 +87,14 @@ async function loadBase() {
 async function loadMonth() {
   const { first, next } = monthBounds();
   const from = ts(first, '00:00').toISOString(), to = ts(next, '00:00').toISOString();
-  const [a, s] = await Promise.all([
+  const [a, s, ta, tt] = await Promise.all([
     sb.from('hall_allocs').select('*').lt('starts_at', to).gt('ends_at', from).order('starts_at').limit(3000),
     sb.from('sessions').select('id,starts_at,ends_at,room_id,workshops(title,room_id)').lt('starts_at', to).gt('ends_at', from).limit(5000),
+    sb.from('tech_assignments').select('alloc_id,user_id,task').not('alloc_id', 'is', null).lt('starts_at', to).gt('ends_at', from).limit(3000),
+    Object.keys(techNames).length ? { data: null } : sb.rpc('tech_team'),
   ]);
+  techAsg = ta.data || [];
+  if (tt.data) techNames = Object.fromEntries(tt.data.map((t) => [t.user_id, t.full_name.split(' ')[0]]));
   if (a.error) { $('#trBody').innerHTML = `<p class="empty">${esc(errMsg(a.error))}</p>`; return false; }
   allocs = a.data || [];
   sess = (s.data || []).map((x) => ({ ...x, room: x.room_id || x.workshops?.room_id, title: x.workshops?.title || 'Kurs' })).filter((x) => x.room);
@@ -143,7 +148,9 @@ function pills(a, t) {
   if (t.grp === 'kapali') return '';
   const P = (cls, icon, label, act, title) => `<button type="button" class="pl ${cls}" ${act ? `data-tog="${act}" data-id="${a.id}"` : 'disabled'} title="${esc(title)}">${icon}<span>${label}</span></button>`;
   const out = [];
-  out.push(a.tech_needed === true ? P('on', ICON.tech, 'Teknik', 'tech', 'Teknik isteniyor — değiştirmek için tıklayın')
+  const tw = techAsg.filter((x) => x.alloc_id === a.id).map((x) => techNames[x.user_id] || 'Teknik');
+  if (tw.length) out.push(P('ok', ICON.tech, tw.join(', '), '', `Teknik ekip: ${tw.join(', ')} (Teknik Ekip Programı’ndan atandı)`));
+  else out.push(a.tech_needed === true ? P('on', ICON.tech, 'Teknik', 'tech', 'Teknik isteniyor, henüz kimse atanmadı — değiştirmek için tıklayın')
     : a.tech_needed === false ? P('off', ICON.tech, 'Teknik yok', 'tech', 'Teknik istenmiyor — değiştirmek için tıklayın')
     : P(t.grp === 'dis' ? 'warn' : 'off', ICON.tech, 'Teknik?', 'tech', 'Teknik bilgisi girilmedi — değiştirmek için tıklayın'));
   if (t.grp === 'dis' || a.contract_done) out.push(a.contract_done ? P('ok', ICON.doc, 'Sözleşme', 'contract', 'Sözleşme alındı — geri almak için tıklayın') : P('warn', ICON.doc, 'Sözleşme', 'contract', 'Sözleşme alınmadı — alındı yapmak için tıklayın'));
