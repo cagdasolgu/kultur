@@ -1,6 +1,6 @@
 // Yönetim paneli: Salon Takip Çizelgesi (birim içi salon tahsis listesi)
-import { sb, $, esc, errMsg, toast } from './lib.js?v=90';
-import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=90';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=91';
+import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=91';
 
 const TZ = { timeZone: 'Europe/Istanbul' };
 const GRP = { belediye: 'Belediye', dis: 'Dış kurum', kapali: 'Kapalı / rezerve' };
@@ -21,6 +21,7 @@ let view = 'grid';
 let rooms = [], types = [], allocs = [], sess = [];
 let techAsg = [], techNames = {};
 let cmtCount = {};   // kayıt başına not sayısı
+let focusNotes = false;   // baloncuktan açıldıysa not alanına git
 // Yetki: genel yönetici her yerde; sahne yetkilisi yalnız kendi sahnelerinde (null = Dış İşler / salon dışı)
 let access = { admin: true, rooms: new Set(), outside: false };
 export function setTrackAccess(a) { access = a; applyAccessUi(); }
@@ -178,7 +179,9 @@ function pills(a, t) {
   }
   else if (a.hall_paid === false) out.push(P('off', ICON.pay, 'Ücretsiz', '', 'Salon ücretsiz'));
   else if (t.grp === 'dis') out.push(P('warn', ICON.pay, 'Ücret?', '', 'Salon ücret bilgisi girilmedi'));
-  if (cmtCount[a.id]) out.push(`<span class="pl cmt" title="${cmtCount[a.id]} not — görmek için kayda tıklayın">💬<span>${cmtCount[a.id]}</span></span>`);
+  // Not baloncuğu her kartta: dokununca kayıt açılır ve not alanına gidilir
+  const n = cmtCount[a.id] || 0;
+  out.push(`<button type="button" class="pl cmt${n ? '' : ' empty'}" data-cmt="${a.id}" title="${n ? `${n} ekip notu — görmek ya da not eklemek için tıklayın` : 'Not ekle'}">💬${n ? `<span>${n}</span>` : ''}</button>`);
   return `<div class="pls">${out.join('')}</div>`;
 }
 function cardHtml(a) {
@@ -442,6 +445,7 @@ async function loadComments(a) {
       || '<li class="muted" style="list-style:none">Henüz not yok.</li>'}</ol>
     <div class="cmt-add"><textarea id="alCmt" rows="2" maxlength="1000" placeholder="Not ekleyin: ör. ses masası sahnede kalacak, giriş saati değişti…"></textarea>
       <button type="button" class="btn sm" id="alCmtAdd">Not ekle</button></div>`;
+  if (focusNotes) { focusNotes = false; $('#alCmts').scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => $('#alCmt')?.focus({ preventScroll: true }), 350); }
 }
 $('#alExtra').addEventListener('click', async (e) => {
   if (!editing) return;
@@ -615,6 +619,8 @@ bindFin($('#trBody'));
 $('#trBody').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.bc')) e.target.click(); });
 $('#trBody').addEventListener('click', async (e) => {
   if (e.target.closest('a[href^="tel:"]')) return;
+  const cm = e.target.closest('[data-cmt]');
+  if (cm) { e.stopPropagation(); const a = allocs.find((x) => x.id === +cm.dataset.cmt); if (a) { focusNotes = true; openForm(a); } return; }
   const tog = e.target.closest('[data-tog]');
   if (tog) { e.stopPropagation(); quickToggle(tog); return; }
   const it = e.target.closest('[data-a]');
