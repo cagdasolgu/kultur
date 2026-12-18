@@ -1,10 +1,10 @@
-import { openPlan } from './yillik-plan.js?v=98';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=98';
-import { openSurveys, surveyBadge } from './anketler.js?v=98';
-import { openCostEditor, sumCosts, tl } from './maliyet.js?v=98';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=98';
-import { openTrack, trackBadge, resetTrackRooms, setTrackAccess } from './salon-takip.js?v=98';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=98';
+import { openPlan } from './yillik-plan.js?v=99';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=99';
+import { openSurveys, surveyBadge } from './anketler.js?v=99';
+import { openCostEditor, sumCosts, tl } from './maliyet.js?v=99';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=99';
+import { openTrack, trackBadge, resetTrackRooms, setTrackAccess } from './salon-takip.js?v=99';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=99';
 
 mountChrome();
 
@@ -1086,7 +1086,7 @@ $('#rulesForm').addEventListener('submit', async (e) => {
 });
 
 /* ---------- PERSONEL VE YETKİLER ---------- */
-const ROLE = { admin: 'Genel Yönetici', unit: 'Birim Personeli', checker: 'Bilet Kontrol', teknik: 'Teknik Ekip', teknik_sorumlu: 'Teknik Ekip Sorumlusu' };
+const ROLE = { admin: 'Genel Yönetici', unit: 'Birim Personeli', checker: 'Bilet Kontrol', teknik: 'Teknik Ekip', teknik_sorumlu: 'Teknik Ekip Sorumlusu', salon: 'Salon Takip (sahne)', calisma: 'Çalışma Alanı Personeli' };
 $('#staffRole').addEventListener('change', () => {
   const on = $('#staffRole').value === 'unit';
   $('#staffDept').style.display = on ? '' : 'none';

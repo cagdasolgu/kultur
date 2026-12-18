@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, mountChrome, initAccount, cssUrl, fmtDate, requirementParts, CATALOG_URL, catalogSearchUrl } from './lib.js?v=98';
+import { sb, $, esc, errMsg, mountChrome, initAccount, cssUrl, fmtDate, requirementParts, CATALOG_URL, catalogSearchUrl } from './lib.js?v=99';
 
 mountChrome('tesis');
 initAccount();
@@ -9,7 +9,7 @@ const box = $('#tesis');
 const [v, imgs, rms, evs] = await Promise.all([
   sb.from('venues').select('*').eq('id', id).maybeSingle(),
   sb.from('venue_images').select('image_url,sort').eq('venue_id', id).order('sort').order('id'),
-  sb.from('rooms').select('name,capacity,sort').eq('venue_id', id).order('sort').order('name'),
+  sb.from('rooms').select('id,name,capacity,sort,study_open').eq('venue_id', id).order('sort').order('name'),
   sb.rpc('get_workshops'),
 ]);
 
@@ -35,6 +35,10 @@ if (v.error || !v.data) {
           <div class="room-chips">${rooms.map((r) => `<span class="req">${esc(r.name)}${r.capacity ? ` · ${r.capacity} kişi` : ''}</span>`).join('')}</div>` : ''}
       </div>
     </div>
+    ${rooms.some((r) => r.study_open) ? `<section class="block catalog-box sp-promo">
+      <div><h2>Çalışma alanında yer ayırtın</h2><p>Bu kütüphanenin çalışma alanında boş sandalyeleri görün, istediğiniz saat için yerinizi ayırtın.</p></div>
+      <a class="btn" href="calisma.html?oda=${rooms.find((r) => r.study_open).id}">Yer ayırt</a>
+    </section>` : ''}
     ${t.kind === 'kutuphane' ? `<section class="block catalog-box">
       <div><h2>Katalogda kitap ara</h2><p>Nilüfer Belediyesi kütüphanelerindeki tüm kitaplar. Sonuçlar kütüphane kataloğunda, yeni sekmede açılır.</p></div>
       <form id="catForm" class="catalog-form" role="search">

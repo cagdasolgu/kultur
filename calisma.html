@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kütüphane Çalışma Alanı Rezervasyonu | Nilüfer Belediyesi Kültür ve Sanat</title>
+<meta name="description" content="Nilüfer Belediyesi kütüphanelerindeki çalışma alanlarında boş sandalyeleri görün, çevrimiçi yer ayırtın.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=99">
+</head>
+<body data-page="calisma">
+<div id="site-header"></div>
+
+<main class="page sp-page">
+  <div id="ciBox" style="display:none"></div>
+
+  <h1 class="page-title">Kütüphane Çalışma Alanı</h1>
+  <p class="page-sub">Kütüphanelerimizin çalışma alanlarında sandalye ayırtın. Geldiğinizde masanızdaki QR kodu telefonunuzla okutarak girişinizi onaylayın; süresinde onaylanmayan yer başkasına açılır.</p>
+
+  <div class="sp-bar">
+    <label class="sp-fld"><span>Kütüphane</span><select id="spRoom"></select></label>
+    <div class="sp-fld"><span>Gün</span><div class="sp-days" id="spDays"></div></div>
+    <label class="sp-fld"><span>Başlangıç</span><select id="spStart"></select></label>
+    <label class="sp-fld"><span>Bitiş</span><select id="spEnd"></select></label>
+  </div>
+  <div class="info warn" id="spMsg" style="display:none;margin:10px 0"></div>
+
+  <div class="sp-grid">
+    <section>
+      <div class="sp-head">
+        <b id="spFree"></b>
+        <span class="sp-legend"><span><i class="sp-dot free"></i>Boş</span><span><i class="sp-dot busy"></i>Dolu</span><span><i class="sp-dot mine"></i>Sizin</span></span>
+      </div>
+      <div id="spPlan"><div class="empty">Yükleniyor…</div></div>
+      <div id="spWait"></div>
+    </section>
+
+    <aside class="sp-side">
+      <div class="panel" id="spMineBox">
+        <h3>Rezervasyonlarım</h3>
+        <div id="spQuota"></div>
+        <div id="spMine"><p class="muted">Rezervasyonlarınızı görmek için <a href="giris.html?next=calisma.html">giriş yapın</a>.</p></div>
+      </div>
+      <div class="panel">
+        <h3>Kurallar</h3>
+        <ul class="sp-rules" id="spRules"></ul>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div class="overlay" id="spModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="spmTitle">
+    <div class="modal-head">
+      <div><h3 id="spmTitle">Yer ayırt</h3><p class="sub" id="spmSub"></p></div>
+      <button class="x" data-close aria-label="Kapat">×</button>
+    </div>
+    <div id="spmBody"></div>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+<script type="module" src="assets/calisma.js?v=99"></script>
+</body>
+</html>

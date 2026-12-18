@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Çalışma Alanı Yönetimi | Nilüfer Belediyesi Kültür ve Sanat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=99">
+</head>
+<body>
+<div id="site-header"></div>
+
+<main class="page sp-page">
+  <div id="denied" class="empty" style="display:none;margin-top:40px">
+    Bu sayfa kütüphane personeli içindir. Yetki için yönetim panelini kullanan bir yöneticiye başvurun.
+  </div>
+
+  <div id="app" style="display:none">
+    <a class="back-link" id="toPanel" href="admin.html" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Yönetim Paneline dön</a>
+    <h1 class="page-title">Çalışma Alanı Yönetimi</h1>
+    <p class="page-sub">Kütüphane çalışma odaları, masa yerleşimi, rezervasyon kuralları, gelmeyenler ve yedek liste.</p>
+
+    <div class="sp-bar">
+      <label class="sp-fld"><span>Çalışma odası</span><select id="smRoom"></select></label>
+      <label class="sp-check" id="smOpenWrap"><input type="checkbox" id="smOpen"> Rezervasyona açık</label>
+      <button class="btn sm ghost" id="smAddRoom">+ Oda ekle</button>
+      <a class="btn sm ghost" id="smPublic" href="calisma.html" target="_blank" rel="noopener">Kullanıcı sayfası ↗</a>
+    </div>
+
+    <div class="seg sp-seg" id="smView">
+      <button class="on" data-v="day">Rezervasyonlar</button><button data-v="plan">Kat planı</button><button data-v="rules">Kurallar</button><button data-v="wait">Yedek liste</button><button data-v="bans">Cezalar</button><button data-v="staff" id="smStaffBtn" style="display:none">Yetkiler</button>
+    </div>
+    <div id="smBody"></div>
+  </div>
+</main>
+
+<div class="overlay" id="smModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="smmTitle">
+    <div class="modal-head">
+      <div><h3 id="smmTitle"></h3><p class="sub" id="smmSub"></p></div>
+      <button class="x" data-close aria-label="Kapat">×</button>
+    </div>
+    <div id="smmBody"></div>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+<script type="module" src="assets/calisma-yonetim.js?v=99"></script>
+</body>
+</html>
