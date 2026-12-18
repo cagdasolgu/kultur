@@ -1944,6 +1944,14 @@ img.logo-wait{visibility:hidden;min-width:150px}
 @media (min-width:961px) and (hover:hover){
   .bd tbody td{height:auto;min-height:0}
   .bd-cell{height:124px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#b9dfd6 transparent;margin:-2px -4px;padding:2px 4px}
+  /* çok salonlu dar sütunlarda kart tek satır rozetle sığar */
+  .bd-cell{container-type:inline-size}
+  @container (max-width:240px){
+    .bd-cell .pls{flex-wrap:nowrap;overflow:hidden}
+    .bd-cell .pl:not(.cmt)>span{display:none}
+    .bd-cell .pl:not(.cmt){padding:3px 5px}
+    .bd-cell .bc-title{-webkit-line-clamp:1}
+  }
   .bd-cell>.bc:last-child,.bd-cell>.bd-sess:last-child{margin-bottom:0}
   /* boş hücre: "+ Ekle" hücrenin tamamını kaplar, satırı uzatmaz */
   .bd tbody td .bd-add{position:absolute;inset:6px;width:auto;height:auto;display:flex;align-items:center;justify-content:center}
