@@ -1938,3 +1938,24 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .bd tbody tr.we>td,.bd tbody tr.we>.bd-day{background:#f4faf8}
 .bd tbody tr:hover>td{background:#f7fcfb}
 .bd tbody tr.today>td{background:#effaf9}
+
+/* ===== Masaüstü çizelge: sabit satır yüksekliği (mobil görünüm değişmez) ===== */
+.pl.add{display:none}
+@media (min-width:961px) and (hover:hover){
+  .bd tbody td{height:auto;min-height:0}
+  .bd-cell{height:124px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#b9dfd6 transparent;margin:-2px -4px;padding:2px 4px}
+  .bd-cell>.bc:last-child,.bd-cell>.bd-sess:last-child{margin-bottom:0}
+  /* boş hücre: "+ Ekle" hücrenin tamamını kaplar, satırı uzatmaz */
+  .bd tbody td .bd-add{position:absolute;inset:6px;width:auto;height:auto;display:flex;align-items:center;justify-content:center}
+  .bd tbody td.has .bd-add{display:none}
+  .bd tbody td.sess .bd-add{top:36px}
+  /* dolu hücre: kartın üst satırında saatin yanında küçük "+" (yer hep ayrılı, kayma olmaz) */
+  .bd tbody td.has .pl.add{display:inline-flex;flex:none;width:20px;height:18px;justify-content:center;padding:0;margin:-2px -3px -2px 0;font-size:13px;line-height:1;background:transparent;color:transparent;border:1px dashed transparent;border-radius:6px}
+  .bd tbody td.has:hover .pl.add,.bd tbody td.has .pl.add:focus-visible{color:var(--primary);border-color:#8fd0c3;background:#fff}
+  .bd tbody td.has .pl.add:hover{background:#e6f6f3}
+  /* aynı gün aynı salonda birden çok kayıt: kartlar sıkışık görünür */
+  .bd td.multi .bc{padding:5px 8px 5px 11px;margin-bottom:4px}
+  .bd td.multi .bc-title{-webkit-line-clamp:1;font-size:12.5px;margin-top:1px;padding-right:58px}
+  .bd td.multi .bc-org,.bd td.multi .bc-who,.bd td.multi .pls>.pl:not(.cmt):not(.add){display:none}
+  .bd td.multi .pls{position:absolute;right:6px;bottom:4px;margin:0;gap:2px}
+}

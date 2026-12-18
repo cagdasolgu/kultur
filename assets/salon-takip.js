@@ -1,6 +1,6 @@
 // Yönetim paneli: Salon Takip Çizelgesi (birim içi salon tahsis listesi)
-import { sb, $, esc, errMsg, toast } from './lib.js?v=91';
-import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=91';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=92';
+import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=92';
 
 const TZ = { timeZone: 'Europe/Istanbul' };
 const GRP = { belediye: 'Belediye', dis: 'Dış kurum', kapali: 'Kapalı / rezerve' };
@@ -162,6 +162,8 @@ function colAllocs(col) {
   const ids = new Set(trackRooms().map((r) => r.id));
   return allocs.filter((a) => a.status !== 'iptal' && (col.room ? a.room_id === col.room : !a.room_id || !ids.has(a.room_id)));
 }
+// Hücrede kayıt varken "+": kartın üst satırında saatin yanında, fareyle üzerine gelince görünür
+const addPill = (k) => k ? `<button type="button" class="pl add" data-new="${k}" title="Bu salona aynı gün başka kayıt ekle">+</button>` : '';
 function pills(a, t) {
   if (t.grp === 'kapali') return '';
   const P = (cls, icon, label, act, title) => `<button type="button" class="pl ${cls}" ${act ? `data-tog="${act}" data-id="${a.id}"` : 'disabled'} title="${esc(title)}">${icon}<span>${label}</span></button>`;
@@ -184,11 +186,11 @@ function pills(a, t) {
   out.push(`<button type="button" class="pl cmt${n ? '' : ' empty'}" data-cmt="${a.id}" title="${n ? `${n} ekip notu — görmek ya da not eklemek için tıklayın` : 'Not ekle'}">💬${n ? `<span>${n}</span>` : ''}</button>`);
   return `<div class="pls">${out.join('')}</div>`;
 }
-function cardHtml(a) {
+function cardHtml(a, addKey) {
   const t = typeOf(a), miss = missing(a, t);
   const head = a.title || a.org_name || (t.grp === 'kapali' ? t.name : '');
   return `<article class="bc g-${t.grp}${a.status === 'opsiyon' ? ' ops' : ''}" style="--c:${t.color}" data-a="${a.id}" tabindex="0" title="${miss.length ? esc('Eksik: ' + miss.join(', ')) : ''}">
-    <div class="bc-top"><span class="bc-type">${esc(t.name)}</span>${a.status === 'opsiyon' ? '<span class="bc-ops">Opsiyon</span>' : ''}<span class="bc-time">${ICON.clock}${timeText(a)}</span></div>
+    <div class="bc-top"><span class="bc-type">${esc(t.name)}</span>${a.status === 'opsiyon' ? '<span class="bc-ops">Opsiyon</span>' : ''}<span class="bc-time">${ICON.clock}${timeText(a)}</span>${addPill(addKey)}</div>
     ${head && head !== t.name ? `<div class="bc-title">${esc(head)}</div>` : ''}
     ${a.title && a.org_name ? `<div class="bc-org">${esc(a.org_name)}</div>` : ''}
     ${!a.room_id && a.place && a.place !== 'Dış İşler' ? `<div class="bc-org">📍 ${esc(a.place)}</div>` : a.room_id && !trackRooms().some((r) => r.id === a.room_id) ? `<div class="bc-org">📍 ${esc(roomName(a))}</div>` : ''}
@@ -208,8 +210,10 @@ function renderBoard() {
     const cells = cols.map((c, i) => {
       const list = per[i].filter((a) => overlapsDay(a, d)).sort((x, y) => Date.parse(x.starts_at) - Date.parse(y.starts_at));
       const sc = c.room ? sess.filter((x) => x.room === c.room && overlapsDay(x, d)) : [];
-      return `<td data-day="${d}" data-col="${c.key}"${canEdit(c.room) ? '' : ' class="ro"'}>${list.map(cardHtml).join('')}
-        ${sc.length ? `<div class="bd-sess" title="${esc(sc.map((x) => `${hm(x.starts_at)}–${hm(x.ends_at)} ${x.title}`).join('\n'))}">Kurs: ${sc.map((x) => hm(x.starts_at)).join(', ')}</div>` : ''}
+      const k = canEdit(c.room) ? `${d}|${c.key}` : '';
+      const cls = [canEdit(c.room) ? '' : 'ro', list.length ? 'has' : sc.length ? 'sess' : '', list.length > 1 ? 'multi' : ''].filter(Boolean).join(' ');
+      return `<td data-day="${d}" data-col="${c.key}"${cls ? ` class="${cls}"` : ''}><div class="bd-cell">${list.map((a, j) => cardHtml(a, j === list.length - 1 ? k : '')).join('')}
+        ${sc.length ? `<div class="bd-sess" title="${esc(sc.map((x) => `${hm(x.starts_at)}–${hm(x.ends_at)} ${x.title}`).join('\n'))}">Kurs: ${sc.map((x) => hm(x.starts_at)).join(', ')}</div>` : ''}</div>
         ${canEdit(c.room) ? `<button type="button" class="bd-add" data-new="${d}|${c.key}">+ Ekle</button>` : ''}</td>`;
     }).join('');
     return `<tr class="${wd >= 5 ? 'we' : ''}${wd === 0 ? ' mon' : ''}${d === today ? ' today' : ''}${d < today ? ' past' : ''}" id="bd-${d}">
@@ -623,10 +627,10 @@ $('#trBody').addEventListener('click', async (e) => {
   if (cm) { e.stopPropagation(); const a = allocs.find((x) => x.id === +cm.dataset.cmt); if (a) { focusNotes = true; openForm(a); } return; }
   const tog = e.target.closest('[data-tog]');
   if (tog) { e.stopPropagation(); quickToggle(tog); return; }
+  const add = e.target.closest('[data-new]');
+  if (add) { e.stopPropagation(); const [day, room] = add.dataset.new.split('|'); if (!canEdit(room === DIS ? null : +room)) return; openForm(null, { day, room: room === DIS ? 'place' : +room }); return; }
   const it = e.target.closest('[data-a]');
   if (it) { const a = allocs.find((x) => x.id === +it.dataset.a); if (a) openForm(a); return; }
-  const add = e.target.closest('[data-new]');
-  if (add) { const [day, room] = add.dataset.new.split('|'); if (!canEdit(room === DIS ? null : +room)) return; openForm(null, { day, room: room === DIS ? 'place' : +room }); return; }
   const ts_ = e.target.closest('[data-tsave]');
   if (ts_) {
     const tr = ts_.closest('tr'), v = (k) => tr.querySelector(`[data-f=${k}]`);
