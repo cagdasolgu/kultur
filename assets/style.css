@@ -1914,7 +1914,6 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .perm-add{display:flex;gap:6px}.perm-add input{flex:1;min-width:0;font-size:13px}
 
 /* Salon takip: kayıt notları */
-.pl.cmt{background:#eef2ff;color:#3730a3}
 .al-cmts{margin-top:14px}
 .cmt-list{list-style:none;padding:0;margin:6px 0 8px;display:flex;flex-direction:column;gap:6px}
 .cmt-list li{background:var(--soft,#f3f8f9);border-radius:10px;padding:7px 10px}
@@ -1923,3 +1922,19 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .cmt-list p{margin:3px 0 0;font-size:13.5px;white-space:pre-wrap}
 .cmt-del{margin-left:auto;border:0;background:none;color:#b91c1c;font-size:12px;cursor:pointer}
 .cmt-add{display:flex;gap:6px;align-items:flex-end}.cmt-add textarea{flex:1;min-width:0}
+
+/* Not baloncuğu: her kartta sağ köşede; not yoksa soluk */
+.pls .pl.cmt{margin-left:auto;background:#eef2ff;color:#3730a3}
+.pls .pl.cmt.empty{background:transparent;opacity:.45;padding:2px 4px}
+.bc:hover .pl.cmt.empty,.pl.cmt.empty:focus-visible{opacity:1;background:#eef2ff}
+
+/* ===== Salon takip çizelgesi: belirgin ayrım çizgileri (site turkuaz–yeşil paleti) ===== */
+.bd thead th{border-bottom:2px solid #8fd0c3}
+.bd thead th:not(:last-child){border-right:1px solid #cde9e2}
+.bd .bd-day{border-right:2px solid #8fd0c3}
+.bd tbody td{border-right:1px solid #cde9e2;border-bottom:1px solid #d9efe9}
+.bd tbody tr>*{border-bottom:1px solid #d9efe9}
+.bd tbody tr.mon>*{border-top:2px solid #6fbfae}
+.bd tbody tr.we>td,.bd tbody tr.we>.bd-day{background:#f4faf8}
+.bd tbody tr:hover>td{background:#f7fcfb}
+.bd tbody tr.today>td{background:#effaf9}
