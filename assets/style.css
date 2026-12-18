@@ -1943,7 +1943,7 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .pl.add{display:none}
 @media (min-width:961px) and (hover:hover){
   .bd tbody td{height:auto;min-height:0}
-  .bd-cell{height:150px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#b9dfd6 transparent;margin:-2px -4px;padding:2px 4px}
+  .bd-cell{height:118px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#b9dfd6 transparent;margin:-2px -4px;padding:2px 4px}
   /* çok salonlu dar sütunlarda kart tek satır rozetle sığar */
   .bd-cell{container-type:inline-size}
   @container (max-width:300px){
