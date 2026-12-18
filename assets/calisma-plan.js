@@ -1,5 +1,5 @@
 // Çalışma alanı kat planı: masa ve sandalye konumları (kullanıcı ve personel sayfası ortak)
-import { esc } from './lib.js?v=102';
+import { esc } from './lib.js?v=103';
 
 export const SEAT = 22;   // sandalye çapı (plan birimi)
 export const GAP = 4;

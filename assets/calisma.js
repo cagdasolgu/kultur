@@ -1,6 +1,6 @@
 // Kütüphane çalışma alanı — sandalye rezervasyonu, yedek liste ve QR ile giriş onayı
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount } from './lib.js?v=102';
-import { planHtml } from './calisma-plan.js?v=102';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount } from './lib.js?v=103';
+import { planHtml } from './calisma-plan.js?v=103';
 
 mountChrome('calisma');
 const TZ = 'Europe/Istanbul';
@@ -157,7 +157,9 @@ function renderTimeline() {
   if (!box) return;
   if (isSlot() || !h?.is_open || startM == null || !tables.length) { box.innerHTML = ''; return; }
   const so = startOptions(); if (!so.length) { box.innerHTML = ''; return; }
-  const open = toMin(h.opens), close = toMin(h.closes), total = totalSeats(), span = close - open;
+  // Çubuk yalnız alanın açık olduğu saatleri gösterir; bugün için geçmiş saatler atlanır
+  const isToday = day === dKey(Date.now());
+  const open = Math.max(toMin(h.opens), isToday ? Math.floor(nowMin() / 60) * 60 : 0), close = toMin(h.closes), total = totalSeats(), span = close - open;
   const segs = [];
   for (let m = open; m < close; m += 15) {
     const s = at(day, m).getTime(), taken = new Set(busyIn(s, s + 15 * 60e3).map((b) => `${b.t}|${b.n}`)).size;
