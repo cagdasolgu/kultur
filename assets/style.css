@@ -1939,9 +1939,9 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .bd tbody tr:hover>td{background:#f7fcfb}
 .bd tbody tr.today>td{background:#effaf9}
 
-/* ===== Masaüstü çizelge: sabit satır yüksekliği (mobil görünüm değişmez) ===== */
+/* ===== Çizelge: sabit satır yüksekliği (masaüstü ve mobil) ===== */
 .pl.add{display:none}
-@media (min-width:961px) and (hover:hover){
+@media screen{
   .bd tbody td{height:auto;min-height:0}
   .bd-cell{height:118px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#b9dfd6 transparent;margin:-2px -4px;padding:2px 4px}
   /* çok salonlu dar sütunlarda kart tek satır rozetle sığar */
@@ -1966,4 +1966,8 @@ img.logo-wait{visibility:hidden;min-width:150px}
   .bd td.multi .bc-title{-webkit-line-clamp:1;font-size:12.5px;margin-top:1px;padding-right:58px}
   .bd td.multi .bc-org,.bd td.multi .bc-who,.bd td.multi .pls>.pl:not(.cmt):not(.add){display:none}
   .bd td.multi .pls{position:absolute;right:6px;bottom:4px;margin:0;gap:2px}
+}
+@media (hover:none){
+  .bd tbody td.has .pl.add{color:var(--primary);border-color:#cde9e2;background:#fff}
+  .bd tbody td .bd-add{border-color:#d9efe9;color:#9ca3af}
 }
