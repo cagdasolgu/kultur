@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=88';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=89';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -350,13 +350,14 @@ export const VENUE_KINDS = [['kulturevi', 'Kültürevleri', 'Sahneler, sanat mer
 /** Oturum durumuna göre sağ üstteki hesap menüsünü günceller. Profil ve admin bilgisini döndürür. */
 export async function initAccount() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) return { session: null, profile: null, isAdmin: false, isChecker: false, isStaff: false, isTech: false };
-  const [{ data: profile }, { data: isAdmin }, { data: isChecker }, { data: isStaff }, { data: isTech }] = await Promise.all([
+  if (!session) return { session: null, profile: null, isAdmin: false, isChecker: false, isStaff: false, isTech: false, isHallEditor: false };
+  const [{ data: profile }, { data: isAdmin }, { data: isChecker }, { data: isStaff }, { data: isTech }, { data: isHallEditor }] = await Promise.all([
     sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle(),
     sb.rpc('is_admin'),
     sb.rpc('is_checker'),
     sb.rpc('is_staff'),
     sb.rpc('is_tech'),
+    sb.rpc('is_hall_editor'),
   ]);
   const name = profile?.first_name ? `${profile.first_name} ${profile.last_name}` : session.user.email;
   const wrap = $('#accWrap');
@@ -367,14 +368,14 @@ export async function initAccount() {
         <a href="hesabim.html">Kayıtlarım ve Profilim</a>
         ${isTech ? '<a href="teknik.html">Teknik Ekip Programı</a>' : ''}
         ${isChecker ? '<a href="yoklama.html">Bilet Kontrol / Yoklama</a>' : ''}
-        ${isAdmin || isStaff ? '<a href="admin.html">Yönetim Paneli</a>' : ''}
+        ${isAdmin || isStaff ? '<a href="admin.html">Yönetim Paneli</a>' : isHallEditor ? '<a href="admin.html#track">Salon Takip Çizelgesi</a>' : ''}
         <button id="logoutBtn">Çıkış Yap</button>
       </div>`;
     $('#accBtn').addEventListener('click', (e) => { e.stopPropagation(); $('#accMenu').classList.toggle('open'); });
     document.addEventListener('click', () => $('#accMenu')?.classList.remove('open'));
     $('#logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); location.href = 'index.html'; });
   }
-  return { session, profile, isAdmin: !!isAdmin, isChecker: !!isChecker, isStaff: !!isStaff, isTech: !!isTech };
+  return { session, profile, isAdmin: !!isAdmin, isChecker: !!isChecker, isStaff: !!isStaff, isTech: !!isTech, isHallEditor: !!isHallEditor };
 }
 
 export const fmtDate = (d) => d ? new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' }) : '';

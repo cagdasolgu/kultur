@@ -1,6 +1,6 @@
 // Yönetim paneli: Salon Takip Çizelgesi (birim içi salon tahsis listesi)
-import { sb, $, esc, errMsg, toast } from './lib.js?v=88';
-import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=88';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=89';
+import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=89';
 
 const TZ = { timeZone: 'Europe/Istanbul' };
 const GRP = { belediye: 'Belediye', dis: 'Dış kurum', kapali: 'Kapalı / rezerve' };
@@ -19,7 +19,16 @@ const money = (n) => Number(n || 0).toLocaleString('tr-TR', { style: 'currency',
 let ym = ymd(Date.now()).slice(0, 7);          // gösterilen ay: YYYY-MM
 let view = 'grid';
 let rooms = [], types = [], allocs = [], sess = [];
-let techAsg = [], techNames = {};   // teknik ekip atamaları (Teknik Ekip Programı)
+let techAsg = [], techNames = {};
+// Yetki: genel yönetici her yerde; sahne yetkilisi yalnız kendi sahnelerinde (null = Dış İşler / salon dışı)
+let access = { admin: true, rooms: new Set(), outside: false };
+export function setTrackAccess(a) { access = a; applyAccessUi(); }
+const canEdit = (roomId) => access.admin || (roomId == null ? access.outside : access.rooms.has(+roomId));
+const canAddAny = () => access.admin || access.outside || access.rooms.size > 0;
+function applyAccessUi() {
+  document.querySelectorAll('#trView [data-v="fin"], #trView [data-v="types"], #trView [data-v="perm"]').forEach((b) => (b.style.display = access.admin ? '' : 'none'));
+  $('#trNew').style.display = canAddAny() ? '' : 'none';
+}   // teknik ekip atamaları (Teknik Ekip Programı)
 let loadedRooms = false;
 const modal = $('#allocModal');
 
@@ -123,8 +132,9 @@ function render() {
   const [y, m] = ym.split('-').map(Number);
   $('#trMonth').textContent = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   $('#trFilters').style.display = ['list', 'sum'].includes(view) ? '' : 'none';
-  document.querySelector('#tab-track .tr-month').style.visibility = view === 'fin' || view === 'types' ? 'hidden' : '';
+  document.querySelector('#tab-track .tr-month').style.visibility = ['fin', 'types', 'perm'].includes(view) ? 'hidden' : '';
   if (view === 'fin') return renderFin($('#trBody'), { roomName, openForm, changed: trackBadge });
+  if (view === 'perm') return renderPerm();
   ({ grid: renderBoard, list: renderList, sum: renderSum, types: renderTypes })[view]();
 }
 
@@ -180,16 +190,16 @@ function renderBoard() {
   const per = cols.map(colAllocs);
   const head = `<tr><th class="bd-corner"></th>${cols.map((c, i) => {
     const n = per[i].length;
-    return `<th><div class="bd-h"><b>${esc(c.label)}</b><small>${esc(c.sub)}</small></div><span class="bd-n" title="Bu ayki kayıt">${n}</span></th>`;
+    return `<th${canEdit(c.room) ? '' : ' class="ro" title="Bu sahnede yalnız görüntüleme yetkiniz var"'}><div class="bd-h"><b>${esc(c.label)}</b><small>${esc(c.sub)}${canEdit(c.room) || access.admin ? '' : ' · 🔒 yalnız görüntüleme'}</small></div><span class="bd-n" title="Bu ayki kayıt">${n}</span></th>`;
   }).join('')}</tr>`;
   const body = days.map((d) => {
     const wd = wdIdx(d), dt = new Date(`${d}T12:00:00+03:00`);
     const cells = cols.map((c, i) => {
       const list = per[i].filter((a) => overlapsDay(a, d)).sort((x, y) => Date.parse(x.starts_at) - Date.parse(y.starts_at));
       const sc = c.room ? sess.filter((x) => x.room === c.room && overlapsDay(x, d)) : [];
-      return `<td data-day="${d}" data-col="${c.key}">${list.map(cardHtml).join('')}
+      return `<td data-day="${d}" data-col="${c.key}"${canEdit(c.room) ? '' : ' class="ro"'}>${list.map(cardHtml).join('')}
         ${sc.length ? `<div class="bd-sess" title="${esc(sc.map((x) => `${hm(x.starts_at)}–${hm(x.ends_at)} ${x.title}`).join('\n'))}">Kurs: ${sc.map((x) => hm(x.starts_at)).join(', ')}</div>` : ''}
-        <button type="button" class="bd-add" data-new="${d}|${c.key}">+ Ekle</button></td>`;
+        ${canEdit(c.room) ? `<button type="button" class="bd-add" data-new="${d}|${c.key}">+ Ekle</button>` : ''}</td>`;
     }).join('');
     return `<tr class="${wd >= 5 ? 'we' : ''}${wd === 0 ? ' mon' : ''}${d === today ? ' today' : ''}${d < today ? ' past' : ''}" id="bd-${d}">
       <th class="bd-day"><b>${dt.toLocaleDateString('tr-TR', { day: 'numeric', ...TZ })}</b><span>${dt.toLocaleDateString('tr-TR', { weekday: 'long', ...TZ })}</span>${d === today ? '<em>Bugün</em>' : ''}</th>${cells}</tr>`;
@@ -201,6 +211,7 @@ function renderBoard() {
 }
 async function quickToggle(btn) {
   const a = allocs.find((x) => x.id === +btn.dataset.id); if (!a) return;
+  if (!canEdit(a.room_id)) return toast('Bu sahnede değişiklik yetkiniz yok.', 'err');
   const patch = { tech: { tech_needed: a.tech_needed === null ? true : a.tech_needed ? false : null }, contract: { contract_done: !a.contract_done }, pay: { payment_done: !a.payment_done } }[btn.dataset.tog];
   btn.disabled = true;
   const { error } = await sb.from('hall_allocs').update(patch).eq('id', a.id);
@@ -209,6 +220,31 @@ async function quickToggle(btn) {
   const card = btn.closest('.bc'); card.outerHTML = cardHtml(a);
   trackBadge();
 }
+
+/* ---------- Sahne yetkileri (genel yönetici) ---------- */
+async function renderPerm() {
+  $('#trBody').innerHTML = '<p class="muted" style="padding:20px">Yükleniyor…</p>';
+  const { data, error } = await sb.rpc('hall_editor_list');
+  if (error) { $('#trBody').innerHTML = `<p class="err">${esc(errMsg(error))}</p>`; return; }
+  const list = data || [];
+  const cols = [{ room: null, label: 'Dış İşler', sub: 'Salon dışı kayıtlar (Dış İşler sütunu)' },
+    ...trackRooms().map((r) => ({ room: r.id, label: r.tracker_label ? r.tracker_label.toLocaleLowerCase('tr').replace(/(^|\s)\S/g, (m) => m.toLocaleUpperCase('tr')) : r.venues?.name || r.name, sub: `${r.name}${r.venues?.name ? ' · ' + r.venues.name : ''}` })),
+    ...rooms.filter((r) => !r.in_tracker && list.some((x) => x.room_id === r.id)).map((r) => ({ room: r.id, label: r.name, sub: r.venues?.name || '' }))];
+  $('#trBody').innerHTML = `
+    <p class="muted" style="margin:0 0 12px">Her sahnede kayıt ekleyip değiştirebilecek kişileri buradan verin. Sahne yetkilisi çizelgenin tamamını görür, ama yalnız yetkili olduğu sahnelerde değişiklik yapar; yönetim panelinin başka bölümlerini görmez. Genel yöneticiler her sahnede yetkilidir. Kişinin önce siteden üye olması gerekir (e-posta ya da cep telefonu ile).</p>
+    <div class="perm-grid">${cols.map((c) => { const ed = list.filter((x) => x.room_id === c.room); return `<section class="perm-col">
+      <div class="perm-h"><b>${esc(c.label)}</b><small>${esc(c.sub)}</small></div>
+      <div class="perm-list">${ed.map((x) => `<span class="perm-chip"><span><b>${esc(x.full_name)}</b><small>${esc(x.login)}</small></span><button type="button" title="Yetkiyi kaldır" data-pdel="${x.id}">×</button></span>`).join('') || '<span class="muted" style="font-size:12.5px">Yalnız genel yöneticiler</span>'}</div>
+      <form class="perm-add" data-proom="${c.room ?? ''}"><input name="l" placeholder="E-posta ya da cep telefonu" autocomplete="off"><button class="btn sm" type="submit">Ekle</button></form>
+    </section>`; }).join('')}</div>`;
+}
+$('#trBody').addEventListener('submit', async (e) => {
+  const f = e.target.closest('[data-proom]'); if (!f) return; e.preventDefault();
+  const login = f.l.value.trim(); if (!login) return toast('E-posta ya da cep telefonu yazın.', 'err');
+  const { error } = await sb.rpc('hall_editor_add', { p_login: login, p_room: f.dataset.proom === '' ? null : +f.dataset.proom });
+  if (error) return toast(errMsg(error), 'err');
+  toast('Sahne yetkisi verildi.'); renderPerm();
+});
 
 const yesNo = (v, y, n) => (v === true ? y : v === false ? n : '<span class="muted">—</span>');
 function renderList() {
@@ -279,11 +315,12 @@ function renderTypes() {
 /* ---------- kayıt formu ---------- */
 let editing = null, warned = false, skipConflicts = false;
 
-function fillRoomSelect(sel) {
-  const tr = trackRooms(), other = rooms.filter((r) => !r.in_tracker);
+function fillRoomSelect(sel, readOnly = false) {
+  const ok = (r) => readOnly || canEdit(r.id) || String(r.id) === String(sel);
+  const tr = trackRooms().filter(ok), other = rooms.filter((r) => !r.in_tracker).filter(ok);
   const o = (r) => `<option value="${r.id}">${esc(r.venues?.name || '')} — ${esc(r.name)}</option>`;
-  $('#alRoom').innerHTML = `<optgroup label="Takip çizelgesindeki salonlar">${tr.map(o).join('')}</optgroup>
-    ${other.length ? `<optgroup label="Diğer salonlar">${other.map(o).join('')}</optgroup>` : ''}<option value="place">Salon dışı (yer yazın)</option>`;
+  $('#alRoom').innerHTML = `${tr.length ? `<optgroup label="Takip çizelgesindeki salonlar">${tr.map(o).join('')}</optgroup>` : ''}
+    ${other.length ? `<optgroup label="Diğer salonlar">${other.map(o).join('')}</optgroup>` : ''}${readOnly || canEdit(null) || sel === 'place' ? '<option value="place">Salon dışı (yer yazın)</option>' : ''}`;
   $('#alRoom').value = sel;
   togglePlace();
 }
@@ -320,9 +357,11 @@ const triVal = (s) => ($(s).value === '' ? null : $(s).value === '1');
 function openForm(a = null, preset = {}) {
   editing = a; warned = false; skipConflicts = false;
   const copy = preset.copy || null, src = a || copy;
-  $('#alTitle').textContent = a ? 'Kaydı düzenle' : copy ? 'Kaydı kopyala' : 'Yeni kayıt';
+  const ro = !!a && !canEdit(a.room_id);
+  $('#alTitle').textContent = ro ? 'Kaydı görüntüle' : a ? 'Kaydı düzenle' : copy ? 'Kaydı kopyala' : 'Yeni kayıt';
   $('#alSub').textContent = a ? `${longDay(ymd(a.starts_at))} · ${roomName(a)}` : '';
-  fillRoomSelect(src ? (src.room_id || 'place') : preset.room ? preset.room : (trackRooms()[0]?.id || 'place'));
+  const firstOk = trackRooms().find((r) => canEdit(r.id))?.id || rooms.find((r) => canEdit(r.id))?.id || 'place';
+  fillRoomSelect(src ? (src.room_id || 'place') : preset.room ? preset.room : firstOk, ro);
   fillTypeSelect(src?.type_id || types.find((t) => t.is_active)?.id);
   const day = a ? ymd(a.starts_at) : preset.day || ymd(Date.now());
   $('#alDay').value = day;
@@ -346,11 +385,15 @@ function openForm(a = null, preset = {}) {
   $('#alNotes').value = src?.notes || '';
   $('#alRepeatW').style.display = a ? 'none' : '';
   $('#alRepeat').checked = false; $('#alRepeatBox').style.display = 'none'; $('#alUntil').value = ''; fillWd(day); updateRepeatInfo();
-  $('#alDel').style.display = a ? '' : 'none'; $('#alCopy').style.display = a ? '' : 'none';
+  $('#alDel').style.display = a && !ro ? '' : 'none'; $('#alCopy').style.display = a && !ro && canAddAny() ? '' : 'none';
+  $('#alSave').style.display = ro ? 'none' : '';
+  $('#alForm').querySelectorAll('input,select,textarea').forEach((el) => { if (!el.closest('#alExtra')) el.disabled = ro; });
+  $('#alRo').style.display = ro ? '' : 'none';
   $('#alDel').textContent = 'Sil'; $('#alDel').dataset.sure = '';
   $('#alErr').innerHTML = ''; $('#alSave').textContent = 'Kaydet'; $('#alSave').disabled = false;
   $('#alExtra').innerHTML = '';
   toggleAllDay(); toggleFee();
+  if (ro) ['#alFrom', '#alTo'].forEach((x) => ($(x).disabled = true));
   modal.classList.add('open');
   if (a) loadExtra(a);
 }
@@ -533,13 +576,20 @@ $('#trBody').addEventListener('click', async (e) => {
   const it = e.target.closest('[data-a]');
   if (it) { const a = allocs.find((x) => x.id === +it.dataset.a); if (a) openForm(a); return; }
   const add = e.target.closest('[data-new]');
-  if (add) { const [day, room] = add.dataset.new.split('|'); openForm(null, { day, room: room === DIS ? 'place' : +room }); return; }
+  if (add) { const [day, room] = add.dataset.new.split('|'); if (!canEdit(room === DIS ? null : +room)) return; openForm(null, { day, room: room === DIS ? 'place' : +room }); return; }
   const ts_ = e.target.closest('[data-tsave]');
   if (ts_) {
     const tr = ts_.closest('tr'), v = (k) => tr.querySelector(`[data-f=${k}]`);
     const { error } = await sb.from('hall_alloc_types').update({ name: v('name').value.trim(), grp: v('grp').value, color: v('color').value, sort: +v('sort').value || 0, is_active: v('is_active').checked }).eq('id', +ts_.dataset.tsave);
     if (error) return toast(errMsg(error), 'err');
     toast('Tür kaydedildi.'); await loadBase(); render(); return;
+  }
+  const pd = e.target.closest('[data-pdel]');
+  if (pd) {
+    if (pd.dataset.sure !== '1') { pd.dataset.sure = '1'; pd.textContent = 'Kaldır?'; setTimeout(() => { pd.dataset.sure = ''; pd.textContent = '×'; }, 3000); return; }
+    const { error } = await sb.rpc('hall_editor_remove', { p_id: +pd.dataset.pdel });
+    if (error) return toast(errMsg(error), 'err');
+    toast('Sahne yetkisi kaldırıldı.'); renderPerm(); return;
   }
   const td = e.target.closest('[data-tdel]');
   if (td) {

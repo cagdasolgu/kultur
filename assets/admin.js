@@ -1,10 +1,10 @@
-import { openPlan } from './yillik-plan.js?v=88';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=88';
-import { openSurveys, surveyBadge } from './anketler.js?v=88';
-import { openCostEditor, sumCosts, tl } from './maliyet.js?v=88';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=88';
-import { openTrack, trackBadge, resetTrackRooms } from './salon-takip.js?v=88';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=88';
+import { openPlan } from './yillik-plan.js?v=89';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=89';
+import { openSurveys, surveyBadge } from './anketler.js?v=89';
+import { openCostEditor, sumCosts, tl } from './maliyet.js?v=89';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=89';
+import { openTrack, trackBadge, resetTrackRooms, setTrackAccess } from './salon-takip.js?v=89';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=89';
 
 mountChrome();
 
@@ -1992,12 +1992,16 @@ $('#railBtn').addEventListener('click', () => { const on = !document.body.classL
 applyRail();
 
 /* ---------- BAŞLAT ---------- */
-const { session, isAdmin, isStaff } = await initAccount();
+const { session, isAdmin, isStaff, isHallEditor } = await initAccount();
 const myId = session?.user.id;
 const UNIT_TABS = ['ws', 'people', 'regs', 'surveys'];
 if (!session) location.replace('giris.html?next=admin.html');
-else if (!isAdmin && !isStaff) $('#denied').style.display = '';
-else {
+else if (!isAdmin && !isStaff && !isHallEditor) $('#denied').style.display = '';
+else if (!isAdmin && !isStaff) {
+  // Yalnız sahne yetkilisi: yalnız Salon Takip Çizelgesi
+  await startTrackOnly();
+} else {
+  if (!isAdmin && isHallEditor) { UNIT_TABS.push('track'); await setTrackAccessFor(); }
   if (!isAdmin) {
     const { data: me } = await sb.rpc('my_staff');
     unit = { id: me?.department_id, name: me?.department_name || 'Biriminiz' };
@@ -2012,4 +2016,20 @@ else {
   const h = location.hash.slice(1);
   if (TABS.includes(h) && (!unit || UNIT_TABS.includes(h))) switchTab(h);
   loadAll();
+}
+
+/* ---------- Sahne yetkilisi ---------- */
+async function setTrackAccessFor() {
+  const { data } = await sb.from('hall_editors').select('room_id').eq('user_id', myId);
+  setTrackAccess({ admin: false, rooms: new Set((data || []).filter((x) => x.room_id != null).map((x) => x.room_id)), outside: (data || []).some((x) => x.room_id == null) });
+}
+async function startTrackOnly() {
+  await setTrackAccessFor();
+  document.body.classList.add('unit-mode', 'track-only');
+  document.querySelectorAll('#adminTabs [data-t]').forEach((b) => { if (b.dataset.t !== 'track') b.remove(); });
+  document.querySelectorAll('#adminTabs .side-link').forEach((b) => b.remove());
+  document.querySelectorAll('#adminTabs .side-group').forEach((g, i) => i && g.remove());
+  document.querySelector('.admin-bar .page-sub').textContent = 'Salon takip çizelgesi · yetkili olduğunuz sahnelerde kayıt ekleyip değiştirebilirsiniz';
+  $('#app').style.display = '';
+  switchTab('track');
 }
