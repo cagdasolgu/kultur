@@ -1,10 +1,10 @@
-import { openPlan } from './yillik-plan.js?v=91';
-import { openReports, reportBadge } from './etkinlik-rapor.js?v=91';
-import { openSurveys, surveyBadge } from './anketler.js?v=91';
-import { openCostEditor, sumCosts, tl } from './maliyet.js?v=91';
-import { openArtists, artistBadge } from './sanatci-admin.js?v=91';
-import { openTrack, trackBadge, resetTrackRooms, setTrackAccess } from './salon-takip.js?v=91';
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=91';
+import { openPlan } from './yillik-plan.js?v=92';
+import { openReports, reportBadge } from './etkinlik-rapor.js?v=92';
+import { openSurveys, surveyBadge } from './anketler.js?v=92';
+import { openCostEditor, sumCosts, tl } from './maliyet.js?v=92';
+import { openArtists, artistBadge } from './sanatci-admin.js?v=92';
+import { openTrack, trackBadge, resetTrackRooms, setTrackAccess } from './salon-takip.js?v=92';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, STATUS, fmtDate, fmtDateTime, cssUrl, uploadImage, applySettings, GENDERS, EDUCATION, ageOn, requirementParts, loadGroups, GROUP_DEFAULTS, isPhoneAccount, validTc, maskTc, NEIGHBORHOODS } from './lib.js?v=92';
 
 mountChrome();
 
