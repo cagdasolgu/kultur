@@ -2007,3 +2007,89 @@ img.logo-wait{visibility:hidden;min-width:150px}
   .bd-cell{height:134px}
   .bd td.multi .bc-title{-webkit-line-clamp:2;padding-right:22px}
 }
+
+/* ===== Kütüphane çalışma alanı ===== */
+.sp-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:18px 0 12px}
+.sp-fld{display:flex;flex-direction:column;gap:4px;margin:0;font-weight:500}
+.sp-fld>span{font-size:12px;color:var(--muted-2);font-weight:600}
+.sp-fld select{min-width:150px}
+#spRoom,#smRoom{min-width:260px;max-width:100%}
+.sp-days{display:flex;gap:6px;flex-wrap:wrap}
+.sp-day{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:#fff;border-radius:10px;padding:5px 10px;cursor:pointer;font:inherit;min-width:62px}
+.sp-day small{font-size:10.5px;color:var(--muted);text-transform:capitalize}
+.sp-day b{font-size:13px}
+.sp-day.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.sp-day.on small{color:#e0f7fa}
+.sp-check{display:flex;align-items:center;gap:6px;margin:0;font-weight:500;font-size:13.5px}
+.sp-check input{width:auto;margin:0}
+.sp-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.sp-side .panel{margin-bottom:14px}
+.sp-side h3{font-size:15px;margin:0 0 10px}
+.sp-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 10px;font-size:14px}
+.sp-head .ok{color:#047857}.sp-head .no{color:#b42318}
+.sp-legend{display:flex;gap:12px;font-size:12px;color:var(--muted-2)}
+.sp-legend>span{display:inline-flex;align-items:center;gap:5px}
+.sp-dot{width:12px;height:12px;border-radius:50%;display:inline-block;border:2px solid}
+.sp-dot.free,.sp-seat.free{background:#ecfdf5;border-color:#34d399;color:#047857}
+.sp-dot.busy,.sp-seat.busy{background:#e5e7eb;border-color:#cbd5e1;color:#94a3b8}
+.sp-dot.mine,.sp-seat.mine{background:var(--primary);border-color:var(--primary);color:#fff}
+.sp-plan{position:relative;width:100%;background:#fbfdfc;border:1px solid #cde9e2;border-radius:14px;
+  background-image:linear-gradient(#eef6f4 1px,transparent 1px),linear-gradient(90deg,#eef6f4 1px,transparent 1px);background-size:5% 8.33%;overflow:hidden;touch-action:manipulation}
+.sp-table{position:absolute;background:#e9d8c4;border:2px solid #c9a882;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#5b4632;box-shadow:0 2px 4px rgba(0,0,0,.08)}
+.sp-table.round{border-radius:50%}
+.sp-table.off{opacity:.4;border-style:dashed}
+.sp-table span{pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92%}
+.sp-seat{position:absolute;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;font:700 clamp(8px,1.1vw,12px) "Ubuntu Sans",sans-serif;padding:0;cursor:pointer;transition:transform .1s}
+button.sp-seat.free:hover{transform:scale(1.15);background:#d1fae5}
+.sp-seat.busy,.sp-seat.off{cursor:not-allowed}
+.sp-seat.plain{background:#fff;border-color:#c9a882;color:#a08060;cursor:default}
+.sp-plan.edit .sp-table{cursor:grab;touch-action:none}
+.sp-plan.edit .sp-table.sel{outline:3px solid var(--primary);outline-offset:2px}
+.sp-waitbox{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:14px 16px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa}
+.sp-waitbox p{margin:3px 0 0;font-size:13px;color:var(--muted-2)}
+.sp-quota{display:flex;justify-content:space-between;font-size:13px}
+.sp-qbar{height:8px;border-radius:99px;background:#e5e7eb;margin:6px 0 12px;overflow:hidden}
+.sp-qbar i{display:block;height:100%;background:linear-gradient(90deg,#34d399,var(--primary))}
+.sp-mine{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.sp-mine>div{display:flex;flex-direction:column;gap:3px}
+.sp-mine .status{align-self:flex-start}
+.sp-rules{margin:0;padding-left:18px;font-size:13px;color:var(--muted-2);display:flex;flex-direction:column;gap:6px}
+.sp-confirm{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.sp-confirm>div{background:var(--soft);border-radius:10px;padding:10px 12px}
+.sp-confirm small{display:block;font-size:11px;color:var(--muted)}
+.sp-ci{border-radius:14px;padding:18px 20px;margin:10px 0 18px;background:#f1f5f9;border:1px solid var(--line)}
+.sp-ci b{font-size:20px;display:block;margin-bottom:4px}
+.sp-ci p{margin:0 0 8px}
+.sp-ci.ok{background:#ecfdf5;border-color:#6ee7b7}.sp-ci.ok b{color:#047857}
+.sp-ci.bad{background:#fef2f2;border-color:#fecaca}.sp-ci.bad b{color:#b42318}
+.sp-seg{margin:6px 0 14px}
+.sp-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.sp-tools input,.sp-tools select{width:auto}
+.sp-tbl td{vertical-align:top;font-size:13px}
+.sp-edit{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}
+.sp-tform h3{margin:0 0 10px;font-size:15px}
+.sp-tform h4{margin:6px 0 8px;font-size:13px}
+.sp-tform label{display:block;font-size:12.5px;margin-bottom:8px}
+.sp-tform .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sp-tform hr{border:0;border-top:1px solid var(--line);margin:14px 0 10px}
+.sp-tform .actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.sp-rules-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+.sp-rules-grid .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.sp-rules-grid label{font-size:13px}
+.sp-rules-grid h3{margin:0 0 12px;font-size:15px}.sp-rules-grid h4{margin:14px 0 8px;font-size:13.5px}
+.sp-hours td{padding:4px 6px}.sp-hours input[type=time]{width:110px}
+@media (max-width:960px){
+  .sp-grid,.sp-edit,.sp-rules-grid{grid-template-columns:1fr}
+  .sp-bar{gap:8px}
+  #spRoom,#smRoom{min-width:0;width:100%}
+  .sp-bar>.sp-fld:first-child{flex:1 1 100%}
+  .sp-days{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:calc(100vw - 32px)}
+  .sp-day{flex:none}
+  .sp-fld select{min-width:120px}
+  .sp-plan{overflow-x:auto}
+  .sp-seat{font-size:9px;border-width:1.5px}
+  .sp-table{font-size:10px}
+}
+.sp-dot.wait,.sp-seat.wait{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+.sp-now{max-width:820px}
+.sp-mine .btn{white-space:nowrap;flex:none}

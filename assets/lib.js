@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=98';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=99';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -238,8 +238,8 @@ export function mountChrome(active = '') {
               <div class="mcol"><a href="atolyeler.html" class="mhead"><span data-group-menu="uzun">Uzun Dönem Sanat Eğitimleri</span><small data-group-note="uzun">Aylık ücretli</small></a><div id="ddPaid"></div></div>
               <span id="ddCustom" style="display:contents"></span>
             </div></div>
-          <div class="dd"><a href="studyo.html" class="dd-top ${['studyo', 'salon', 'sanatci'].includes(active) ? 'active' : ''}" aria-haspopup="true">Başvurular <span class="caret">⌄</span></a>
-            <div class="dd-menu"><a href="studyo.html">23 Nisan Müzik Stüdyosu<small class="dd-sub">Prova ve kayıt randevusu</small></a><a href="salon.html">Salon Tahsis Başvurusu<small class="dd-sub">Kurum ve kişiler için salon/sahne talebi</small></a><a href="sanatci.html">Sanatçı Başvurusu<small class="dd-sub">Belediye etkinliklerinde yer almak isteyen sanatçılar</small></a></div></div>
+          <div class="dd"><a href="studyo.html" class="dd-top ${['studyo', 'salon', 'sanatci', 'calisma'].includes(active) ? 'active' : ''}" aria-haspopup="true">Başvurular <span class="caret">⌄</span></a>
+            <div class="dd-menu"><a href="studyo.html">23 Nisan Müzik Stüdyosu<small class="dd-sub">Prova ve kayıt randevusu</small></a><a href="salon.html">Salon Tahsis Başvurusu<small class="dd-sub">Kurum ve kişiler için salon/sahne talebi</small></a><a href="sanatci.html">Sanatçı Başvurusu<small class="dd-sub">Belediye etkinliklerinde yer almak isteyen sanatçılar</small></a><a href="calisma.html">Kütüphane Çalışma Alanı<small class="dd-sub">Çalışma salonlarında sandalye rezervasyonu</small></a></div></div>
           <div class="dd"><a href="index.html#tesisler" class="dd-top ${active === 'tesis' ? 'active' : ''}" aria-haspopup="true">Tesisler <span class="caret">⌄</span></a>
             <div class="dd-menu mega" id="ddVen"><a href="index.html#tesisler">Tüm tesisler</a></div></div>
           <a href="haberler.html" ${active === 'haber' ? 'class="active"' : ''}>Haberler</a>
@@ -350,14 +350,15 @@ export const VENUE_KINDS = [['kulturevi', 'Kültürevleri', 'Sahneler, sanat mer
 /** Oturum durumuna göre sağ üstteki hesap menüsünü günceller. Profil ve admin bilgisini döndürür. */
 export async function initAccount() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) return { session: null, profile: null, isAdmin: false, isChecker: false, isStaff: false, isTech: false, isHallEditor: false };
-  const [{ data: profile }, { data: isAdmin }, { data: isChecker }, { data: isStaff }, { data: isTech }, { data: isHallEditor }] = await Promise.all([
+  if (!session) return { session: null, profile: null, isAdmin: false, isChecker: false, isStaff: false, isTech: false, isHallEditor: false, isStudyStaff: false };
+  const [{ data: profile }, { data: isAdmin }, { data: isChecker }, { data: isStaff }, { data: isTech }, { data: isHallEditor }, { data: isStudyStaff }] = await Promise.all([
     sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle(),
     sb.rpc('is_admin'),
     sb.rpc('is_checker'),
     sb.rpc('is_staff'),
     sb.rpc('is_tech'),
     sb.rpc('is_hall_editor'),
+    sb.rpc('is_study_staff'),
   ]);
   const name = profile?.first_name ? `${profile.first_name} ${profile.last_name}` : session.user.email;
   const wrap = $('#accWrap');
@@ -367,6 +368,7 @@ export async function initAccount() {
       <div class="acc-menu" id="accMenu">
         <a href="hesabim.html">Kayıtlarım ve Profilim</a>
         ${isTech ? '<a href="teknik.html">Teknik Ekip Programı</a>' : ''}
+        ${isStudyStaff ? '<a href="calisma-yonetim.html">Çalışma Alanı Yönetimi</a>' : ''}
         ${isChecker ? '<a href="yoklama.html">Bilet Kontrol / Yoklama</a>' : ''}
         ${isAdmin || isStaff ? '<a href="admin.html">Yönetim Paneli</a>' : isHallEditor ? '<a href="admin.html#track">Salon Takip Çizelgesi</a>' : ''}
         <button id="logoutBtn">Çıkış Yap</button>
@@ -375,7 +377,7 @@ export async function initAccount() {
     document.addEventListener('click', () => $('#accMenu')?.classList.remove('open'));
     $('#logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); location.href = 'index.html'; });
   }
-  return { session, profile, isAdmin: !!isAdmin, isChecker: !!isChecker, isStaff: !!isStaff, isTech: !!isTech, isHallEditor: !!isHallEditor };
+  return { session, profile, isAdmin: !!isAdmin, isChecker: !!isChecker, isStaff: !!isStaff, isTech: !!isTech, isHallEditor: !!isHallEditor, isStudyStaff: !!isStudyStaff };
 }
 
 export const fmtDate = (d) => d ? new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' }) : '';
