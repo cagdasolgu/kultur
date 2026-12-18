@@ -1,6 +1,6 @@
 // Çalışma alanı yönetimi — kütüphane personeli
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, qrDataUrl } from './lib.js?v=99';
-import { planHtml } from './calisma-plan.js?v=99';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, qrDataUrl } from './lib.js?v=100';
+import { planHtml } from './calisma-plan.js?v=100';
 
 mountChrome('calisma');
 const TZ = 'Europe/Istanbul';
@@ -56,7 +56,7 @@ function render() {
   const body = $('#smBody');
   if (view === 'staff') return renderStaff(body);
   if (view === 'bans') return renderBans(body);
-  if (!room) { body.innerHTML = '<div class="empty">Önce “+ Oda ekle” ile bir kütüphaneye çalışma odası ekleyin.</div>'; return; }
+  if (!room) { body.innerHTML = '<div class="empty">Önce “+ Çalışma alanı ekle” ile bir tesise (kütüphane, Pancar Deposu…) çalışma odası ekleyin.</div>'; return; }
   if (!set) { body.innerHTML = '<div class="empty">Bu oda rezervasyona kapalı. Yukarıdan “Rezervasyona açık” işaretleyin.</div>'; return; }
   if (view === 'day') return renderDay(body);
   if (view === 'plan') return renderPlan(body);
@@ -211,13 +211,13 @@ async function renderBans(body) {
 
 /* ---------- Yetkiler (genel yönetici) ---------- */
 async function renderStaff(body) {
-  const [{ data, error }, v] = await Promise.all([sb.rpc('study_staff_list'), sb.from('venues').select('id,name').eq('kind', 'kutuphane').order('sort').order('name')]);
+  const [{ data, error }, v] = await Promise.all([sb.rpc('study_staff_list'), sb.from('venues').select('id,name').eq('is_active', true).order('name')]);
   if (error) { body.innerHTML = `<p class="err">${esc(errMsg(error))}</p>`; return; }
   body.innerHTML = `<div class="panel" style="margin-bottom:14px"><h3>Personel ekle</h3>
-      <div class="sp-tools"><input id="stLogin" placeholder="Cep telefonu ya da e-posta" style="max-width:240px"><select id="stVenue"><option value="">Tüm kütüphaneler</option>${(v.data || []).map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><button class="btn sm" id="stAdd">Yetki ver</button></div>
-      <small class="muted">Personel yalnız yetkili olduğu kütüphanenin odalarını, planını, kurallarını ve rezervasyonlarını yönetir. Kişinin önce siteye üye olması gerekir.</small></div>
-    <div class="table-wrap"><table class="sp-tbl"><thead><tr><th>Kişi</th><th>Kütüphane</th><th></th></tr></thead><tbody>
-    ${(data || []).map((s) => `<tr><td>${esc(s.full_name)}<br><small class="muted">${esc(s.login)}</small></td><td>${esc(s.venue_name || 'Tüm kütüphaneler')}</td><td><button class="btn sm ghost" data-sdel="${s.id}">Kaldır</button></td></tr>`).join('')
+      <div class="sp-tools"><input id="stLogin" placeholder="Cep telefonu ya da e-posta" style="max-width:240px"><select id="stVenue"><option value="">Tüm tesisler</option>${(v.data || []).map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><button class="btn sm" id="stAdd">Yetki ver</button></div>
+      <small class="muted">Personel yalnız yetkili olduğu tesisin çalışma odalarını, planını, kurallarını ve rezervasyonlarını yönetir. Kişinin önce siteye üye olması gerekir.</small></div>
+    <div class="table-wrap"><table class="sp-tbl"><thead><tr><th>Kişi</th><th>Tesis</th><th></th></tr></thead><tbody>
+    ${(data || []).map((s) => `<tr><td>${esc(s.full_name)}<br><small class="muted">${esc(s.login)}</small></td><td>${esc(s.venue_name || 'Tüm tesisler')}</td><td><button class="btn sm ghost" data-sdel="${s.id}">Kaldır</button></td></tr>`).join('')
     || '<tr><td colspan="3" class="empty">Henüz personel yetkisi verilmedi.</td></tr>'}</tbody></table></div>`;
 }
 
@@ -233,22 +233,40 @@ $('#smOpen').addEventListener('change', async (e) => {
   toast(e.target.checked ? 'Oda rezervasyona açıldı.' : 'Oda rezervasyona kapatıldı.');
   loadRooms(room.room_id);
 });
-$('#smAddRoom').addEventListener('click', () => {
-  if (!venues.length) return toast('Yetkili olduğunuz kütüphane yok.', 'err');
-  $('#smmTitle').textContent = 'Çalışma odası ekle'; $('#smmSub').textContent = 'Oda eklenince rezervasyona açılır; ardından kat planını hazırlayın.';
-  $('#smmBody').innerHTML = `<form id="raForm"><label>Kütüphane<select id="raVenue">${venues.map((v) => `<option value="${v.venue_id}" ${room?.venue_id === v.venue_id ? 'selected' : ''}>${esc(v.venue_name)}</option>`).join('')}</select></label>
-    <label>Oda adı<input id="raName" maxlength="120" required placeholder="ör. Çalışma Salonu, 1. Kat Okuma Salonu"></label>
+$('#smAddRoom').addEventListener('click', async () => {
+  if (!venues.length) return toast('Yetkili olduğunuz tesis yok.', 'err');
+  $('#smmTitle').textContent = 'Çalışma alanı ekle'; $('#smmSub').textContent = 'Kütüphane, Pancar Deposu ya da herhangi bir tesis olabilir. Oda eklenince rezervasyona açılır; ardından kat planını hazırlayın.';
+  $('#smmBody').innerHTML = `<form id="raForm"><label>Tesis<select id="raVenue">${venues.map((v) => `<option value="${v.venue_id}" ${room?.venue_id === v.venue_id ? 'selected' : ''}>${esc(v.venue_name)}</option>`).join('')}</select></label>
+    <label>Oda<select id="raExist"></select></label>
+    <label id="raNameWrap">Yeni oda adı<input id="raName" maxlength="120" placeholder="ör. Çalışma Salonu, 1. Kat Okuma Salonu"></label>
     <div class="actions"><button class="btn ghost" type="button" data-close>Vazgeç</button><button class="btn" type="submit">Ekle</button></div></form>`;
   modal.classList.add('open');
-  $('#raName').focus();
+  await fillExisting();
+});
+async function fillExisting() {
+  const { data } = await sb.rpc('study_venue_rooms', { p_venue: +$('#raVenue').value });
+  $('#raExist').innerHTML = `<option value="">+ Yeni oda oluştur</option>${(data || []).map((r) => `<option value="${r.room_id}">${esc(r.room_name)} (mevcut oda)</option>`).join('')}`;
+  $('#raNameWrap').style.display = '';
+}
+$('#smmBody').addEventListener('change', (e) => {
+  if (e.target.id === 'raVenue') fillExisting();
+  if (e.target.id === 'raExist') $('#raNameWrap').style.display = e.target.value ? 'none' : '';
 });
 $('#smmBody').addEventListener('submit', async (e) => {
   if (e.target.id !== 'raForm') return;
   e.preventDefault();
-  const { data, error } = await sb.rpc('study_add_room', { p_venue: +$('#raVenue').value, p_name: $('#raName').value });
-  if (error) return toast(errMsg(error), 'err');
-  modal.classList.remove('open'); toast('Oda eklendi.'); view = 'plan';
-  await loadRooms(data);
+  const exist = +$('#raExist').value;
+  let rid = exist;
+  if (exist) {
+    const { error } = await sb.rpc('study_set_open', { p_room: exist, p_open: true });
+    if (error) return toast(errMsg(error), 'err');
+  } else {
+    const { data, error } = await sb.rpc('study_add_room', { p_venue: +$('#raVenue').value, p_name: $('#raName').value });
+    if (error) return toast(errMsg(error), 'err');
+    rid = data;
+  }
+  modal.classList.remove('open'); toast('Çalışma alanı eklendi.'); view = 'plan';
+  await loadRooms(rid);
 });
 
 $('#smBody').addEventListener('change', (e) => {

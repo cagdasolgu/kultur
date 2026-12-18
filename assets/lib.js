@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=99';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=100';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -239,7 +239,7 @@ export function mountChrome(active = '') {
               <span id="ddCustom" style="display:contents"></span>
             </div></div>
           <div class="dd"><a href="studyo.html" class="dd-top ${['studyo', 'salon', 'sanatci', 'calisma'].includes(active) ? 'active' : ''}" aria-haspopup="true">Başvurular <span class="caret">⌄</span></a>
-            <div class="dd-menu"><a href="studyo.html">23 Nisan Müzik Stüdyosu<small class="dd-sub">Prova ve kayıt randevusu</small></a><a href="salon.html">Salon Tahsis Başvurusu<small class="dd-sub">Kurum ve kişiler için salon/sahne talebi</small></a><a href="sanatci.html">Sanatçı Başvurusu<small class="dd-sub">Belediye etkinliklerinde yer almak isteyen sanatçılar</small></a><a href="calisma.html">Kütüphane Çalışma Alanı<small class="dd-sub">Çalışma salonlarında sandalye rezervasyonu</small></a></div></div>
+            <div class="dd-menu"><a href="studyo.html">23 Nisan Müzik Stüdyosu<small class="dd-sub">Prova ve kayıt randevusu</small></a><a href="salon.html">Salon Tahsis Başvurusu<small class="dd-sub">Kurum ve kişiler için salon/sahne talebi</small></a><a href="sanatci.html">Sanatçı Başvurusu<small class="dd-sub">Belediye etkinliklerinde yer almak isteyen sanatçılar</small></a><a href="calisma.html">Çalışma Alanı Rezervasyonu<small class="dd-sub">Kütüphane ve tesislerde sandalye ayırtma</small></a></div></div>
           <div class="dd"><a href="index.html#tesisler" class="dd-top ${active === 'tesis' ? 'active' : ''}" aria-haspopup="true">Tesisler <span class="caret">⌄</span></a>
             <div class="dd-menu mega" id="ddVen"><a href="index.html#tesisler">Tüm tesisler</a></div></div>
           <a href="haberler.html" ${active === 'haber' ? 'class="active"' : ''}>Haberler</a>

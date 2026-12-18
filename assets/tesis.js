@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, mountChrome, initAccount, cssUrl, fmtDate, requirementParts, CATALOG_URL, catalogSearchUrl } from './lib.js?v=99';
+import { sb, $, esc, errMsg, mountChrome, initAccount, cssUrl, fmtDate, requirementParts, CATALOG_URL, catalogSearchUrl } from './lib.js?v=100';
 
 mountChrome('tesis');
 initAccount();
@@ -36,7 +36,7 @@ if (v.error || !v.data) {
       </div>
     </div>
     ${rooms.some((r) => r.study_open) ? `<section class="block catalog-box sp-promo">
-      <div><h2>Çalışma alanında yer ayırtın</h2><p>Bu kütüphanenin çalışma alanında boş sandalyeleri görün, istediğiniz saat için yerinizi ayırtın.</p></div>
+      <div><h2>Çalışma alanında yer ayırtın</h2><p>Bu tesisin çalışma alanında boş sandalyeleri görün, istediğiniz saat için yerinizi ayırtın.</p></div>
       <a class="btn" href="calisma.html?oda=${rooms.find((r) => r.study_open).id}">Yer ayırt</a>
     </section>` : ''}
     ${t.kind === 'kutuphane' ? `<section class="block catalog-box">

@@ -1,6 +1,6 @@
 // Kütüphane çalışma alanı — sandalye rezervasyonu, yedek liste ve QR ile giriş onayı
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount } from './lib.js?v=99';
-import { planHtml } from './calisma-plan.js?v=99';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount } from './lib.js?v=100';
+import { planHtml } from './calisma-plan.js?v=100';
 
 mountChrome('calisma');
 const TZ = 'Europe/Istanbul';
