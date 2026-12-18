@@ -1,6 +1,6 @@
 // Kütüphane çalışma alanı — sandalye rezervasyonu, yedek liste ve QR ile giriş onayı
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount } from './lib.js?v=99';
-import { planHtml } from './calisma-plan.js?v=99';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount } from './lib.js?v=101';
+import { planHtml } from './calisma-plan.js?v=101';
 
 mountChrome('calisma');
 const TZ = 'Europe/Istanbul';
@@ -81,7 +81,8 @@ function days() {
   for (let i = 0; i <= n; i++) {
     const d = dKey(Date.now() + i * 864e5);
     const h = hours.find((x) => x.weekday === isoDow(d));
-    if (h?.is_open && (i > 0 || nowMin() < toMin(h.closes) - (set?.min_booking_min || 30))) out.push(d);
+    const lastEnd = isSlot() ? Math.max(...slotList().map((x) => toMin(x.end))) : toMin(h?.closes || '00:00') - (set?.min_booking_min || 30);
+    if (h?.is_open && (i > 0 || nowMin() < (isSlot() ? lastEnd - 15 : lastEnd))) out.push(d);
   }
   return out;
 }
@@ -108,7 +109,22 @@ function endOptions() {
   for (let m = startM + set.min_booking_min; m <= Math.min(close, startM + set.max_booking_min); m += 15) out.push(m);
   return out;
 }
+const isSlot = () => set?.booking_mode === 'dilim';
+const slotList = () => (set?.slots || []).slice().sort((a, b) => toMin(a.start) - toMin(b.start));
+const slotPast = (x) => day === dKey(Date.now()) && toMin(x.end) - 15 <= nowMin();
+function pickSlot() {
+  const list = slotList();
+  const cur = list.find((x) => toMin(x.start) === startM && toMin(x.end) === endM && !slotPast(x)) || list.find((x) => !slotPast(x));
+  startM = cur ? toMin(cur.start) : null; endM = cur ? toMin(cur.end) : null;
+  $('#spSlots').innerHTML = list.map((x) => {
+    const on = cur && x === cur, past = slotPast(x);
+    return `<button type="button" class="sp-day sp-slot${on ? ' on' : ''}" data-slot="${toMin(x.start)}|${toMin(x.end)}" ${past ? 'disabled' : ''}><small>${esc(x.label)}</small><b>${x.start}–${x.end}</b></button>`;
+  }).join('');
+}
 function pickDefaultTimes() {
+  document.querySelectorAll('.sp-free').forEach((el) => { el.style.display = isSlot() ? 'none' : ''; });
+  $('#spSlotFld').style.display = isSlot() ? '' : 'none';
+  if (isSlot()) return pickSlot();
   const so = startOptions();
   startM = so.includes(startM) ? startM : so[0] ?? null;
   const eo = endOptions();
@@ -179,8 +195,9 @@ function renderRules() {
   const hrs = hours.map((h) => `${wk[h.weekday - 1]} ${h.is_open ? `${h.opens.slice(0, 5)}–${h.closes.slice(0, 5)}` : 'kapalı'}`).join(' · ');
   $('#spRules').innerHTML = `
     ${set.info ? `<li>${esc(set.info)}</li>` : ''}
-    <li>Açık saatler: ${hrs}</li>
-    <li>Tek rezervasyon en fazla <b>${durTxt(set.max_booking_min)}</b>, haftada toplam en fazla <b>${set.week_hours} saat</b>.</li>
+    <li>${isSlot() ? 'Açık günler' : 'Açık saatler'}: ${isSlot() ? hours.map((h) => `${wk[h.weekday - 1]}${h.is_open ? '' : ' kapalı'}`).filter((x) => !x.endsWith('kapalı')).join(', ') : hrs}</li>
+    ${isSlot() ? `<li>Rezervasyon zaman dilimleriyle yapılır: ${slotList().map((x) => `${esc(x.label)} ${x.start}–${x.end}`).join(' · ')}.</li><li>Haftada toplam en fazla <b>${set.week_hours} saat</b>.</li>`
+      : `<li>Tek rezervasyon en fazla <b>${durTxt(set.max_booking_min)}</b>, haftada toplam en fazla <b>${set.week_hours} saat</b>.</li>`}
     <li>En fazla <b>${set.days_ahead} gün</b> sonrası için yer ayırtılabilir. Aynı anda tek yeriniz olabilir.</li>
     <li>Başlangıçtan sonra <b>${set.checkin_min} dakika</b> içinde masadaki QR kod okutulmazsa yer boşalır.</li>
     <li>${set.noshow_window_days} gün içinde ${set.noshow_limit} kez gelinmeyen rezervasyon, ${set.ban_days} gün rezervasyon yasağı getirir.</li>
@@ -196,6 +213,10 @@ $('#spRoom').addEventListener('change', async (e) => { room = rooms.find((r) => 
 $('#spDays').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-day]'); if (!b) return;
   day = b.dataset.day; renderDays(); pickDefaultTimes(); refresh();
+});
+$('#spSlots').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-slot]'); if (!b || b.disabled) return;
+  [startM, endM] = b.dataset.slot.split('|').map(Number); pickSlot(); refresh();
 });
 $('#spStart').addEventListener('change', (e) => { startM = +e.target.value; pickDefaultTimes(); refresh(); });
 $('#spEnd').addEventListener('change', (e) => { endM = +e.target.value; refresh(); });

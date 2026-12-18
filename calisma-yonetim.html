@@ -8,25 +8,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=99">
+<link rel="stylesheet" href="assets/style.css?v=101">
 </head>
 <body>
 <div id="site-header"></div>
 
 <main class="page sp-page">
   <div id="denied" class="empty" style="display:none;margin-top:40px">
-    Bu sayfa kütüphane personeli içindir. Yetki için yönetim panelini kullanan bir yöneticiye başvurun.
+    Bu sayfa çalışma alanı personeli içindir. Yetki için yönetim panelini kullanan bir yöneticiye başvurun.
   </div>
 
   <div id="app" style="display:none">
     <a class="back-link" id="toPanel" href="admin.html" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Yönetim Paneline dön</a>
     <h1 class="page-title">Çalışma Alanı Yönetimi</h1>
-    <p class="page-sub">Kütüphane çalışma odaları, masa yerleşimi, rezervasyon kuralları, gelmeyenler ve yedek liste.</p>
+    <p class="page-sub">Kütüphane ve diğer tesislerdeki çalışma odaları, masa yerleşimi, rezervasyon kuralları, gelmeyenler ve yedek liste.</p>
 
     <div class="sp-bar">
       <label class="sp-fld"><span>Çalışma odası</span><select id="smRoom"></select></label>
       <label class="sp-check" id="smOpenWrap"><input type="checkbox" id="smOpen"> Rezervasyona açık</label>
-      <button class="btn sm ghost" id="smAddRoom">+ Oda ekle</button>
+      <button class="btn sm ghost" id="smAddRoom">+ Çalışma alanı ekle</button>
       <a class="btn sm ghost" id="smPublic" href="calisma.html" target="_blank" rel="noopener">Kullanıcı sayfası ↗</a>
     </div>
 
@@ -48,6 +48,6 @@
 </div>
 
 <div id="site-footer"></div>
-<script type="module" src="assets/calisma-yonetim.js?v=99"></script>
+<script type="module" src="assets/calisma-yonetim.js?v=101"></script>
 </body>
 </html>
