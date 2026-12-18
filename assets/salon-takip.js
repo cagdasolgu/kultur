@@ -1,6 +1,6 @@
 // Yönetim paneli: Salon Takip Çizelgesi (birim içi salon tahsis listesi)
-import { sb, $, esc, errMsg, toast } from './lib.js?v=95';
-import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=95';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=96';
+import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=96';
 
 const TZ = { timeZone: 'Europe/Istanbul' };
 const GRP = { belediye: 'Belediye', dis: 'Dış kurum', kapali: 'Kapalı / rezerve' };
@@ -191,7 +191,7 @@ function cardHtml(a, addKey) {
   const head = a.title || a.org_name || (t.grp === 'kapali' ? t.name : '');
   return `<article class="bc g-${t.grp}${a.status === 'opsiyon' ? ' ops' : ''}" style="--c:${t.color}" data-a="${a.id}" tabindex="0" title="${miss.length ? esc('Eksik: ' + miss.join(', ')) : ''}">
     <div class="bc-top"><span class="bc-type">${esc(t.name)}</span>${a.status === 'opsiyon' ? '<span class="bc-ops">Opsiyon</span>' : ''}<span class="bc-time">${ICON.clock}${timeText(a)}</span>${addPill(addKey)}</div>
-    ${head && head !== t.name ? `<div class="bc-title">${esc(head)}</div>` : ''}
+    ${head && head !== t.name ? `<div class="bc-title" title="${esc(head)}">${esc(head)}</div>` : ''}
     ${a.title && a.org_name ? `<div class="bc-org">${esc(a.org_name)}</div>` : ''}
     ${!a.room_id && a.place && a.place !== 'Dış İşler' ? `<div class="bc-org">📍 ${esc(a.place)}</div>` : a.room_id && !trackRooms().some((r) => r.id === a.room_id) ? `<div class="bc-org">📍 ${esc(roomName(a))}</div>` : ''}
     ${a.contact_name || a.contact_phone ? `<div class="bc-who">${esc(a.contact_name || '')}${a.contact_phone ? ` · <a href="tel:${esc(a.contact_phone)}">${esc(a.contact_phone)}</a>` : ''}</div>` : ''}

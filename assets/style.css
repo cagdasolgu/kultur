@@ -1951,7 +1951,7 @@ img.logo-wait{visibility:hidden;min-width:150px}
     .bd-cell .pl:not(.cmt)>span{display:none}
     .bd-cell .pl:not(.cmt){padding:3px 5px}
   }
-  @container (max-width:200px){.bd-cell .bc-title{-webkit-line-clamp:1}}
+  .bd-cell .bc-title{-webkit-line-clamp:1}
   .bd-cell>.bc:last-child,.bd-cell>.bd-sess:last-child{margin-bottom:0}
   /* boş hücre: "+ Ekle" hücrenin tamamını kaplar, satırı uzatmaz */
   .bd tbody td .bd-add{position:absolute;inset:6px;width:auto;height:auto;display:flex;align-items:center;justify-content:center}
