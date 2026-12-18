@@ -1,6 +1,6 @@
 // Yönetim paneli: Salon Takip Çizelgesi (birim içi salon tahsis listesi)
-import { sb, $, esc, errMsg, toast } from './lib.js?v=93';
-import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=93';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=94';
+import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=94';
 
 const TZ = { timeZone: 'Europe/Istanbul' };
 const GRP = { belediye: 'Belediye', dis: 'Dış kurum', kapali: 'Kapalı / rezerve' };
