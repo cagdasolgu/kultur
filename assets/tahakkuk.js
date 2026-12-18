@@ -1,7 +1,7 @@
 // Yönetim paneli: Salon Takip Çizelgesi > Tahakkuk
 // Dış kurumlara verilen ücretli salonlarda belediye gelir sistemindeki tahakkuk ve tahsilat durumu.
 // Veri: tahakkuk-senkron edge function'ı (belediye API'si, saatlik), Excel/CSV yükleme (fin_import) ya da elle giriş.
-import { sb, $, esc, errMsg, toast } from './lib.js?v=95';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=96';
 
 const TZ = { timeZone: 'Europe/Istanbul' };
 const money = (n) => Number(n || 0).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 2 });

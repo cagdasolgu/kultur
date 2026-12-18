@@ -1,6 +1,6 @@
 // Teknik ekip programı: kendi görevlerim, ekip takvimi ve (sorumlu için) görev dağıtımı.
 // Görevler Salon Takip Çizelgesi kayıtlarına ve Yıllık Etkinlik Planı etkinliklerine bağlanır.
-import { sb, $, esc, errMsg, toast, mountChrome, initAccount, calButton } from './lib.js?v=95';
+import { sb, $, esc, errMsg, toast, mountChrome, initAccount, calButton } from './lib.js?v=96';
 
 mountChrome();
 
