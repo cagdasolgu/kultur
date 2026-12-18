@@ -1,6 +1,6 @@
 // Yönetim paneli: Salon Takip Çizelgesi (birim içi salon tahsis listesi)
-import { sb, $, esc, errMsg, toast } from './lib.js?v=97';
-import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=97';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=98';
+import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=98';
 
 const TZ = { timeZone: 'Europe/Istanbul' };
 const GRP = { belediye: 'Belediye', dis: 'Dış kurum', kapali: 'Kapalı / rezerve' };
@@ -217,11 +217,11 @@ function renderBoard() {
         ${canEdit(c.room) ? `<button type="button" class="bd-add" data-new="${d}|${c.key}">+ Ekle</button>` : ''}</td>`;
     }).join('');
     return `<tr class="${wd >= 5 ? 'we' : ''}${wd === 0 ? ' mon' : ''}${d === today ? ' today' : ''}${d < today ? ' past' : ''}" id="bd-${d}">
-      <th class="bd-day"><b>${dt.toLocaleDateString('tr-TR', { day: 'numeric', ...TZ })}</b><span>${dt.toLocaleDateString('tr-TR', { weekday: 'long', ...TZ })}</span>${d === today ? '<em>Bugün</em>' : ''}</th>${cells}</tr>`;
+      <th class="bd-day"><b>${dt.toLocaleDateString('tr-TR', { day: 'numeric', ...TZ })}</b><span class="wd-l">${dt.toLocaleDateString('tr-TR', { weekday: 'long', ...TZ })}</span><span class="wd-s">${dt.toLocaleDateString('tr-TR', { weekday: 'short', ...TZ })}</span>${d === today ? '<em>Bugün</em>' : ''}</th>${cells}</tr>`;
   }).join('');
   const legend = `<div class="bd-legend"><span><i style="background:#2563eb"></i>Belediye</span><span><i style="background:#ea580c"></i>Dış kurum</span><span><i style="background:#dc2626"></i>Kapalı / rezerve</span><span><i class="ops"></i>Opsiyon</span>
     <span class="sep"></span><span class="pl ok">${ICON.doc}<span>tamam</span></span><span class="pl warn">${ICON.doc}<span>eksik</span></span><span class="pl bad">${ICON.pay}<span>tahakkuk yok / gecikti</span></span><span class="pl warn">${ICON.pay}<span>tahakkuk ✓ ödenmedi</span></span><span class="muted" style="font-size:11.5px">Rozetlere tıklayarak durumu hızlıca değiştirebilirsiniz.</span></div>`;
-  $('#trBody').innerHTML = `${legend}<div class="bd-wrap" id="bdWrap"><table class="bd"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+  $('#trBody').innerHTML = `${legend}<div class="bd-wrap" id="bdWrap"><table class="bd" style="--ncol:${cols.length}"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   if (ym === today.slice(0, 7)) requestAnimationFrame(() => { const r = document.getElementById(`bd-${today}`), w = $('#bdWrap'); if (r && w) w.scrollTop = r.offsetTop - w.querySelector('thead').offsetHeight - 4; });
 }
 async function quickToggle(btn) {

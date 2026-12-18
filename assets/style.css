@@ -1971,3 +1971,39 @@ img.logo-wait{visibility:hidden;min-width:150px}
   .bd tbody td.has .pl.add{color:var(--primary);border-color:#cde9e2;background:#fff}
   .bd tbody td .bd-add{border-color:#d9efe9;color:#9ca3af}
 }
+
+.bd .bd-day .wd-s{display:none}
+/* ===== Salon takip — mobil: üst kısım sıkı, dar tarih sütunu, geniş salon sütunları ===== */
+@media (max-width:720px){
+  #tab-track .tr-top{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px}
+  #tab-track .tr-month{gap:4px}
+  #tab-track .tr-month b{font-size:15px;min-width:0;white-space:nowrap}
+  #tab-track .tr-month .nav-btn{width:30px;height:30px}
+  #tab-track .tr-month #trToday{padding:5px 8px;font-size:12px;white-space:nowrap}
+  #tab-track .tr-act{grid-column:2;grid-row:1;width:auto;margin:0;gap:4px}
+  #tab-track .tr-act #trCsv,#tab-track .tr-act #trPrint{font-size:0;width:34px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+  #tab-track .tr-act #trCsv::before{content:"⤓";font-size:16px}
+  #tab-track .tr-act #trPrint::before{content:"⎙";font-size:17px}
+  #tab-track .tr-act #trNew{padding:0 11px;height:34px;font-size:0;white-space:nowrap}
+  #tab-track .tr-act #trNew::before{content:"+ Yeni";font-size:13px}
+  #tab-track .tr-act #trCsv,#tab-track .tr-act #trPrint{width:30px;height:34px}
+  #tab-track .tr-seg{grid-column:1/-1;display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0;padding:3px}
+  #tab-track .tr-seg::-webkit-scrollbar{display:none}
+  #tab-track .tr-seg button{white-space:nowrap;padding:6px 10px;flex:none}
+  .bd-legend{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px 10px;font-size:11px;margin-bottom:6px;padding-bottom:2px}
+  .bd-legend::-webkit-scrollbar{display:none}
+  .bd-legend>span{flex:none;white-space:nowrap}
+  .bd-legend>.muted{display:none}
+  .bd-wrap{max-height:calc(100vh - 150px)}
+  table.bd{min-width:0;width:calc(52px + var(--ncol) * 215px)}
+  .bd .bd-corner,.bd .bd-day{width:52px}
+  .bd .bd-day{padding:8px 4px 8px 8px}
+  .bd .bd-day b{font-size:18px}
+  .bd .bd-day .wd-l{display:none}
+  .bd .bd-day .wd-s{display:block;font-size:10.5px}
+  .bd .bd-day em{font-size:8.5px;padding:1px 5px;margin-top:4px}
+  .bd thead th{padding:9px 10px 8px}
+  .bd-cell .bc-title{-webkit-line-clamp:2;font-size:12.5px}
+  .bd-cell{height:134px}
+  .bd td.multi .bc-title{-webkit-line-clamp:2;padding-right:22px}
+}
