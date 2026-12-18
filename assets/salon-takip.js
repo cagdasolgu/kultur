@@ -1,6 +1,6 @@
 // Yönetim paneli: Salon Takip Çizelgesi (birim içi salon tahsis listesi)
-import { sb, $, esc, errMsg, toast } from './lib.js?v=89';
-import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=89';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=90';
+import { finState, FIN, renderFin, bindFin } from './tahakkuk.js?v=90';
 
 const TZ = { timeZone: 'Europe/Istanbul' };
 const GRP = { belediye: 'Belediye', dis: 'Dış kurum', kapali: 'Kapalı / rezerve' };
@@ -20,6 +20,7 @@ let ym = ymd(Date.now()).slice(0, 7);          // gösterilen ay: YYYY-MM
 let view = 'grid';
 let rooms = [], types = [], allocs = [], sess = [];
 let techAsg = [], techNames = {};
+let cmtCount = {};   // kayıt başına not sayısı
 // Yetki: genel yönetici her yerde; sahne yetkilisi yalnız kendi sahnelerinde (null = Dış İşler / salon dışı)
 let access = { admin: true, rooms: new Set(), outside: false };
 export function setTrackAccess(a) { access = a; applyAccessUi(); }
@@ -104,6 +105,12 @@ async function loadMonth() {
   ]);
   techAsg = ta.data || [];
   if (tt.data) techNames = Object.fromEntries(tt.data.map((t) => [t.user_id, t.full_name.split(' ')[0]]));
+  cmtCount = {};
+  const ids = (a.data || []).map((x) => x.id);
+  for (let i = 0; i < ids.length; i += 300) {
+    const { data: cm } = await sb.from('hall_alloc_comments').select('alloc_id').in('alloc_id', ids.slice(i, i + 300));
+    (cm || []).forEach((c) => { cmtCount[c.alloc_id] = (cmtCount[c.alloc_id] || 0) + 1; });
+  }
   if (a.error) { $('#trBody').innerHTML = `<p class="empty">${esc(errMsg(a.error))}</p>`; return false; }
   allocs = a.data || [];
   sess = (s.data || []).map((x) => ({ ...x, room: x.room_id || x.workshops?.room_id, title: x.workshops?.title || 'Kurs' })).filter((x) => x.room);
@@ -171,6 +178,7 @@ function pills(a, t) {
   }
   else if (a.hall_paid === false) out.push(P('off', ICON.pay, 'Ücretsiz', '', 'Salon ücretsiz'));
   else if (t.grp === 'dis') out.push(P('warn', ICON.pay, 'Ücret?', '', 'Salon ücret bilgisi girilmedi'));
+  if (cmtCount[a.id]) out.push(`<span class="pl cmt" title="${cmtCount[a.id]} not — görmek için kayda tıklayın">💬<span>${cmtCount[a.id]}</span></span>`);
   return `<div class="pls">${out.join('')}</div>`;
 }
 function cardHtml(a) {
@@ -416,8 +424,44 @@ async function loadExtra(a) {
     ${app.data ? `<div class="info" style="font-size:13px">Bu kayıt <b>${esc(app.data.app_no)}</b> numaralı çevrimiçi başvurudan oluştu. Başvuru iptal edilirse kayıt da iptal olur.</div>` : ''}
     <details class="tr-log"><summary>Değişiklik geçmişi</summary><ol class="hist">${(log || []).map((l) => `<li><b>${{ ekle: 'Eklendi', degistir: 'Değiştirildi', sil: 'Silindi' }[l.action]}</b>
       <span class="muted">${esc(who(l.by_user))} · ${new Date(l.at).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short', ...TZ })}</span>
-      ${l.action === 'degistir' ? `<div class="muted">${Object.keys(l.changes).map((k) => esc(FL[k] || k)).join(', ')}</div>` : ''}</li>`).join('')}</ol></details>`;
+      ${l.action === 'degistir' ? `<div class="muted">${Object.keys(l.changes).map((k) => esc(FL[k] || k)).join(', ')}</div>` : ''}</li>`).join('')}</ol></details>
+    <div class="al-cmts" id="alCmts"><p class="muted">Ekip notları yükleniyor…</p></div>`;
+  loadComments(a);
 }
+
+/* ---------- Kayıt notları: çizelgeyi gören herkes ekler (yetkisiz sahnelerde de) ---------- */
+async function loadComments(a) {
+  const { data, error } = await sb.rpc('hall_comments', { p_alloc: a.id });
+  if (editing?.id !== a.id || !$('#alCmts')) return;
+  const list = data || [];
+  cmtCount[a.id] = list.length;
+  $('#alCmts').innerHTML = `<div class="f-sec">Ekip notları${list.length ? ` <span class="muted">(${list.length})</span>` : ''}</div>
+    ${error ? `<p class="err">${esc(errMsg(error))}</p>` : ''}
+    <ol class="cmt-list">${list.map((c) => `<li><div class="cmt-h"><b>${esc(c.author)}</b><span class="muted">${new Date(c.created_at).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short', ...TZ })}</span>
+      ${c.mine || access.admin ? `<button type="button" class="cmt-del" data-cdel="${c.id}" title="Notu sil">Sil</button>` : ''}</div><p>${esc(c.body)}</p></li>`).join('')
+      || '<li class="muted" style="list-style:none">Henüz not yok.</li>'}</ol>
+    <div class="cmt-add"><textarea id="alCmt" rows="2" maxlength="1000" placeholder="Not ekleyin: ör. ses masası sahnede kalacak, giriş saati değişti…"></textarea>
+      <button type="button" class="btn sm" id="alCmtAdd">Not ekle</button></div>`;
+}
+$('#alExtra').addEventListener('click', async (e) => {
+  if (!editing) return;
+  if (e.target.id === 'alCmtAdd') {
+    const body = $('#alCmt').value.trim(); if (!body) return toast('Notu yazın.', 'err');
+    e.target.disabled = true;
+    const { error } = await sb.from('hall_alloc_comments').insert({ alloc_id: editing.id, body });
+    e.target.disabled = false;
+    if (error) return toast(errMsg(error), 'err');
+    toast('Not eklendi.'); await loadComments(editing); refreshCard(editing); return;
+  }
+  const d = e.target.closest('[data-cdel]');
+  if (d) {
+    if (d.dataset.sure !== '1') { d.dataset.sure = '1'; d.textContent = 'Silinsin mi?'; return; }
+    const { error } = await sb.from('hall_alloc_comments').delete().eq('id', +d.dataset.cdel);
+    if (error) return toast(errMsg(error), 'err');
+    await loadComments(editing); refreshCard(editing);
+  }
+});
+function refreshCard(a) { const c = document.querySelector(`.bc[data-a="${a.id}"]`); if (c) c.outerHTML = cardHtml(a); }
 
 /** Tahakkuk alanları; sistemden gelen tutarlar formdan yazılmaz */
 function finFields(hallPaid) {

@@ -1912,3 +1912,14 @@ img.logo-wait{visibility:hidden;min-width:150px}
 .perm-chip b{font-size:13px}.perm-chip small{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .perm-chip button{border:0;background:none;color:#b91c1c;font-weight:700;cursor:pointer;font-size:13px;white-space:nowrap}
 .perm-add{display:flex;gap:6px}.perm-add input{flex:1;min-width:0;font-size:13px}
+
+/* Salon takip: kayıt notları */
+.pl.cmt{background:#eef2ff;color:#3730a3}
+.al-cmts{margin-top:14px}
+.cmt-list{list-style:none;padding:0;margin:6px 0 8px;display:flex;flex-direction:column;gap:6px}
+.cmt-list li{background:var(--soft,#f3f8f9);border-radius:10px;padding:7px 10px}
+.cmt-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:12.5px}
+.cmt-h .muted{font-size:11.5px}
+.cmt-list p{margin:3px 0 0;font-size:13.5px;white-space:pre-wrap}
+.cmt-del{margin-left:auto;border:0;background:none;color:#b91c1c;font-size:12px;cursor:pointer}
+.cmt-add{display:flex;gap:6px;align-items:flex-end}.cmt-add textarea{flex:1;min-width:0}
