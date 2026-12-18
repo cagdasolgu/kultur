@@ -1,5 +1,5 @@
 // Yönetim paneli: sanatçı başvuruları (değerlendirme, sanatçı havuzu, etkinlik için seçme, puan / etiket / iç not)
-import { sb, $, esc, errMsg, toast } from './lib.js?v=93';
+import { sb, $, esc, errMsg, toast } from './lib.js?v=94';
 
 const TZ = { timeZone: 'Europe/Istanbul' };
 const ST = {

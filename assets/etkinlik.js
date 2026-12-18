@@ -1,5 +1,5 @@
 // Kültür-sanat etkinlikleri (sinema, tiyatro, konser, Pancar Deposu) — bilet.nilufer.bel.tr'den günde üç kez çekilir.
-import { sb, esc, $, errMsg, mountChrome, initAccount, eventCard, isUpcoming, dayKey, fmtDay, registerDepts } from './lib.js?v=93';
+import { sb, esc, $, errMsg, mountChrome, initAccount, eventCard, isUpcoming, dayKey, fmtDay, registerDepts } from './lib.js?v=94';
 
 mountChrome('etkinlik');
 initAccount();
