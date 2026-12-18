@@ -1,4 +1,4 @@
-import { sb, $, esc, errMsg, mountChrome, NEIGHBORHOODS } from './lib.js?v=92';
+import { sb, $, esc, errMsg, mountChrome, NEIGHBORHOODS } from './lib.js?v=93';
 
 mountChrome();
 const token = new URLSearchParams(location.search).get('k') || '';
