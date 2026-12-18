@@ -1,6 +1,6 @@
 // Çalışma alanı yönetimi — kütüphane personeli
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, qrDataUrl } from './lib.js?v=101';
-import { planHtml, freeSpot, MARGIN } from './calisma-plan.js?v=101';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, qrDataUrl } from './lib.js?v=103';
+import { planHtml, freeSpot, MARGIN } from './calisma-plan.js?v=103';
 
 mountChrome('calisma');
 const TZ = 'Europe/Istanbul';

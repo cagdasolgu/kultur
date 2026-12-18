@@ -1,6 +1,6 @@
 // Kütüphane çalışma alanı — sandalye rezervasyonu, yedek liste ve QR ile giriş onayı
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount } from './lib.js?v=101';
-import { planHtml } from './calisma-plan.js?v=101';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount } from './lib.js?v=103';
+import { planHtml } from './calisma-plan.js?v=103';
 
 mountChrome('calisma');
 const TZ = 'Europe/Istanbul';
@@ -72,7 +72,7 @@ async function loadRoom() {
   if (!days().includes(day)) day = days()[0] || dKey(Date.now());
   renderDays();
   pickDefaultTimes();
-  await refresh();
+  await refresh(true);
 }
 
 /* ---------- Gün ve saat seçimi ---------- */
@@ -135,20 +135,71 @@ function pickDefaultTimes() {
 }
 
 /* ---------- Plan ---------- */
-async function refresh() {
+let dayBusy = [], dayKeyLoaded = '';
+/** Günün tüm dolu aralıklarını bir kez çeker; saat değişince plan yerelden, anında güncellenir */
+async function refresh(force = false) {
+  const key = `${room?.id}|${day}`;
+  if (room && (force || key !== dayKeyLoaded)) {
+    const s = at(day, 0), e = new Date(s.getTime() + 864e5);
+    const { data } = await sb.rpc('study_busy', { p_room: room.id, p_from: s.toISOString(), p_to: e.toISOString() });
+    dayBusy = (data || []).map((b) => ({ t: b.table_id, n: b.seat_no, s: Date.parse(b.starts_at), e: Date.parse(b.ends_at), mine: b.mine }));
+    dayKeyLoaded = key;
+    $('#spTl').innerHTML = '';   // doluluk çubuğu yeni veriyle yeniden çizilsin
+  }
+  draw();
+}
+const busyIn = (s, e) => dayBusy.filter((b) => b.s < e && b.e > s);
+const totalSeats = () => tables.reduce((n, t) => n + t.seats, 0);
+/** Günün açık saatleri boyunca 15 dakikalık doluluk çubuğu ve kaydırmalı saat seçici */
+function renderTimeline() {
+  const box = $('#spTl');
+  const h = dayHours();
+  if (!box) return;
+  if (isSlot() || !h?.is_open || startM == null || !tables.length) { box.innerHTML = ''; return; }
+  const so = startOptions(); if (!so.length) { box.innerHTML = ''; return; }
+  // Çubuk yalnız alanın açık olduğu saatleri gösterir; bugün için geçmiş saatler atlanır
+  const isToday = day === dKey(Date.now());
+  const open = Math.max(toMin(h.opens), isToday ? Math.floor(nowMin() / 60) * 60 : 0), close = toMin(h.closes), total = totalSeats(), span = close - open;
+  const segs = [];
+  for (let m = open; m < close; m += 15) {
+    const s = at(day, m).getTime(), taken = new Set(busyIn(s, s + 15 * 60e3).map((b) => `${b.t}|${b.n}`)).size;
+    const free = total - taken, r = total ? free / total : 0;
+    const past = day === dKey(Date.now()) && m + 15 <= nowMin();
+    segs.push(`<i class="${past ? 'past' : r === 0 ? 'full' : r < 0.25 ? 'low' : r < 0.6 ? 'mid' : 'ok'}" style="left:${((m - open) / span) * 100}%;width:${(15 / span) * 100}%" title="${hm(m)} · ${free} boş"></i>`);
+  }
+  const ticks = [];
+  for (let m = Math.ceil(open / 60) * 60; m <= close; m += 60) ticks.push(`<span style="left:${((m - open) / span) * 100}%">${String(m / 60).padStart(2, '0')}</span>`);
+  box.innerHTML = `<div class="sp-tl-head"><b>Saat seçin</b><span class="muted">Çubuğu kaydırın; sandalyeler seçtiğiniz saate göre anında güncellenir.</span></div>
+    <div class="sp-tl-track"><div class="sp-tl-bars">${segs.join('')}</div>
+      <div class="sp-tl-sel" id="spTlSel"></div>
+      <div class="sp-tl-hit" id="spTlRange" tabindex="0" role="slider" aria-label="Başlangıç saati" aria-valuemin="${so[0]}" aria-valuemax="${so.at(-1)}" aria-valuenow="${startM}" aria-valuetext="${hm(startM)}"></div>
+    </div>
+    <div class="sp-tl-ticks">${ticks.join('')}</div>
+    <div class="sp-tl-legend"><span><i class="ok"></i>Bol yer</span><span><i class="mid"></i>Yarı dolu</span><span><i class="low"></i>Az yer</span><span><i class="full"></i>Dolu</span></div>`;
+  box.dataset.open = open; box.dataset.span = span; box.dataset.min = so[0]; box.dataset.max = so.at(-1);
+  placeSel();
+}
+function placeSel() {
+  const box = $('#spTl'), sel = $('#spTlSel'); if (!sel) return;
+  const open = +box.dataset.open, span = +box.dataset.span;
+  sel.style.left = `${((startM - open) / span) * 100}%`; sel.style.width = `${((endM - startM) / span) * 100}%`;
+  sel.innerHTML = `<b>${hm(startM)}–${hm(endM)}</b>`;
+  const r = $('#spTlRange'); if (r) { r.setAttribute('aria-valuenow', startM); r.setAttribute('aria-valuetext', `${hm(startM)}–${hm(endM)}`); }
+}
+function draw() {
   const msg = $('#spMsg');
   msg.style.display = 'none';
   if (!set?.is_open) { msg.textContent = 'Bu çalışma alanında rezervasyon şu an kapalı.'; msg.style.display = ''; }
   if (startM == null || endM == null) {
-    $('#spPlan').innerHTML = '<div class="empty">Bu gün için uygun saat kalmadı. Başka bir gün seçin.</div>'; $('#spFree').textContent = ''; $('#spWait').innerHTML = ''; return;
+    $('#spPlan').innerHTML = '<div class="empty">Bu gün için uygun saat kalmadı. Başka bir gün seçin.</div>'; $('#spFree').textContent = ''; $('#spWait').innerHTML = ''; $('#spTl').innerHTML = ''; return;
   }
   const s = at(day, startM), e = at(day, endM);
-  const { data } = await sb.rpc('study_busy', { p_room: room.id, p_from: s.toISOString(), p_to: e.toISOString() });
-  busy = (data || []).map((b) => ({ t: b.table_id, n: b.seat_no, mine: b.mine }));
+  busy = busyIn(s.getTime(), e.getTime());
   const state = (t, no) => { const b = busy.find((x) => x.t === t.id && x.n === no); return b ? (b.mine ? 'mine' : 'busy') : set.is_open ? 'free' : 'off'; };
-  if (!tables.length) { $('#spPlan').innerHTML = '<div class="empty">Bu alanın kat planı henüz hazırlanmadı.</div>'; $('#spFree').textContent = ''; return; }
+  if (!tables.length) { $('#spPlan').innerHTML = '<div class="empty">Bu alanın kat planı henüz hazırlanmadı.</div>'; $('#spFree').textContent = ''; $('#spTl').innerHTML = ''; return; }
+  if (!$('#spTlRange')) renderTimeline(); else placeSel();
   $('#spPlan').innerHTML = planHtml(tables, set.plan_w, set.plan_h, state);
-  const total = tables.reduce((n, t) => n + t.seats, 0), taken = busy.length, free = total - taken;
+  const total = totalSeats(), taken = new Set(busy.map((b) => `${b.t}|${b.n}`)).size, free = total - taken;
   $('#spFree').innerHTML = `${fDay(s)}, ${hm(startM)}–${hm(endM)}: <span class="${free ? 'ok' : 'no'}">${free} boş sandalye</span> <span class="muted">/ ${total}</span>`;
   $('#spWait').innerHTML = !free && set.is_open
     ? `<div class="sp-waitbox"><div><b>Seçtiğiniz saatlerde boş yer yok.</b><p>Yedek listeye yazılın; bir yer boşalınca size otomatik verilir ve SMS ile haber verilir.</p></div><button class="btn" id="spJoin">Yedek listeye yazıl</button></div>` : '';
@@ -209,17 +260,47 @@ const modal = $('#spModal');
 modal.addEventListener('click', (e) => { if (e.target === modal || e.target.closest('[data-close]')) modal.classList.remove('open'); });
 const needLogin = () => { location.href = `giris.html?next=${encodeURIComponent('calisma.html')}`; };
 
-$('#spRoom').addEventListener('change', async (e) => { room = rooms.find((r) => r.id === +e.target.value); await loadRoom(); loadMine(); });
+$('#spRoom').addEventListener('change', async (e) => { room = rooms.find((r) => r.id === +e.target.value); $('#spTl').innerHTML = ''; await loadRoom(); loadMine(); });
 $('#spDays').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-day]'); if (!b) return;
-  day = b.dataset.day; renderDays(); pickDefaultTimes(); refresh();
+  day = b.dataset.day; renderDays(); pickDefaultTimes(); $('#spTl').innerHTML = ''; refresh();
 });
 $('#spSlots').addEventListener('click', (e) => {
   const b = e.target.closest('[data-slot]'); if (!b || b.disabled) return;
-  [startM, endM] = b.dataset.slot.split('|').map(Number); pickSlot(); refresh();
+  [startM, endM] = b.dataset.slot.split('|').map(Number); pickSlot(); draw();
 });
-$('#spStart').addEventListener('change', (e) => { startM = +e.target.value; pickDefaultTimes(); refresh(); });
-$('#spEnd').addEventListener('change', (e) => { endM = +e.target.value; refresh(); });
+$('#spStart').addEventListener('change', (e) => { startM = +e.target.value; pickDefaultTimes(); syncRange(); draw(); });
+$('#spEnd').addEventListener('change', (e) => { endM = +e.target.value; draw(); });
+const syncRange = () => placeSel();
+// Kaydırmalı saat: çubukta sürükle / dokun ya da ok tuşları; başlangıç değişir, süre korunur; plan anında yerelden çizilir
+function setStart(m) {
+  const box = $('#spTl'), min = +box.dataset.min, max = +box.dataset.max;
+  m = Math.max(min, Math.min(max, Math.round(m / 15) * 15));
+  if (m === startM) return;
+  const dur = (endM ?? startM + 60) - startM;
+  startM = m;
+  const close = toMin(dayHours().closes);
+  endM = Math.min(close, startM + Math.max(set.min_booking_min, Math.min(dur, set.max_booking_min)));
+  if (endM - startM < set.min_booking_min) endM = startM + set.min_booking_min;
+  pickDefaultTimes(); draw();
+}
+let tlDrag = null;
+const tlMin = (e) => { const box = $('#spTl'), r = $('#spTlRange').getBoundingClientRect(); const dur = endM - startM;
+  return +box.dataset.open + ((e.clientX - r.left) / r.width) * +box.dataset.span - (tlDrag?.grab ?? dur / 2); };
+$('#spTl').addEventListener('pointerdown', (e) => {
+  if (e.target.id !== 'spTlRange') return;
+  const box = $('#spTl'), r = e.target.getBoundingClientRect(), at0 = +box.dataset.open + ((e.clientX - r.left) / r.width) * +box.dataset.span;
+  tlDrag = { grab: at0 >= startM && at0 <= endM ? at0 - startM : (endM - startM) / 2 };
+  e.target.setPointerCapture(e.pointerId); setStart(tlMin(e));
+});
+$('#spTl').addEventListener('pointermove', (e) => { if (tlDrag) setStart(tlMin(e)); });
+$('#spTl').addEventListener('pointerup', () => { tlDrag = null; });
+$('#spTl').addEventListener('pointercancel', () => { tlDrag = null; });
+$('#spTl').addEventListener('keydown', (e) => {
+  if (e.target.id !== 'spTlRange') return;
+  const d = { ArrowRight: 15, ArrowUp: 15, ArrowLeft: -15, ArrowDown: -15, PageUp: 60, PageDown: -60 }[e.key];
+  if (d) { e.preventDefault(); setStart(startM + d); }
+});
 
 $('#spPlan').addEventListener('click', (e) => {
   const s = e.target.closest('button.sp-seat'); if (!s || s.disabled) return;
@@ -241,10 +322,10 @@ $('#spmBody').addEventListener('click', async (e) => {
   b.disabled = true;
   const { error } = await sb.rpc('study_book', { p_table: tid, p_seat: no, p_start: at(day, startM).toISOString(), p_end: at(day, endM).toISOString() });
   b.disabled = false;
-  if (error) { toast(errMsg(error), 'err'); refresh(); return; }
+  if (error) { toast(errMsg(error), 'err'); refresh(true); return; }
   modal.classList.remove('open');
   toast('Yeriniz ayrıldı.');
-  refresh(); loadMine();
+  refresh(true); loadMine();
 });
 $('#spWait').addEventListener('click', async (e) => {
   if (!e.target.closest('#spJoin')) return;
@@ -252,7 +333,7 @@ $('#spWait').addEventListener('click', async (e) => {
   const { error } = await sb.rpc('study_wait_join', { p_room: room.id, p_start: at(day, startM).toISOString(), p_end: at(day, endM).toISOString() });
   if (error) return toast(errMsg(error), 'err');
   toast('Yedek listeye yazıldınız. Yer açılınca SMS ile haber verilecek.');
-  refresh(); loadMine();
+  refresh(true); loadMine();
 });
 $('#spMine').addEventListener('click', async (e) => {
   const c = e.target.closest('[data-cancel]'), w = e.target.closest('[data-wcancel]');
@@ -261,7 +342,7 @@ $('#spMine').addEventListener('click', async (e) => {
     const { data, error } = await sb.rpc('study_cancel', { p_id: +c.dataset.cancel });
     if (error) return toast(errMsg(error), 'err');
     toast(data === 'birakti' ? 'Yeriniz bırakıldı. Teşekkürler!' : 'Rezervasyon iptal edildi.');
-    refresh(); loadMine();
+    refresh(true); loadMine();
   }
   if (w) {
     const { error } = await sb.rpc('study_wait_cancel', { p_id: +w.dataset.wcancel });
