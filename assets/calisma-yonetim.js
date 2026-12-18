@@ -1,6 +1,6 @@
 // Çalışma alanı yönetimi — kütüphane personeli
-import { sb, esc, $, errMsg, toast, mountChrome, initAccount, qrDataUrl } from './lib.js?v=100';
-import { planHtml } from './calisma-plan.js?v=100';
+import { sb, esc, $, errMsg, toast, mountChrome, initAccount, qrDataUrl } from './lib.js?v=101';
+import { planHtml, freeSpot, MARGIN } from './calisma-plan.js?v=101';
 
 mountChrome('calisma');
 const TZ = 'Europe/Istanbul';
@@ -48,8 +48,32 @@ async function loadRoom() {
     sb.from('study_tables').select('id,room_id,label,shape,seats,x,y,w,h,is_active').eq('room_id', room.room_id).order('label'),
   ]);
   set = s.data; hours = h.data || []; tables = t.data || [];
+  if (set) await fitTables();
   render();
 }
+
+/** Plan dışında kalan masaları boş bir yere taşır (gerekirse planı uzatır) ve kaydeder */
+async function fitTables() {
+  const out = tables.filter((t) => t.x < 0 || t.y < 0 || t.x + t.w > set.plan_w || t.y + t.h > set.plan_h);
+  if (!out.length) return 0;
+  const inside = tables.filter((t) => !out.includes(t));
+  for (const t of out) {
+    t.w = Math.min(t.w, set.plan_w - 2 * MARGIN); t.h = Math.min(t.h, 1200);
+    let p = freeSpot(inside, set.plan_w, set.plan_h, t.w, t.h);
+    if (!p) {
+      const nh = Math.min(3000, set.plan_h + t.h + 2 * MARGIN);
+      await sb.from('study_settings').update({ plan_h: nh }).eq('room_id', room.room_id);
+      set.plan_h = nh;
+      p = freeSpot(inside, set.plan_w, set.plan_h, t.w, t.h) || { x: MARGIN, y: Math.max(MARGIN, set.plan_h - t.h - MARGIN) };
+    }
+    Object.assign(t, p);
+    await sb.from('study_tables').update({ x: t.x, y: t.y, w: t.w }).eq('id', t.id);
+    inside.push(t);
+  }
+  toast(`${out.length} masa plan dışında kalmıştı; boş yerlere taşındı.`);
+  return out.length;
+}
+const nextLabel = () => { let n = tables.length + 1; const used = new Set(tables.map((t) => t.label)); while (used.has(`M${n}`)) n++; return `M${n}`; };
 
 function render() {
   document.querySelectorAll('#smView button').forEach((b) => b.classList.toggle('on', b.dataset.v === view));
@@ -168,7 +192,17 @@ function renderRules(body) {
   const s = set;
   const n = (id, v, min, max, lbl, hint = '') => `<label>${lbl}<input id="${id}" type="number" min="${min}" max="${max}" value="${v}">${hint ? `<small class="muted">${hint}</small>` : ''}</label>`;
   body.innerHTML = `<div class="sp-rules-grid">
-    <div class="panel"><h3>Kota ve kurallar</h3>
+    <div class="panel"><h3>Rezervasyon biçimi</h3>
+      <div class="sp-modes">
+        <label class="sp-mode"><input type="radio" name="rfMode" value="serbest" ${s.booking_mode !== 'dilim' ? 'checked' : ''}><b>Serbest saat</b><small>Kişi başlangıç ve bitiş saatini kendisi seçer (15 dakikalık adımlarla, aşağıdaki en kısa / en uzun süre sınırlarıyla).</small></label>
+        <label class="sp-mode"><input type="radio" name="rfMode" value="dilim" ${s.booking_mode === 'dilim' ? 'checked' : ''}><b>Sabit zaman dilimleri</b><small>Kişi yalnız sizin tanımladığınız dilimlerden birini seçer (ör. sabah / öğleden sonra / akşam).</small></label>
+      </div>
+      <div id="rfSlots" style="${s.booking_mode === 'dilim' ? '' : 'display:none'}">
+        <table class="sp-hours"><thead><tr><th>Dilim adı</th><th>Başlangıç</th><th>Bitiş</th><th></th></tr></thead><tbody>
+        ${(s.slots || []).map((x) => slotRow(x)).join('')}</tbody></table>
+        <button class="btn sm ghost" type="button" id="rfSlotAdd">+ Dilim ekle</button>
+      </div>
+      <h3 style="margin-top:18px">Kota ve kurallar</h3>
       <div class="row">${n('rfMax', s.max_booking_min / 60, 0.5, 12, 'Tek rezervasyon en fazla (saat)')}${n('rfMin', s.min_booking_min, 15, 240, 'En kısa süre (dakika)')}</div>
       <div class="row">${n('rfWeek', s.week_hours, 1, 80, 'Haftalık toplam (saat)', 'Kişi başı, Pazartesi–Pazar')}${n('rfAhead', s.days_ahead, 0, 30, 'Kaç gün sonrasına', '0 = yalnız bugün')}</div>
       <div class="row">${n('rfCi', s.checkin_min, 5, 90, 'QR okutma süresi (dakika)', 'Başlangıçtan sonra; okutulmazsa yer boşalır')}</div>
@@ -182,6 +216,12 @@ function renderRules(body) {
         <td><input type="time" step="900" data-f="opens" value="${h.opens.slice(0, 5)}"></td><td><input type="time" step="900" data-f="closes" value="${h.closes.slice(0, 5)}"></td></tr>`).join('')}</tbody></table>
       <div class="actions"><button class="btn" id="hfSave">Saatleri kaydet</button></div>
     </div></div>`;
+}
+
+function slotRow(x) {
+  return `<tr><td><input data-s="label" maxlength="30" value="${esc(x.label || '')}" placeholder="ör. Sabah"></td>
+    <td><input type="time" step="900" data-s="start" value="${esc(x.start)}"></td><td><input type="time" step="900" data-s="end" value="${esc(x.end)}"></td>
+    <td><button class="btn sm ghost" type="button" data-slotdel aria-label="Dilimi sil">×</button></td></tr>`;
 }
 
 /* ---------- Yedek liste ---------- */
@@ -271,6 +311,7 @@ $('#smmBody').addEventListener('submit', async (e) => {
 
 $('#smBody').addEventListener('change', (e) => {
   if (e.target.id === 'smDay') { day = e.target.value || dKey(Date.now()); render(); }
+  if (e.target.name === 'rfMode') $('#rfSlots').style.display = e.target.value === 'dilim' ? '' : 'none';
 });
 $('#smBody').addEventListener('click', async (e) => {
   const id = e.target.id, b = e.target.closest('button');
@@ -287,8 +328,15 @@ $('#smBody').addEventListener('click', async (e) => {
     toast('Rezervasyon sonlandırıldı.'); return render();
   }
   if (id === 'smAddT') {
-    const n = tables.length + 1, col = (n - 1) % 4, row = Math.floor((n - 1) / 4);
-    const { data, error } = await sb.from('study_tables').insert({ room_id: room.room_id, label: `M${n}`, seats: 4, x: 60 + col * 230, y: 60 + row * 170, w: 160, h: 80 }).select('id,room_id,label,shape,seats,x,y,w,h,is_active').single();
+    const w = 160, h = 80;
+    let p = freeSpot(tables, set.plan_w, set.plan_h, w, h);
+    if (!p) {   // yer yoksa planı aşağı doğru uzat
+      const nh = Math.min(3000, set.plan_h + h + 2 * MARGIN);
+      const { error: e1 } = await sb.from('study_settings').update({ plan_h: nh }).eq('room_id', room.room_id);
+      if (e1) return toast(errMsg(e1), 'err');
+      set.plan_h = nh; p = freeSpot(tables, set.plan_w, set.plan_h, w, h) || { x: MARGIN, y: nh - h - MARGIN };
+    }
+    const { data, error } = await sb.from('study_tables').insert({ room_id: room.room_id, label: nextLabel(), seats: 4, x: p.x, y: p.y, w, h }).select('id,room_id,label,shape,seats,x,y,w,h,is_active').single();
     if (error) return toast(errMsg(error), 'err');
     tables.push(data); selT = data.id; return renderPlan($('#smBody'));
   }
@@ -312,16 +360,31 @@ $('#smBody').addEventListener('click', async (e) => {
     const patch = { plan_w: Math.min(3000, Math.max(300, +$('#pfW').value || 1000)), plan_h: Math.min(3000, Math.max(200, +$('#pfH').value || 600)) };
     const { error } = await sb.from('study_settings').update(patch).eq('room_id', room.room_id);
     if (error) return toast(errMsg(error), 'err');
-    Object.assign(set, patch); toast('Oda ölçüsü kaydedildi.'); return renderPlan($('#smBody'));
+    Object.assign(set, patch); toast('Oda ölçüsü kaydedildi.'); await fitTables(); return renderPlan($('#smBody'));
   }
   if (id === 'rfSave') {
-    const patch = { max_booking_min: Math.round((+$('#rfMax').value || 4) * 60 / 15) * 15, min_booking_min: +$('#rfMin').value || 30, week_hours: +$('#rfWeek').value || 15,
+    const mode = document.querySelector('[name=rfMode]:checked')?.value || 'serbest';
+    const slots = [...document.querySelectorAll('#rfSlots tbody tr')].map((tr) => ({ label: tr.querySelector('[data-s=label]').value.trim(), start: tr.querySelector('[data-s=start]').value, end: tr.querySelector('[data-s=end]').value }))
+      .filter((x) => x.start && x.end);
+    if (mode === 'dilim') {
+      if (!slots.length) return toast('En az bir zaman dilimi tanımlayın.', 'err');
+      const bad = slots.find((x) => x.end <= x.start);
+      if (bad) return toast(`${bad.label || bad.start}: bitiş başlangıçtan sonra olmalı.`, 'err');
+    }
+    const patch = { booking_mode: mode, ...(slots.length ? { slots: slots.map((x, i) => ({ ...x, label: x.label || `Dilim ${i + 1}` })) } : {}),
+      max_booking_min: Math.round((+$('#rfMax').value || 4) * 60 / 15) * 15, min_booking_min: +$('#rfMin').value || 30, week_hours: +$('#rfWeek').value || 15,
       days_ahead: +$('#rfAhead').value || 0, checkin_min: +$('#rfCi').value || 15, noshow_limit: +$('#rfNs').value || 3, noshow_window_days: +$('#rfNsW').value || 30,
       ban_days: +$('#rfBan').value || 7, info: $('#rfInfo').value.trim() || null, updated_at: new Date().toISOString() };
     const { error } = await sb.from('study_settings').update(patch).eq('room_id', room.room_id);
     if (error) return toast(errMsg(error), 'err');
     Object.assign(set, patch); return toast('Kurallar kaydedildi.');
   }
+  if (id === 'rfSlotAdd') {
+    const tb = $('#rfSlots tbody'); const last = [...tb.querySelectorAll('[data-s=end]')].at(-1)?.value || '09:00';
+    tb.insertAdjacentHTML('beforeend', slotRow({ label: '', start: last, end: last < '20:00' ? `${String(Math.min(23, +last.slice(0, 2) + 4)).padStart(2, '0')}:${last.slice(3)}` : '23:00' }));
+    return;
+  }
+  if (b?.dataset.slotdel != null) { b.closest('tr').remove(); return; }
   if (id === 'hfSave') {
     const rows = [...document.querySelectorAll('.sp-hours tr')].map((tr) => ({ weekday: +tr.dataset.wd, is_open: tr.querySelector('[data-f=is_open]').checked,
       opens: tr.querySelector('[data-f=opens]').value, closes: tr.querySelector('[data-f=closes]').value }));
