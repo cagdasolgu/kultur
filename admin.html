@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=88">
+<link rel="stylesheet" href="assets/style.css?v=90">
 </head>
 <body>
 <div id="site-header"></div>
@@ -365,7 +365,7 @@
           <button class="btn sm ghost" id="trToday">Bu ay</button>
         </div>
         <div class="seg tr-seg" id="trView">
-          <button class="on" data-v="grid">Çizelge</button><button data-v="list">Liste</button><button data-v="sum">Aylık özet</button><button data-v="fin">Tahakkuk</button><button data-v="types">Türler</button>
+          <button class="on" data-v="grid">Çizelge</button><button data-v="list">Liste</button><button data-v="sum">Aylık özet</button><button data-v="fin">Tahakkuk</button><button data-v="types">Türler</button><button data-v="perm">Yetkiler</button>
         </div>
         <div class="tr-act">
           <button class="btn sm ghost" id="trCsv">CSV indir</button>
@@ -760,6 +760,7 @@
 <div class="overlay" id="allocModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="alTitle" style="max-width:780px">
     <div class="modal-head"><div><h3 id="alTitle">Yeni kayıt</h3><p class="sub" id="alSub"></p></div><button class="x" data-close aria-label="Kapat">×</button></div>
+    <p class="info" id="alRo" style="display:none;margin:0 0 10px">🔒 Bu sahnede yalnız görüntüleme yetkiniz var. Kayda not eklemek için pencerenin altındaki <b>Ekip notları</b> bölümünü kullanabilirsiniz.</p>
     <form id="alForm" novalidate>
       <div class="f-sec">Salon ve zaman</div>
       <div class="row">
@@ -986,6 +987,6 @@
     <pre id="mmBody" class="mail-pre"></pre>
   </div>
 </div>
-<script type="module" src="assets/admin.js?v=88"></script>
+<script type="module" src="assets/admin.js?v=90"></script>
 </body>
 </html>
